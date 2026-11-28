@@ -143,7 +143,95 @@ export default {
       });
     }
 
-    // Serve existing Kathy HQ from Netlify
+    //     // Serve Kathy HQ from Netlify, but enable TickTick on Cloudflare
+    const target = NETLIFY_SITE + url.pathname + url.search;
+
+    const upstream = await fetch(target, {
+      method: request.method,
+      headers: request.headers,
+      body:
+        request.method === "GET" || request.method === "HEAD"
+          ? undefined
+          : request.body,
+      redirect: "follow",
+    });
+
+    const headers = new Headers(upstream.headers);
+    headers.delete("content-security-policy");
+    headers.delete("content-security-policy-report-only");
+
+    const contentType = upstream.headers.get("content-type") || "";
+
+    if (contentType.includes("text/html")) {
+      let html = await upstream.text();
+
+      const patch = `
+<script>
+(function () {
+  function fixTickTick() {
+    const clickable = [...document.querySelectorAll("button, a, [role='button']")];
+
+    const button = clickable.find(el =>
+      /TickTick sign-in unavailable in preview|Connect TickTick/i.test(
+        (el.textContent || "").trim()
+      )
+    );
+
+    if (button) {
+      button.textContent = "Connect TickTick";
+      button.disabled = false;
+      button.style.pointerEvents = "auto";
+      button.style.opacity = "1";
+
+      button.onclick = function (e) {
+        e.preventDefault();
+        window.location.href = "/.netlify/functions/ticktick-auth";
+      };
+
+      if (button.tagName === "A") {
+        button.href = "/.netlify/functions/ticktick-auth";
+      }
+    }
+
+    const notes = [...document.querySelectorAll("p, div, span")];
+
+    const note = notes.find(el =>
+      /live site.*registered callback/i.test(el.textContent || "")
+    );
+
+    if (note) {
+      note.textContent =
+        "Connect Kathy HQ securely to your TickTick account.";
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", fixTickTick);
+  fixTickTick();
+
+  const observer = new MutationObserver(fixTickTick);
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+
+  setTimeout(() => observer.disconnect(), 5000);
+})();
+</script>`;
+
+      html = html.replace("</body>", patch + "</body>");
+
+      return new Response(html, {
+        status: upstream.status,
+        headers,
+      });
+    }
+
+    return new Response(upstream.body, {
+      status: upstream.status,
+      headers,
+    });
+  },
+};
     const target =
       NETLIFY_SITE + url.pathname + url.search;
 
