@@ -1,24 +1,198 @@
-.inbox-item summary { cursor: pointer; }
-.inbox-item summary strong { display: inline; }
-.inbox-item summary small { display: block; margin: 4px 0 0 16px; }
-.inbox-actions { display: grid; gap: 10px; padding: 12px 0 0; margin: 12px 0 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
-.inbox-actions a { color: var(--blue); font-weight: 700; }
-.action-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.action-row input, .action-row select { flex: 1; min-width: 0; }
-.action-button, .plan button { padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: #eaf3ff; color: var(--navy); font: inherit; font-weight: 700; cursor: pointer; }
-.action-button:disabled, .plan button:disabled { cursor: default; opacity: 0.65; }
-.inbox-actions input, .inbox-actions select, .plan input, .plan select, .plan textarea { max-width: 100%; font: inherit; border: 1px solid #cfdbe7; border-radius: 10px; padding: 8px; color: var(--navy); background: white; }
-.plan .week-controls { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; text-align: center; margin: 12px 0; }
-.plan .stack { margin: 12px 0; }
-.plan label { display: grid; gap: 5px; }
-.plan fieldset { margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
-.plan fieldset label + label { margin-top: 8px; }
-.plan input[type=number] { width: 80px; }
-.plan textarea { width: 100%; resize: vertical; }
-.plan details summary { font-weight: 800; cursor: pointer; }
-.plan .plan-day { margin: 0; padding: 12px; }
-.plan .plan-day-note { display: block; color: var(--muted); font-weight: 400; margin-top: 4px; }
-.plan-menu { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.plan-menu button[aria-pressed=true] { background: var(--blue); color: white; }
-.plan .recipe-row { width: 100%; text-align: left; background: white; }
-.plan .back { background: transparent; border: none; padding: 0 0 14px; color: var(--blue); }
+:root {
+  --button-blue: #2148c0;
+  --button-teal: #066568;
+  --button-pink: #a51d65;
+  --button-purple: #5c34b3;
+  --button-orange: #a1430c;
+  --button-navy: #183462;
+  --button-edge: #0d193e;
+}
+
+body { background: #edf3ff; }
+.app { background: #fcfdff; }
+.hero { background: linear-gradient(135deg, #e3edff, #f6eaff); }
+.panel, .task, .empty {
+  box-shadow: 0 4px 0 #e0eafa, 0 7px 15px #203f6b12;
+}
+
+button, .action-button, .inbox-item summary, .inbox-actions details summary, .plan details summary {
+  min-height: 54px;
+  padding: 13px 17px;
+  border: 1px solid #ffffff29;
+  border-radius: 18px;
+  background: var(--button-fill, var(--button-blue));
+  color: #fff;
+  box-shadow: inset 0 2px 0 #ffffff40, 0 5px 0 var(--button-edge), 0 8px 12px #0d193e26;
+  font: inherit;
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.action-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  text-align: center;
+}
+button:active:not(:disabled), .action-button:active, summary:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 #ffffff26, 0 2px 0 var(--button-edge), 0 4px 7px #0d193e24;
+}
+button:focus-visible, .action-button:focus-visible, summary:focus-visible,
+.capture input:focus-visible, .calendar-feed input:focus-visible,
+.plan input:focus-visible, .plan textarea:focus-visible {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 6px var(--navy);
+  outline-offset: 1px;
+}
+button:disabled { opacity: 0.65; cursor: default; }
+
+.card { font-size: 18px; }
+.c1, .connect.tick, .tile.pink { background: var(--button-pink); }
+.c2, .connect.cal, .tile.blue { background: var(--button-blue); }
+.c3, .tile.violet, .capture button, .capture-toggle { background: var(--button-purple); }
+.c4, .tile.teal, .tile.aqua { background: var(--button-teal); color: #fff; }
+.tile.orange { background: var(--button-orange); }
+.card .count { background: #fff; color: var(--navy); }
+.tile { min-height: 98px; font-size: 18px; }
+.card, .tile { box-shadow: inset 0 2px 0 #ffffff40, 0 6px 0 var(--button-edge), 0 9px 13px #0d193e2b; }
+.stack, .grid2, .tasklist { gap: 14px; }
+.back { background: var(--button-navy); margin-bottom: 15px; }
+
+.bottom {
+  bottom: env(safe-area-inset-bottom, 0px);
+  gap: 6px;
+  padding: 10px 7px 13px;
+  box-shadow: 0 -3px 16px #182f5533;
+}
+.bottom button {
+  min-height: 52px;
+  padding: 6px 3px;
+  border: 1px solid #ffffff35;
+  border-radius: 13px;
+  background: var(--button-navy);
+  color: #fff;
+  font-size: 13px;
+}
+.bottom button.active { background: var(--button-blue); color: #fff; }
+.app { padding-bottom: calc(105px + env(safe-area-inset-bottom, 0px)); }
+
+.capture-toggle { width: 100%; margin-top: 18px; }
+.capture { display: grid; gap: 12px; }
+.capture label, .plan label, .calendar-feed label { font-weight: 750; }
+.capture input, .calendar-feed input, .plan input:not([type="hidden"]), .plan textarea {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 14px;
+  border: 1px solid #aec1df;
+  border-radius: 15px;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: inset 0 2px 4px #1d3a681a;
+  font: inherit;
+}
+.capture button { width: 100%; padding: 13px 17px; }
+[hidden] { display: none !important; }
+
+.calendar-sources { gap: 14px; }
+.calendar-sources .row { align-items: center; }
+.calendar-disconnect {
+  margin: 0;
+  padding: 12px 15px;
+  background: var(--button-navy);
+  font-size: 14px;
+}
+
+.inbox-item { padding: 0; overflow: visible; }
+.inbox-item summary, .inbox-actions details summary, .plan details summary {
+  list-style: none;
+  position: relative;
+  padding-right: 43px;
+}
+summary::-webkit-details-marker { display: none; }
+.inbox-item summary::after, .inbox-actions details summary::after, .plan details summary::after {
+  content: "+";
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  font-size: 20px;
+  line-height: 1;
+}
+.inbox-item[open] > summary::after,
+.inbox-actions details[open] > summary::after, .plan details[open] > summary::after {
+  content: "−";
+}
+.inbox-item > summary { background: var(--button-navy); }
+.inbox-item summary small { display: block; margin-top: 4px; color: #e3edff; }
+.inbox-actions {
+  display: grid;
+  gap: 13px;
+  margin: 16px 0 0;
+  padding: 0 13px 16px;
+  border: 0;
+  min-width: 0;
+}
+.inbox-actions > button { background: var(--button-teal); }
+.inbox-actions > a { background: var(--button-navy); }
+.inbox-actions details summary { background: var(--button-purple); }
+.choice-buttons { display: grid; gap: 12px; margin: 13px 0; }
+.choice-pair, .food-where, .action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.choice-pair button { background: var(--button-navy); }
+
+.plan .week-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+  text-align: center;
+  margin: 15px 0;
+}
+.plan .week-controls strong { grid-column: 1 / -1; grid-row: 1; font-size: 18px; }
+.plan .week-controls button, .portion-controls button { background: var(--button-navy); }
+.portion-controls { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; text-align: center; gap: 10px; }
+.portion-controls button { padding: 8px; font-size: 24px; }
+.portion-controls output { font-weight: 800; }
+.plan .stack { margin: 14px 0; }
+.plan label { display: grid; gap: 6px; }
+.plan fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 14px 10px 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  min-width: 0;
+}
+.plan textarea { resize: vertical; }
+.plan details.panel { padding: 0; }
+.plan details.panel > :not(summary) { margin-left: 12px; margin-right: 12px; }
+.plan details.panel > :last-child { margin-bottom: 16px; }
+.plan .plan-day { margin: 0; }
+.plan .plan-day-note { display: block; color: #e3edff; font-weight: 500; margin-top: 4px; }
+.plan details summary { background: var(--button-purple); }
+.plan .plan-day > summary { background: var(--button-blue); }
+.plan fieldset details summary { background: var(--button-navy); }
+.plan-menu { display: grid; gap: 12px; margin: 16px 0; }
+.plan-menu button, .food-where button { background: var(--button-navy); }
+.plan-menu button[aria-pressed="true"], .food-where button[aria-pressed="true"] {
+  background: var(--button-teal);
+  box-shadow: inset 0 0 0 2px #fff, 0 5px 0 var(--button-edge), 0 8px 12px #0d193e26;
+}
+.plan .recipe-row { width: 100%; text-align: left; background: var(--button-purple); }
+#foodShopping { width: 100%; background: var(--button-teal); }
+
+@media (max-width: 360px) {
+  .bottom { gap: 4px; }
+  .bottom button { font-size: 12px; }
+  .choice-pair, .food-where, .action-row { grid-template-columns: 1fr; }
+}
+
+.calendar-feed .action-button {
+  margin: 12px 0 8px;
+  background: var(--button-navy);
+  color: #fff;
+}
+#recipeNew { width: calc(100% - 24px); }

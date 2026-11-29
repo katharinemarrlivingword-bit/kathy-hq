@@ -53,18 +53,76 @@
     nameLabel.textContent = 'Meal';
     const name = document.createElement('input');
     name.name = day + '-' + meal.id + '-name';
-    name.setAttribute('list', 'recipeNames');
     name.value = plan?.name || '';
     nameLabel.append(name);
+    nameLabel.hidden = true;
+    const enterMeal = document.createElement('button');
+    enterMeal.type = 'button';
+    const updateMealLabel = () => {
+      enterMeal.textContent = name.value.trim() ? 'Edit meal · ' + name.value.trim() : 'Type a meal';
+    };
+    enterMeal.setAttribute('aria-expanded', 'false');
+    enterMeal.onclick = () => {
+      nameLabel.hidden = !nameLabel.hidden;
+      enterMeal.setAttribute('aria-expanded', String(!nameLabel.hidden));
+      if (!nameLabel.hidden) name.focus();
+    };
+    name.oninput = updateMealLabel;
+    updateMealLabel();
 
-    const whereLabel = document.createElement('label');
-    whereLabel.textContent = 'Where';
-    const where = document.createElement('select');
+    const recipeChoices = document.createElement('details');
+    const recipeSummary = document.createElement('summary');
+    recipeSummary.textContent = 'Choose a saved meal';
+    recipeChoices.append(recipeSummary);
+    const recipeButtons = document.createElement('div');
+    recipeButtons.className = 'choice-buttons';
+    recipeChoices.append(recipeButtons);
+
+    const where = document.createElement('input');
+    where.type = 'hidden';
     where.name = day + '-' + meal.id + '-where';
-    where.append(new Option('At home', 'home'), new Option('Eating out', 'out'));
     where.value = plan?.where || 'home';
-    whereLabel.append(where);
-    fields.append(legend, nameLabel, whereLabel);
+    const whereOptions = document.createElement('div');
+    whereOptions.className = 'food-where';
+    whereOptions.setAttribute('role', 'group');
+    whereOptions.setAttribute('aria-label', 'Where to eat ' + meal.label.split(' · ')[0].toLowerCase());
+    for (const [value, label] of [['home', 'At home'], ['out', 'Eating out']]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.setAttribute('aria-pressed', String(where.value === value));
+      button.onclick = () => {
+        where.value = value;
+        for (const choice of whereOptions.children) {
+          choice.setAttribute('aria-pressed', String(choice === button));
+        }
+      };
+      whereOptions.append(button);
+    }
+
+    recipeChoices.ontoggle = () => {
+      if (!recipeChoices.open) return;
+      recipeButtons.replaceChildren(...state.recipes.map(recipe => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = recipe.title;
+        button.onclick = () => {
+          name.value = recipe.title;
+          updateMealLabel();
+          recipeChoices.open = false;
+          recipeSummary.focus();
+        };
+        return button;
+      }));
+      if (!state.recipes.length) {
+        const note = document.createElement('p');
+        note.className = 'note';
+        note.textContent = 'Save a recipe below to choose it here.';
+        recipeButtons.append(note);
+      }
+    };
+
+    fields.append(legend, where, recipeChoices, enterMeal, nameLabel, whereOptions);
     return fields;
   }
 
@@ -88,7 +146,7 @@
     const week = state.weeks[selectedWeek] || { portions: 3, days: {} };
     const monday = localDate(selectedWeek);
     element('foodWeekTitle').textContent = weekLabel(selectedWeek);
-    element('foodPortions').value = week.portions;
+    setPortions(week.portions);
     element('foodPlanStatus').textContent = '';
     const days = Array.from({ length: 7 }, (_, day) => {
       const date = byDate(monday, day);
@@ -112,6 +170,15 @@
     renderArchive();
   }
 
+  function setPortions(value) {
+    element('foodPortions').value = value;
+    element('foodPortionLabel').textContent = value + (value === 1 ? ' portion' : ' portions');
+    element('foodLess').disabled = value <= 1;
+    element('foodMore').disabled = value >= 99;
+  }
+
+  element('foodLess').onclick = () => setPortions(Number(element('foodPortions').value) - 1);
+  element('foodMore').onclick = () => setPortions(Number(element('foodPortions').value) + 1);
   element('foodPrev').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), -7)));
   element('foodNext').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), 7)));
   element('foodShopping').onclick = () => { renderShopping(); show('shopping'); };
@@ -130,7 +197,6 @@
   };
 
   function renderRecipes() {
-    element('recipeNames').replaceChildren(...state.recipes.map(recipe => new Option(recipe.title)));
     element('foodRecipes').replaceChildren(...state.recipes.map(recipe => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -138,6 +204,7 @@
       button.textContent = recipe.title;
       button.onclick = () => {
         recipeId = recipe.id;
+        element('foodRecipeForm').hidden = false;
         element('recipeTitle').value = recipe.title;
         element('recipeIngredients').value = recipe.ingredients;
         element('recipeMethod').value = recipe.method;
@@ -163,12 +230,14 @@
     else state.recipes[index] = recipe;
     recipeId = undefined;
     event.currentTarget.reset();
+    event.currentTarget.hidden = true;
     renderRecipes();
     save('Recipe saved.', 'recipeStatus');
   };
   element('recipeNew').onclick = () => {
     recipeId = undefined;
     element('foodRecipeForm').reset();
+    element('foodRecipeForm').hidden = false;
     element('recipeStatus').textContent = '';
     element('recipeTitle').focus();
   };

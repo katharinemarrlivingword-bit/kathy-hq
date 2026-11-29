@@ -60,6 +60,7 @@ function renderTickInbox(tasks, projects) {
     open.target = '_blank';
     open.rel = 'noopener noreferrer';
     open.textContent = 'Open in TickTick';
+    open.className = 'action-button';
     if (!task.id || !/^inbox/i.test(task.projectId || '')) {
       fields.append(open);
       card.append(fields);
@@ -89,34 +90,62 @@ function renderTickInbox(tasks, projects) {
 
     const complete = button('Mark complete');
     complete.onclick = () => save({ action: 'complete' }, 'Task completed in TickTick.');
-    const date = document.createElement('input');
-    date.type = 'date';
-    date.value = task.dueDate ? dateKey(task.dueDate) || '' : '';
-    date.setAttribute('aria-label', 'Due date for ' + task.title);
-    const dateButton = button('Set due date');
-    dateButton.onclick = () => {
-      if (date.value && date.reportValidity()) save({ action: 'date', ...inboxDueDate(task, date.value) }, 'Due date saved in TickTick.');
-      else date.focus();
+    const dateChoices = document.createElement('details');
+    const dateSummary = document.createElement('summary');
+    dateSummary.textContent = 'Set due date';
+    const days = document.createElement('div');
+    days.className = 'choice-buttons';
+    const dateNavigation = document.createElement('div');
+    dateNavigation.className = 'choice-pair';
+    const earlier = button('Earlier dates');
+    const later = button('Later dates');
+    dateNavigation.append(earlier, later);
+    dateChoices.append(dateSummary, days, dateNavigation);
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    let firstDay = today;
+    const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    function renderDays() {
+      days.replaceChildren(...Array.from({ length: 7 }, (_, index) => {
+        const date = new Date(firstDay);
+        date.setDate(date.getDate() + index);
+        const formatted = dateFormat.format(date);
+        const key = dateKey(date);
+        const heading = key === dateKey(today) ? 'Today · ' : key === dateKey(tomorrow) ? 'Tomorrow · ' : '';
+        const choice = button(heading + formatted);
+        choice.onclick = () => save({ action: 'date', ...inboxDueDate(task, key) }, 'Due date saved in TickTick.');
+        return choice;
+      }));
+    }
+
+    dateChoices.ontoggle = () => { if (dateChoices.open) renderDays(); };
+    earlier.onclick = () => {
+      firstDay = new Date(firstDay);
+      firstDay.setDate(firstDay.getDate() - 7);
+      renderDays();
     };
-    const dateRow = document.createElement('div');
-    dateRow.className = 'action-row';
-    dateRow.append(date, dateButton);
-    fields.append(complete, dateRow);
+    later.onclick = () => {
+      firstDay = new Date(firstDay);
+      firstDay.setDate(firstDay.getDate() + 7);
+      renderDays();
+    };
+    fields.append(complete, dateChoices);
 
     if (lists.length) {
-      const dropdown = document.createElement('select');
-      dropdown.setAttribute('aria-label', 'Destination list for ' + task.title);
-      dropdown.append(new Option('Choose a TickTick list', ''));
-      lists.forEach(project => dropdown.append(new Option(project.name, project.id)));
-      const move = button('Move');
-      move.onclick = () => {
-        if (dropdown.value) save({ action: 'move', destination: dropdown.value }, 'Task moved in TickTick.');
-        else dropdown.focus();
-      };
-      const moveRow = document.createElement('div');
-      moveRow.className = 'action-row';
-      moveRow.append(dropdown, move);
-      fields.append(moveRow);
+      const moveChoices = document.createElement('details');
+      const moveSummary = document.createElement('summary');
+      moveSummary.textContent = 'Move to a list';
+      const options = document.createElement('div');
+      options.className = 'choice-buttons';
+      for (const project of lists) {
+        const move = button('Move to ' + project.name);
+        move.onclick = () => save({ action: 'move', destination: project.id }, 'Task moved in TickTick.');
+        options.append(move);
+      }
+      moveChoices.append(moveSummary, options);
+      fields.append(moveChoices);
     }
     fields.append(open);
     card.append(fields);
