@@ -324,3 +324,10 @@ summary::-webkit-details-marker { display: none; }
 }
 .bottom .inbox-nav.active { background: #692382; }
 .bottom .inbox-nav img { width: 29px; height: auto; }
+
+.card.work-tile {
+  --button-edge: #501906;
+  background: linear-gradient(#ac4408, #923305 72%, #742402);
+  font-size: clamp(20px, 6vw, 31px);
+}
+.work-tile .count { font-size: 19px; }
