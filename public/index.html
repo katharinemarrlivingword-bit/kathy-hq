@@ -6,7 +6,16 @@
 .calendar-feed{margin-top:14px}.calendar-feed label{font-size:14px;font-weight:800}.calendar-feed input{display:block;width:100%;font:inherit;padding:10px;margin-top:6px;border:1px solid var(--line);border-radius:10px}.calendar-feed a{color:var(--blue)}.calendar-sources{display:grid;gap:8px;padding:0;margin:14px 0 0;list-style:none}.calendar-sources:empty{display:none}.calendar-disconnect{padding:0;font-size:13px}
 </style><link rel="stylesheet" href="/planning.css"></head><body><div class="app">
 <button type="button" class="back page-back" id="pageBack" disabled><span aria-hidden="true">←</span> Back</button>
-<section class="screen active" id="today"><div class="hero"><div class="kicker">KATHY HQ</div><div class="row"><h1>Today</h1><button class="week" data-go="week"><img src="/images/week-calendar.png" alt="" width="256" height="256" draggable="false"><span>Week</span></button></div></div><div id="oauthMessage"></div><div class="stack"><button class="card c1 illustrated-tile" data-go="overdue"><img src="/images/overdue-clock.png" alt="" width="320" height="315" draggable="false"><span>Overdue</span><span class="count hide" id="overdueCount">0</span></button><button class="card c2 illustrated-tile calendar-tile" data-go="calendar"><img src="/images/calendar-pin.png" alt="" width="300" height="274" draggable="false"><span>Calendar</span><span class="count hide" id="calendarCount">0</span></button><button class="card illustrated-tile inbox-tile" data-go="inbox"><img src="/images/inbox-tray.png" alt="" width="360" height="276" draggable="false"><span>Inbox</span></button><button class="card c3 illustrated-tile work-tile" data-go="work"><img src="/images/work-clipboard.png" alt="" width="320" height="292" draggable="false"><span>Work due today</span><span class="count hide" id="workTodayCount">0</span></button><button class="card c4 illustrated-tile home-tile" data-go="home"><img src="/images/home-bougainvillea.png" alt="" width="320" height="292" draggable="false"><span>Home due today</span><span class="count hide" id="homeTodayCount">0</span></button></div><button type="button" class="action-button capture-toggle" id="captureToggle" aria-expanded="false" aria-controls="capture"><img src="/images/thought-pencil.png" alt="" width="256" height="256" draggable="false"><span>Add a thought</span></button><form class="capture" id="capture" hidden><label for="captureText">What’s in your head?</label><input id="captureText" maxlength="4000" required><button type="submit">Save thought</button></form><p id="captureStatus" class="note task-action-message" role="status"></p></section>
+<section class="screen active" id="today">
+  <div class="hero"><div class="kicker">KATHY HQ</div><div class="row"><h1>Today</h1><button type="button" class="week" data-go="week"><img src="/images/week-calendar.png" alt="" width="256" height="256" draggable="false"><span>Week Ahead</span></button></div></div>
+  <div id="oauthMessage"></div>
+  <div class="stack today-sections">
+    <section><h2>Diary</h2><p id="diaryNotice" class="note" role="status" hidden></p><div class="tasklist" id="diaryEvents"><div class="empty">Loading today’s diary…</div></div></section>
+    <section><h2>Today’s Tasks</h2><div class="tasklist" id="todayTasks"></div></section>
+    <section><h2>Overdue</h2><div class="tasklist" id="overdueTasks"></div></section>
+    <section><h2>Add a thought</h2><form class="capture" id="capture"><label for="captureText">What’s in your head?</label><input id="captureText" maxlength="4000" required><button type="submit">Save thought</button></form><p id="captureStatus" class="note task-action-message" role="status"></p></section>
+  </div>
+</section>
 <section class="screen" id="calendar"><h2>Calendar</h2>
 <h3 id="calendarToday"></h3>
 <p id="calendarTodayNotice" class="note" role="status" hidden></p>
@@ -22,17 +31,26 @@
 <ul class="calendar-sources" id="calendarSources" aria-label="Connected calendars"></ul>
 </div></details></section>
 <section class="screen" id="inbox"><h2>Inbox</h2><div id="localInbox"></div><div class="tasklist" id="tickInbox"></div><div class="panel"><div class="status"><strong>TickTick</strong><span class="pill" id="tickStatus">Not connected</span></div><button class="connect tick" id="connectTick">Connect TickTick</button><p class="note" id="tickNote">Connect Kathy HQ securely to your TickTick account.</p></div></section>
-<section class="screen" id="work"><h2>Work</h2><div class="grid2" style="margin-top:14px"><button class="tile blue" data-go="work-dated"><img src="/images/dated-calendar.png" alt="" width="256" height="256" draggable="false"><span>Work With Deadline</span></button><button class="tile pink" data-go="properties"><img src="/images/properties-cottage.png" alt="" width="256" height="256" draggable="false"><span>Properties</span></button><button class="tile aqua" data-go="inspections"><img src="/images/inspection-magnifier.png" alt="" width="256" height="256" draggable="false"><span>Inspections</span></button><button class="tile teal" data-go="changeovers"><img src="/images/changeovers-towels.png" alt="" width="256" height="256" draggable="false"><span>Changeovers</span></button><button class="tile violet" data-go="contractors"><img src="/images/contractors-toolbox.png" alt="" width="256" height="256" draggable="false"><span>Contractors</span></button><button class="tile teal" data-go="clients"><img src="/images/clients-cards.png" alt="" width="256" height="256" draggable="false"><span>Clients</span></button><button class="tile violet" data-go="work-undated"><img src="/images/undated-tray.png" alt="" width="256" height="256" draggable="false"><span>Work No Deadline</span></button></div><div class="tasklist" id="workTasks"><div class="empty">Connect TickTick to load real Work tasks.</div></div></section>
+<section class="screen" id="work"><h2>Work</h2><div class="grid2" style="margin-top:14px">
+  <button class="tile pink" data-go="properties"><img src="/images/properties-cottage.png" alt="" width="256" height="256" draggable="false"><span>Properties</span></button>
+  <button class="tile teal" data-go="clients"><img src="/images/clients-cards.png" alt="" width="256" height="256" draggable="false"><span>Clients</span></button>
+  <button class="tile aqua" data-go="inspections"><img src="/images/inspection-magnifier.png" alt="" width="256" height="256" draggable="false"><span>Inspections</span></button>
+  <button class="tile teal" data-go="changeovers"><img src="/images/changeovers-towels.png" alt="" width="256" height="256" draggable="false"><span>Changeovers</span></button>
+  <button class="tile violet" data-go="contractors"><img src="/images/contractors-toolbox.png" alt="" width="256" height="256" draggable="false"><span>Contractors</span></button>
+  <button class="tile blue" data-go="work-dated"><img src="/images/dated-calendar.png" alt="" width="256" height="256" draggable="false"><span>Tasks With Deadlines</span></button>
+  <button class="tile violet" data-go="work-undated"><img src="/images/undated-tray.png" alt="" width="256" height="256" draggable="false"><span>Tasks Without Deadlines</span></button>
+</div></section>
 <section class="screen" id="home"><h2>Home</h2><div class="stack" style="margin-top:14px">
-  <button class="tile teal" data-go="home-dated"><img src="/images/home-deadline-calendar.png" alt="" width="256" height="234" draggable="false"><span>Home Tasks Deadline</span></button>
-  <button class="tile teal" data-go="home-tasks"><img src="/images/home-tasks-check.png" alt="" width="256" height="256" draggable="false"><span>Home Tasks No Deadline</span></button>
+  <button class="tile teal" data-go="home-dated"><img src="/images/home-deadline-calendar.png" alt="" width="256" height="234" draggable="false"><span>Tasks With Deadlines</span></button>
+  <button class="tile teal" data-go="home-tasks"><img src="/images/home-tasks-check.png" alt="" width="256" height="256" draggable="false"><span>Tasks Without Deadlines</span></button>
   <button class="tile aqua illustrated-tile shopping-tile" data-go="shopping"><img src="/images/shopping-basket.png" alt="" width="360" height="354" draggable="false"><span>Shopping</span></button>
   <button class="tile pink illustrated-tile food-tile" data-go="food"><img src="/images/food-gyros.png" alt="" width="460" height="287" draggable="false"><span>Food</span></button>
   <button class="tile orange" data-go="backburner"><img src="/images/back-burner-pot.png" alt="" width="256" height="256" draggable="false"><span>Back Burner</span></button>
   <button class="tile violet illustrated-tile wish-tile" data-go="wishlist"><img src="/images/wish-list-gift.png" alt="" width="360" height="339" draggable="false"><span>Wish List</span></button>
 </div></section>
-<section class="screen" id="week"><h2>This Week</h2><h3>Calendar</h3><div class="tasklist" id="weekCalendar"><div class="empty">Connect Google Calendar to see this week’s events.</div></div><h3>TickTick</h3><div class="tasklist" id="weekTasks"><div class="empty">Connect TickTick to see this week’s tasks.</div></div></section><section class="screen" id="overdue"><h2>Overdue</h2><div class="tasklist" id="overdueTasks"><div class="empty">Connect TickTick to load overdue tasks.</div></div></section>
-<section class="screen" id="work-dated"><h2>Work With Deadline</h2><div class="tasklist" id="datedWorkTasks"><div class="empty">Connect TickTick to load dated work tasks.</div></div></section><section class="screen" id="work-undated"><h2>Work No Deadline</h2><div class="tasklist" id="undatedWorkTasks"><div class="empty">Connect TickTick to load undated work tasks.</div></div></section><section class="screen" id="properties"><h2>Properties</h2><div class="empty">Property data will be imported from your old CRM next.</div></section><section class="screen" id="inspections"><h2>Inspections</h2><p class="note">From Google Calendar · Next 30 days</p><div class="tasklist" id="inspectionEvents" aria-live="polite"><div class="empty">Loading inspections…</div></div></section><section class="screen" id="changeovers"><h2>Changeovers</h2><p class="note">Changeover management to be confirmed.</p></section><section class="screen" id="contractors"><h2>Contractors</h2><p class="note">Old CRM import pending.</p></section><section class="screen" id="clients"><h2>Clients</h2><p class="note">Old CRM import pending.</p></section>
+<section class="screen" id="week"><h2>Week Ahead</h2><p id="weekCalendarRange" class="note"></p><p id="weekCalendarNotice" class="note" role="status" hidden></p><div class="tasklist" id="weekCalendar"><div class="empty">Loading the week ahead…</div></div></section>
+<section class="screen" id="work-dated"><h2>Tasks With Deadlines</h2><p class="note">Work tasks due in the next 30 days</p><div class="tasklist" id="datedWorkTasks"></div><section id="workPending" class="pending-deadlines" hidden><h3>Set a deadline</h3><div class="tasklist" id="workPendingTasks"></div></section></section>
+<section class="screen" id="work-undated"><h2>Tasks Without Deadlines</h2><div class="tasklist" id="undatedWorkTasks"></div></section><section class="screen" id="properties"><h2>Properties</h2><div class="empty">Property data will be imported from your old CRM next.</div></section><section class="screen" id="inspections"><h2>Inspections</h2><p class="note">From Google Calendar · Next 30 days</p><div class="tasklist" id="inspectionEvents" aria-live="polite"><div class="empty">Loading inspections…</div></div></section><section class="screen" id="changeovers"><h2>Changeovers</h2><p class="note">Changeover management to be confirmed.</p></section><section class="screen" id="contractors"><h2>Contractors</h2><p class="note">Old CRM import pending.</p></section><section class="screen" id="clients"><h2>Clients</h2><p class="note">Old CRM import pending.</p></section>
 <section class="screen plan" id="food">
   <h2>Food</h2>
   <div class="week-controls">
@@ -76,7 +94,7 @@
     <p id="foodArchiveEmpty" class="note">No past meal plans saved yet.</p>
     <div id="foodArchive" class="stack"></div>
   </details>
-</section><section class="screen" id="home-tasks"><h2>Home Tasks No Deadline</h2><div class="tasklist" id="homeTaskList"><div class="empty">Connect TickTick to load Personal tasks.</div></div></section><section class="screen" id="home-dated"><h2>Home Tasks Deadline</h2><div class="tasklist" id="datedHomeTasks"><div class="empty">Connect TickTick to load Personal tasks.</div></div></section><section class="screen plan" id="shopping">
+</section><section class="screen" id="home-tasks"><h2>Tasks Without Deadlines</h2><div class="tasklist" id="homeTaskList"></div></section><section class="screen" id="home-dated"><h2>Tasks With Deadlines</h2><p class="note">Home tasks due in the next 30 days</p><div class="tasklist" id="datedHomeTasks"></div><section id="homePending" class="pending-deadlines" hidden><h3>Set a deadline</h3><div class="tasklist" id="homePendingTasks"></div></section></section><section class="screen plan" id="shopping">
   <h2>Shopping</h2>
   <div class="week-controls">
     <button id="shoppingPrev" type="button" aria-label="Previous shopping week">Previous week</button>
@@ -130,26 +148,13 @@ pageBack.onclick = () => {
 };
 document.querySelectorAll('[data-screen]').forEach(button => button.onclick = () => show(button.dataset.screen));
 document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => show(button.dataset.go));
-function safe(s){return String(s??'').replace(/[&<>\"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[m]||m))}function setCount(id,n){const e=document.getElementById(id);e.textContent=n||0;e.classList.toggle('hide',!n)}function dateKey(d){const x=new Date(d);if(Number.isNaN(x.getTime()))return null;return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}const todayKey=()=>dateKey(new Date());
+function safe(s){return String(s??'').replace(/[&<>\"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[m]||m))}function dateKey(d){const x=new Date(d);if(Number.isNaN(x.getTime()))return null;return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}const todayKey=()=>dateKey(new Date());
 function startOfWeek(date) {
   const start = new Date(date);
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - (start.getDay() + 6) % 7);
   return start;
 }
-const captureForm = document.getElementById('capture');
-const captureToggle = document.getElementById('captureToggle');
-
-function showCapture(open) {
-  captureForm.hidden = !open;
-  captureToggle.setAttribute('aria-expanded', String(open));
-  if (open) {
-    document.getElementById('captureStatus').textContent = '';
-    document.getElementById('captureText').focus();
-  }
-}
-captureToggle.onclick = () => showCapture(captureForm.hidden);
-
 const connectTick = document.getElementById('connectTick');
 connectTick.onclick = () => { location.href = '/.netlify/functions/ticktick-auth'; };
 
@@ -238,35 +243,7 @@ async function loadTickTick() {
     const projectTasks = detailed.flat().filter(task => task.status !== 2 && !filed.has(task.id));
     const inboxIds = new Set(inboxTasks.map(task => task.id));
     const all = projectTasks.filter(task => !inboxIds.has(task.id)).concat(inboxTasks);
-    const work = all.filter(task => /work/i.test(task._projectName));
-    const home = all.filter(task => /personal/i.test(task._projectName));
-    const datedLocal = localDatedTasks();
-    const withLocalDates = all.concat(datedLocal);
-    const today = todayKey();
-    const dueToday = task => task.dueDate && dateKey(task.dueDate) === today;
-    const overdue = withLocalDates.filter(task => {
-      const due = task.dueDate && dateKey(task.dueDate);
-      return due && due < today;
-    });
-
-    setCount('workTodayCount', work.concat(datedLocal.filter(task => sectionId(task.localItem) === 'work-dated')).filter(dueToday).length);
-    setCount('homeTodayCount', home.concat(datedLocal.filter(task => sectionId(task.localItem) === 'home-dated')).filter(dueToday).length);
-    setCount('overdueCount', overdue.length);
-    renderTasks('workTasks', work, 'No Work tasks found.');
-    renderTasks('homeTaskList', home.filter(task => !task.dueDate), 'No Home tasks without a deadline.');
-    renderTasks('datedHomeTasks', home.filter(task => task.dueDate), 'No dated Home tasks.');
-    renderTasks('datedWorkTasks', work.filter(task => !!task.dueDate), 'No dated Work tasks found.');
-    renderTasks('undatedWorkTasks', work.filter(task => !task.dueDate), 'No undated Work tasks found.');
-    renderTasks('overdueTasks', overdue, 'Nothing overdue.');
-    const monday = startOfWeek(new Date());
-    const nextMonday = new Date(monday);
-    nextMonday.setDate(nextMonday.getDate() + 7);
-    const start = dateKey(monday);
-    const end = dateKey(nextMonday);
-    renderTasks('weekTasks', withLocalDates.filter(task => {
-      const due = task.dueDate && dateKey(task.dueDate);
-      return due && due >= start && due < end;
-    }), 'No open TickTick tasks due this week.');
+    renderTaskOverview(all);
     renderTasks('tickInbox', inboxTasks, inbox ? 'No open TickTick Inbox tasks.' : 'Could not load TickTick Inbox tasks.');
   } catch (error) {
     if (load !== latestTickTickLoad) return;
@@ -278,5 +255,6 @@ async function loadTickTick() {
     if (signInResult === 'connected') showOAuthMessage('TickTick tasks could not load. Please try again.');
   }
 }
+
 
 </script><script src="/inbox.js" defer></script><script src="/calendar.js" defer></script><script src="/food.js" defer></script></body></html>

@@ -128,16 +128,18 @@ const hqLists = [
   { id: 'clients', name: 'Clients' },
   doneList,
 ];
+const taskGroups = [
+  { title: 'Work', project: /\bwork\b/i, dated: 'work-dated', undated: 'work-undated' },
+  { title: 'Home', project: /\b(?:personal|home)\b/i, dated: 'home-dated', undated: 'home-tasks' },
+];
+const projectListIds = new Map([
+  ['work-dated', 'datedWorkTasks'], ['work-undated', 'undatedWorkTasks'],
+  ['home-dated', 'datedHomeTasks'], ['home-tasks', 'homeTaskList'],
+]);
 const localViews = new Map([['inbox', document.getElementById('localInbox')]]);
-function classifiedTaskIds() {
-  return new Set(readCapturedInbox().filter(item => item.source).map(item => item.source.id));
-}
 
-function localDatedTasks() {
-  return readCapturedInbox().filter(item => item.dueDate && sectionId(item) !== 'done').map(item => ({
-    dueDate: item.dueDate + 'T12:00:00',
-    localItem: item,
-  }));
+function classifiedTaskIds(entries = readCapturedInbox()) {
+  return new Set(entries.filter(item => item.source).map(item => item.source.id));
 }
 
 function sectionId(item) {
@@ -152,7 +154,8 @@ function storeCaptured(items) {
 
 function openFiledList(target, message) {
   show(target.id);
-  taskMessage(localViews.get(target.id)).textContent = message + target.name + '.';
+  const list = localViews.get(target.id) || document.getElementById(projectListIds.get(target.id));
+  taskMessage(list).textContent = message + target.name + '.';
 }
 
 function fileLocally(item, target, dueDate) {
@@ -165,12 +168,57 @@ function fileLocally(item, target, dueDate) {
   renderLocalInbox();
 }
 
+let currentTasks = [];
+let lastTaskDay;
+
+function renderTaskOverview(tasks = currentTasks) {
+  currentTasks = tasks;
+  const entries = readCapturedInbox();
+  const filed = classifiedTaskIds(entries);
+  const remote = currentTasks.filter(task => !filed.has(task.id));
+  const local = entries.filter(item => sectionId(item) !== 'done').map(item => ({
+    dueDate: item.dueDate ? item.dueDate + 'T12:00:00' : undefined,
+    localItem: item,
+  }));
+  const today = new Date();
+  const monthEnd = new Date(today);
+  monthEnd.setDate(today.getDate() + 30);
+  const first = dateKey(today);
+  lastTaskDay = first;
+  const last = dateKey(monthEnd);
+  const all = remote.concat(local);
+  renderTasks('todayTasks', all.filter(task =>
+    (task.dueDate && dateKey(task.dueDate) === first) ||
+    (task.startDate && dateKey(task.startDate) === first)), 'No tasks scheduled for today.');
+  renderTasks('overdueTasks', all.filter(task => {
+    const date = task.dueDate && dateKey(task.dueDate);
+    return date && date < first;
+  }), 'Nothing overdue.');
+
+  for (const group of taskGroups) {
+    const projectTasks = remote.filter(task => group.project.test(task._projectName));
+    const datedLocal = local.filter(task => sectionId(task.localItem) === group.dated);
+    const undatedLocal = local.filter(task => sectionId(task.localItem) === group.undated);
+    renderTasks(projectListIds.get(group.dated), projectTasks.concat(datedLocal).filter(task => {
+      const date = task.dueDate && dateKey(task.dueDate);
+      return date && date >= first && date < last;
+    }), 'No ' + group.title + ' tasks due in the next 30 days.');
+    renderTasks(projectListIds.get(group.undated), projectTasks.filter(task => !task.dueDate).concat(undatedLocal),
+      'No ' + group.title + ' tasks without deadlines.');
+
+    const pending = datedLocal.filter(task => !task.dueDate);
+    const pendingId = group.title.toLowerCase() + 'Pending';
+    document.getElementById(pendingId).hidden = pending.length === 0;
+    if (pending.length) renderTasks(pendingId + 'Tasks', pending);
+    else document.getElementById(pendingId + 'Tasks').replaceChildren();
+  }
+}
+
 function renderLocalInbox() {
   const entries = readCapturedInbox();
   for (const [section, list] of localViews) {
     const items = entries.filter(item => sectionId(item) === section);
-    const hasOtherTasks = taskLists.some(target => target.id === section) || section === 'inspections';
-    list.hidden = hasOtherTasks && items.length === 0;
+    list.hidden = section === 'inspections' && items.length === 0;
     if (!items.length) {
       const empty = document.createElement('div');
       empty.className = 'empty';
@@ -186,6 +234,7 @@ function renderLocalInbox() {
       list.replaceChildren(...cards);
     }
   }
+  renderTaskOverview();
 }
 
 function renderLocalTask(item, list) {
@@ -306,9 +355,10 @@ function setupTaskSections() {
       if (!editor.hidden) input.focus();
     };
 
-    const list = localViews.get(section.id) || document.createElement('div');
+    const sharedList = document.getElementById(projectListIds.get(section.id));
+    const list = sharedList || localViews.get(section.id) || document.createElement('div');
     list.className = 'tasklist';
-    if (!localViews.has(section.id)) {
+    if (!sharedList && !localViews.has(section.id)) {
       screen.querySelector(':scope > .empty')?.remove();
       localViews.set(section.id, list);
       heading.after(tools, list);
@@ -341,6 +391,7 @@ function setupTaskSections() {
   const input = document.getElementById('captureText');
   const status = document.getElementById('captureStatus');
   const inbox = hqLists.find(section => section.id === 'inbox');
+  input.oninput = () => { status.textContent = ''; };
   capture.onsubmit = event => {
     event.preventDefault();
     const title = input.value.trim();
@@ -350,8 +401,6 @@ function setupTaskSections() {
     }
     fileLocally({ title, created: Date.now() }, inbox);
     capture.reset();
-    showCapture(false);
-    document.getElementById('captureToggle').focus();
     status.textContent = 'Saved to Inbox.';
   };
 }
@@ -420,7 +469,8 @@ function renderTasks(id, tasks, emptyText) {
   const ordered = [...tasks].sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
   list.replaceChildren(...ordered.map(task => {
     if (task.localItem) return renderLocalTask(task.localItem, list);
-    const due = task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No deadline';
+    const due = task.dueDate ? new Date(task.dueDate).toLocaleDateString()
+      : (task.startDate ? 'Starts ' + new Date(task.startDate).toLocaleDateString() : 'No deadline');
     const card = taskCard(task.title, due + (id === 'tickInbox' || !task._projectName ? '' : ' · ' + task._projectName));
     if (!task.id || !task.projectId) return card;
 
@@ -472,6 +522,12 @@ function renderTasks(id, tasks, emptyText) {
     return card;
   }));
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || lastTaskDay === todayKey()) return;
+  renderTaskOverview();
+  loadTickTick();
+});
 
 setupTaskSections();
 renderLocalInbox();

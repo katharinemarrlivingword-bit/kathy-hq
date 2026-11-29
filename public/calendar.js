@@ -6,10 +6,12 @@
   const status = document.getElementById('calendarStatus');
   const note = document.getElementById('calendarNote');
   const list = document.getElementById('calendarEvents');
+  const diary = document.getElementById('diaryEvents');
   const weekList = document.getElementById('weekCalendar');
   const inspections = document.getElementById('inspectionEvents');
   const inspectionScreen = document.getElementById('inspections');
-  const notice = document.getElementById('calendarTodayNotice');
+  const notices = ['calendarTodayNotice', 'diaryNotice', 'weekCalendarNotice']
+    .map(id => document.getElementById(id));
   const manage = document.getElementById('calendarManage');
   let firstView = true;
   let loadedDay;
@@ -91,8 +93,12 @@
     const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
     if (event.start.date) {
-      const prefix = showDate ? day.format(new Date(event.start.date + 'T12:00:00')) + ' · ' : '';
-      return prefix + 'All day';
+      if (!showDate) return 'All day';
+      const first = new Date(event.start.date + 'T12:00:00');
+      const last = new Date(event.end.date + 'T12:00:00');
+      last.setDate(last.getDate() - 1);
+      const range = day.format(first) + (last > first ? ' – ' + day.format(last) : '');
+      return range + ' · All day';
     }
 
     const start = new Date(event.start.dateTime);
@@ -203,12 +209,15 @@
       today.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     const tomorrow = new Date(today);
     tomorrow.setDate(today.getDate() + 1);
-    const monday = startOfWeek(today);
-    const nextMonday = new Date(monday);
-    nextMonday.setDate(monday.getDate() + 7);
+    const finalDay = new Date(today);
+    finalDay.setDate(today.getDate() + 7);
+    const end = new Date(finalDay);
+    end.setDate(finalDay.getDate() + 1);
+    const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    document.getElementById('weekCalendarRange').textContent = shortDate.format(tomorrow) + ' – ' + shortDate.format(finalDay);
 
     try {
-      const loaded = await loadCalendars(monday, nextMonday);
+      const loaded = await loadCalendars(today, end);
       if (load !== latestLoad) return;
       const events = calendarEvents(loaded);
       const connected = loaded.filter(calendar => calendar.loaded).length;
@@ -217,34 +226,39 @@
         manage.open = loaded.length === 0;
         firstView = false;
       }
-      notice.hidden = connected === loaded.length;
-      notice.textContent = 'Some connected calendars could not load.';
+      for (const notice of notices) {
+        notice.hidden = connected === 0 || connected === loaded.length;
+        notice.textContent = 'Some connected calendars could not load.';
+      }
       status.textContent = connected ? 'Connected' : (loaded.length ? 'Needs reconnect' : 'Not connected');
       status.classList.toggle('on', Boolean(connected));
       button.textContent = loaded.length ? 'Add another calendar' : 'Connect Google Calendar';
 
       if (connected) {
         const todayEvents = eventsBetween(events, today, tomorrow);
-        setCount('calendarCount', todayEvents.length);
         renderEvents(list, todayEvents, 'No events today.');
-        renderEvents(weekList, eventsBetween(events, monday, nextMonday), 'No calendar events this week.', true);
+        renderEvents(diary, todayEvents, 'No events today.');
+        renderEvents(weekList, eventsBetween(events, tomorrow, end), 'No calendar events in the week ahead.', true);
         note.textContent = connected === loaded.length
           ? 'Showing today’s events from your connected calendars.'
           : 'Some calendars could not load. Events from the other calendars are shown below.';
       } else {
-        renderEvents(list, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see today’s events.');
+        const todayMessage = loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see today’s events.';
+        renderEvents(list, [], todayMessage);
+        renderEvents(diary, [], todayMessage);
         renderEvents(weekList, [], loaded.length
           ? 'Your calendars could not load.'
-          : 'Connect Google Calendar to see this week’s events.');
-        setCount('calendarCount', 0);
+          : 'Connect Google Calendar to see the week ahead.');
         note.textContent = loaded.length
           ? 'Your calendars could not load. Check the private links or try refreshing.'
           : 'Connect your calendar to see today’s events.';
       }
     } catch {
       if (load === latestLoad) {
-        notice.hidden = false;
-        notice.textContent = 'Calendar events could not load. Refresh and try again.';
+        for (const target of [list, diary, weekList]) {
+          renderEvents(target, [], 'Calendar events could not load. Refresh and try again.');
+        }
+        for (const notice of notices) notice.hidden = true;
       }
     }
   }
