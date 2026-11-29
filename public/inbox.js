@@ -108,7 +108,7 @@ function taskCard(title, subtitle) {
 
 const doneList = { id: 'done', name: 'Done' };
 const filingLists = [
-  { id: 'work-dated', name: 'Dated Work Tasks' },
+  { id: 'work-dated', name: 'Work With Deadline' },
   { id: 'work-undated', name: 'Work Without Deadline' },
   { id: 'home-tasks', name: 'Home Tasks' },
   { id: 'wishlist', name: 'Wish List' },
@@ -212,16 +212,20 @@ function renderLocalTask(item, list) {
     return true;
   }
 
-  const targets = filingLists.filter(target => target.id !== sectionId(item));
+  const section = sectionId(item);
+  const targets = filingLists.filter(target => target.id === 'work-dated' || target.id !== section);
   fields.append(listChoices(targets, target => {
     if (pendingTasks.has(identity)) return;
+    if (target.id === section) {
+      taskMessage(list).textContent = 'Already in ' + target.name + '.';
+      return;
+    }
     if (updateFile(target, item.dueDate)) openFiledList(target, 'Filed in ');
   }));
 
   async function saveDateOrDone(date) {
     if (pendingTasks.has(identity) || !readCapturedInbox().some(isSame)) return;
     const message = taskMessage(list);
-    const section = sectionId(item);
     const target = date ? hqLists.find(entry => entry.id === (section === 'work-undated' ? 'work-dated' : section)) : doneList;
     pendingTasks.add(identity);
     fields.disabled = true;
