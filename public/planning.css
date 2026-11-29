@@ -321,9 +321,13 @@ summary::-webkit-details-marker { display: none; }
 .card.work-tile {
   --button-edge: #501906;
   background: linear-gradient(#ac4408, #923305 72%, #742402);
-  font-size: clamp(20px, 6vw, 31px);
 }
-.work-tile .count { font-size: 19px; }
+.card.home-tile {
+  --button-edge: #082e19;
+  background: linear-gradient(#147641, #0b5930 72%, #084524);
+}
+.card.work-tile, .card.home-tile { font-size: clamp(20px, 6vw, 31px); }
+.work-tile .count, .home-tile .count { font-size: 19px; }
 
 [data-weekday="1"] { --weekday-fill: #2148c0; }
 [data-weekday="2"] { --weekday-fill: #066568; }
