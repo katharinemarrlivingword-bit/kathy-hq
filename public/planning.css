@@ -69,7 +69,7 @@ button:disabled { opacity: 0.65; cursor: default; }
 
 .bottom {
   bottom: env(safe-area-inset-bottom, 0px);
-  grid-template-columns: repeat(5, minmax(0, 1fr)) 48px;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 56px;
   gap: 6px;
   padding: 10px 7px 13px;
   background: var(--baby-pink);
@@ -190,7 +190,7 @@ summary::-webkit-details-marker { display: none; }
 
 @media (max-width: 360px) {
   .bottom { gap: 4px; }
-  .bottom button { padding-inline: 1px; font-size: 12px; }
+  .bottom button { padding-inline: 1px; font-size: 11px; }
   .choice-pair, .food-where, .action-row { grid-template-columns: 1fr; }
 }
 
@@ -284,7 +284,13 @@ summary::-webkit-details-marker { display: none; }
   gap: 2px;
 }
 .bottom .inbox-nav img { width: 29px; height: auto; }
-.bottom .done-nav img { width: 21px; height: auto; }
+.bottom .done-nav {
+  gap: 1px;
+  padding: 4px 2px;
+  font-size: 11px;
+  line-height: 1.05;
+}
+.bottom .done-nav img { width: 18px; height: auto; }
 
 .card.work-tile, .card.home-tile { font-size: clamp(20px, 6vw, 31px); }
 .work-tile .count, .home-tile .count { font-size: 19px; }
