@@ -1,234 +1,148 @@
-const NETLIFY_SITE = "https://cheery-hummingbird-9293c0.netlify.app";
+const APP_ORIGIN = "https://kathy-hq.katharinemarrlivingword.workers.dev";
+const AUTH_PATH = "/.netlify/functions/ticktick-auth";
+const CALLBACK_PATH = "/.netlify/functions/ticktick-callback";
+const API_PATH = "/.netlify/functions/ticktick-api";
+const REDIRECT_URI = APP_ORIGIN + CALLBACK_PATH;
+const SCOPE = "tasks:read tasks:write";
+const STATE_COOKIE = "__Host-kathy_ticktick_state";
+const TOKEN_COOKIE = "__Host-kathy_ticktick_token";
+
+function readCookie(request, name) {
+  const prefix = name + "=";
+  const cookie = (request.headers.get("Cookie") || "")
+    .split(/;\s*/)
+    .find(value => value.startsWith(prefix));
+  return cookie?.slice(prefix.length);
+}
+
+function cookie(name, value, maxAge) {
+  const lifetime = maxAge === undefined ? "" : "; Max-Age=" + maxAge;
+  return name + "=" + value + "; Path=/; Secure; HttpOnly; SameSite=Lax" + lifetime;
+}
+
+function redirect(location, cookies = []) {
+  const headers = new Headers({
+    Location: location,
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+  });
+  for (const value of cookies) headers.append("Set-Cookie", value);
+  return new Response(null, { status: 303, headers });
+}
+
+function completeSignIn(result, tokenCookie) {
+  const cookies = [cookie(STATE_COOKIE, "", 0)];
+  if (tokenCookie) cookies.push(tokenCookie);
+  return redirect("/?ticktick=" + result, cookies);
+}
+
+async function exchangeCode(request, url, env) {
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  if (!code || !state || state !== readCookie(request, STATE_COOKIE)) {
+    return completeSignIn("error");
+  }
+
+  try {
+    const tokenResponse = await fetch("https://ticktick.com/oauth/token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Authorization: "Basic " + btoa(env.TICKTICK_CLIENT_ID + ":" + env.TICKTICK_CLIENT_SECRET),
+      },
+      body: new URLSearchParams({
+        code,
+        grant_type: "authorization_code",
+        scope: SCOPE,
+        redirect_uri: REDIRECT_URI,
+      }),
+      redirect: "error",
+    });
+
+    if (!tokenResponse.ok) {
+      console.warn("TickTick token exchange failed", tokenResponse.status);
+      return completeSignIn("error");
+    }
+
+    const token = await tokenResponse.json();
+    if (typeof token.access_token !== "string" || !/^[A-Za-z0-9._~+/-]+=*$/.test(token.access_token)) {
+      return completeSignIn("error");
+    }
+
+    const lifetime = Math.floor(Number(token.expires_in));
+    const maxAge = lifetime > 0 && Number.isFinite(lifetime) ? lifetime : undefined;
+    return completeSignIn("connected", cookie(TOKEN_COOKIE, token.access_token, maxAge));
+  } catch {
+    console.warn("TickTick token exchange could not be completed");
+    return completeSignIn("error");
+  }
+}
+
+async function readTasks(request, url) {
+  const headers = new Headers({ "Cache-Control": "no-store" });
+  const token = readCookie(request, TOKEN_COOKIE);
+  // Existing browsers can continue using their saved access token.
+  const auth = token ? "Bearer " + token : request.headers.get("Authorization");
+  if (!auth?.startsWith("Bearer ")) {
+    return Response.json({ error: "Missing TickTick access token" }, { status: 401, headers });
+  }
+
+  const apiPath = url.searchParams.get("path") || "";
+  const filterInbox = apiPath === "/task/filter";
+  if (!filterInbox && !/^\/project(?:\/[a-zA-Z0-9_-]+\/data)?$/.test(apiPath)) {
+    return Response.json({ error: "Invalid TickTick API path" }, { status: 400, headers });
+  }
+
+  try {
+    const ticktickResponse = await fetch("https://api.ticktick.com/open/v1" + apiPath, {
+      method: filterInbox ? "POST" : "GET",
+      headers: {
+        Authorization: auth,
+        Accept: "application/json",
+        ...(filterInbox && { "Content-Type": "application/json" }),
+      },
+      body: filterInbox ? JSON.stringify({ status: [0] }) : undefined,
+      redirect: "error",
+    });
+
+    if (ticktickResponse.status === 401 && token) {
+      headers.set("Set-Cookie", cookie(TOKEN_COOKIE, "", 0));
+    }
+    headers.set("Content-Type", ticktickResponse.headers.get("Content-Type") || "application/json");
+    return new Response(ticktickResponse.body, { status: ticktickResponse.status, headers });
+  } catch {
+    return Response.json({ error: "TickTick is unavailable" }, { status: 502, headers });
+  }
+}
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-
-    const callbackUrl =
-      "https://kathy-hq.katharinemarrlivingword.workers.dev/.netlify/functions/ticktick-callback";
-
-    // Start TickTick login
-    if (url.pathname === "/.netlify/functions/ticktick-auth") {
-      const authUrl = new URL("https://ticktick.com/oauth/authorize");
-
-      authUrl.searchParams.set("client_id", env.TICKTICK_CLIENT_ID);
-      authUrl.searchParams.set("scope", "tasks:read tasks:write");
-      authUrl.searchParams.set("state", "kathy-hq");
-      authUrl.searchParams.set("redirect_uri", callbackUrl);
-      authUrl.searchParams.set("response_type", "code");
-
-      return Response.redirect(authUrl.toString(), 302);
-    }
-
-    // TickTick callback
-    if (url.pathname === "/.netlify/functions/ticktick-callback") {
-      try {
-        const code = url.searchParams.get("code");
-        const state = url.searchParams.get("state");
-
-        if (!code || state !== "kathy-hq") {
-          throw new Error("Invalid TickTick response");
+    if (request.method === "GET") {
+      if (url.pathname === AUTH_PATH) {
+        if (url.origin !== APP_ORIGIN) return redirect(APP_ORIGIN + AUTH_PATH);
+        if (!env.TICKTICK_CLIENT_ID || !env.TICKTICK_CLIENT_SECRET) {
+          return completeSignIn("error");
         }
-
-        const form = new URLSearchParams();
-        form.set("code", code);
-        form.set("grant_type", "authorization_code");
-        form.set("scope", "tasks:read tasks:write");
-        form.set("redirect_uri", callbackUrl);
-
-        const basic = btoa(
-          env.TICKTICK_CLIENT_ID + ":" + env.TICKTICK_CLIENT_SECRET
-        );
-
-        const tokenResponse = await fetch(
-          "https://ticktick.com/oauth/token",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded",
-              Authorization: "Basic " + basic,
-            },
-            body: form.toString(),
-          }
-        );
-
-        const data = await tokenResponse.json();
-
-        if (!tokenResponse.ok || !data.access_token) {
-          throw new Error("TickTick token exchange failed");
-        }
-
-        const token = JSON.stringify(data.access_token);
-
-        return new Response(
-          `<!doctype html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <title>Connecting TickTick</title>
-          </head>
-          <body>
-            <script>
-              localStorage.setItem("ticktick_access_token", ${token});
-              location.replace("/?ticktick=connected");
-            </script>
-            Connecting TickTick…
-          </body>
-          </html>`,
-          {
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "no-store",
-            },
-          }
-        );
-      } catch (error) {
-        return new Response(
-          `<!doctype html>
-          <script>
-            location.replace("/?ticktick=error");
-          </script>`,
-          {
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "no-store",
-            },
-          }
-        );
-      }
-    }
-
-    // TickTick API proxy
-    if (url.pathname === "/.netlify/functions/ticktick-api") {
-      const auth = request.headers.get("Authorization") || "";
-
-      if (!auth.startsWith("Bearer ")) {
-        return Response.json(
-          { error: "Missing TickTick access token" },
-          { status: 401 }
-        );
-      }
-
-      const apiPath = url.searchParams.get("path") || "";
-
-      if (
-        !apiPath.startsWith("/") ||
-        apiPath.includes("..") ||
-        !/^\/project(?:\/[^/]+\/data)?$/.test(apiPath)
-      ) {
-        return Response.json(
-          { error: "Invalid TickTick API path" },
-          { status: 400 }
-        );
-      }
-
-      const ticktickResponse = await fetch(
-        "https://api.ticktick.com/open/v1" + apiPath,
-        {
-          headers: {
-            Authorization: auth,
-            Accept: "application/json",
-          },
-        }
-      );
-
-      return new Response(await ticktickResponse.text(), {
-        status: ticktickResponse.status,
-        headers: {
-          "Content-Type":
-            ticktickResponse.headers.get("Content-Type") ||
-            "application/json",
-          "Cache-Control": "no-store",
-        },
-      });
-    }
-
-    //     // Serve Kathy HQ from Netlify, but enable TickTick on Cloudflare
-    const target = NETLIFY_SITE + url.pathname + url.search;
-
-    const upstream = await fetch(target, {
-      method: request.method,
-      headers: request.headers,
-      body:
-        request.method === "GET" || request.method === "HEAD"
-          ? undefined
-          : request.body,
-      redirect: "follow",
-    });
-
-    const headers = new Headers(upstream.headers);
-    headers.delete("content-security-policy");
-    headers.delete("content-security-policy-report-only");
-
-    const contentType = upstream.headers.get("content-type") || "";
-
-    if (contentType.includes("text/html")) {
-      let html = await upstream.text();
-
-      const patch = `
-<script>
-(function () {
-  function fixTickTick() {
-    const clickable = [...document.querySelectorAll("button, a, [role='button']")];
-
-    const button = clickable.find(el =>
-      /TickTick sign-in unavailable in preview|Connect TickTick/i.test(
-        (el.textContent || "").trim()
-      )
-    );
-
-    if (button) {
-      button.textContent = "Connect TickTick";
-      button.disabled = false;
-      button.style.pointerEvents = "auto";
-      button.style.opacity = "1";
-
-      button.onclick = function (e) {
-        e.preventDefault();
-        window.location.href = "/.netlify/functions/ticktick-auth";
-      };
-
-      if (button.tagName === "A") {
-        button.href = "/.netlify/functions/ticktick-auth";
-      }
-    }
-
-    const notes = [...document.querySelectorAll("p, div, span")];
-
-    const note = notes.find(el =>
-      /live site.*registered callback/i.test(el.textContent || "")
-    );
-
-    if (note) {
-      note.textContent =
-        "Connect Kathy HQ securely to your TickTick account.";
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", fixTickTick);
-  fixTickTick();
-
-  const observer = new MutationObserver(fixTickTick);
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true
-  });
-
-  setTimeout(() => observer.disconnect(), 5000);
-})();
-</script>`;
-
-      html = html.replace("</body>", patch + "</body>");
-
-      return new Response(html, {
-        status: upstream.status,
-        headers,
-      });
-    }
-
-    return new Response(upstream.body, {
-      status: upstream.status,
-      headers,
+        const state = crypto.randomUUID();
+        const authUrl = new URL("https://ticktick.com/oauth/authorize");
+        authUrl.search = new URLSearchParams({
+          client_id: env.TICKTICK_CLIENT_ID,
+          scope: SCOPE,
+          state,
+          redirect_uri: REDIRECT_URI,
+          response_type: "code",
         });
+        return redirect(authUrl.toString(), [cookie(STATE_COOKIE, state, 600)]);
+      }
+      if (url.pathname === CALLBACK_PATH) {
+        return exchangeCode(request, url, env);
+      }
+      if (url.pathname === API_PATH) {
+        return readTasks(request, url);
+      }
+    }
+
+    return env.ASSETS.fetch(request);
   },
 };
