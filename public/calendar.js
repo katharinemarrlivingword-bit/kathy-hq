@@ -6,6 +6,7 @@
   const status = document.getElementById('calendarStatus');
   const note = document.getElementById('calendarNote');
   const list = document.getElementById('calendarEvents');
+  const weekList = document.getElementById('weekCalendar');
   let latestLoad = 0;
 
   button.onclick = () => {
@@ -68,20 +69,22 @@
     }));
   }
 
-  function renderEvents(events, today, tomorrow) {
-    setCount('calendarCount', events.filter(event => {
+  function eventsBetween(events, first, last) {
+    return events.filter(event => {
       if (event.start.date) {
-        return event.start.date <= dateKey(today) && event.end.date > dateKey(today);
+        return event.start.date < dateKey(last) && event.end.date > dateKey(first);
       }
-      return new Date(event.start.dateTime) < tomorrow && new Date(event.end.dateTime) >= today;
-    }).length);
+      return new Date(event.start.dateTime) < last && new Date(event.end.dateTime) >= first;
+    });
+  }
 
+  function renderEvents(target, events, emptyMessage) {
     if (!events.length) {
-      list.innerHTML = '<div class="empty">No events in the next 14 days.</div>';
+      target.innerHTML = '<div class="empty">' + emptyMessage + '</div>';
       return;
     }
 
-    list.replaceChildren(...events.map(event => {
+    target.replaceChildren(...events.map(event => {
       const card = document.createElement('div');
       card.className = 'task';
       const title = document.createElement('strong');
@@ -109,12 +112,15 @@
     tomorrow.setDate(today.getDate() + 1);
     const end = new Date(today);
     end.setDate(today.getDate() + 14);
+    const monday = startOfWeek(today);
+    const nextMonday = new Date(monday);
+    nextMonday.setDate(monday.getDate() + 7);
 
     try {
       const query = new URLSearchParams({
-        from: today.toISOString(),
+        from: monday.toISOString(),
         to: end.toISOString(),
-        first: dateKey(today),
+        first: dateKey(monday),
         last: dateKey(end),
       });
       const { calendars } = await request('feed');
@@ -140,12 +146,17 @@
       button.textContent = loaded.length ? 'Add another calendar' : 'Connect Google Calendar';
 
       if (connected) {
-        renderEvents(events, today, tomorrow);
+        setCount('calendarCount', eventsBetween(events, today, tomorrow).length);
+        renderEvents(list, eventsBetween(events, today, end), 'No events in the next 14 days.');
+        renderEvents(weekList, eventsBetween(events, monday, nextMonday), 'No calendar events this week.');
         note.textContent = connected === loaded.length
           ? 'Showing the next 14 days from your connected calendars.'
           : 'Some calendars could not load. Events from the other calendars are shown below.';
       } else {
         list.replaceChildren();
+        renderEvents(weekList, [], loaded.length
+          ? 'Your calendars could not load.'
+          : 'Connect Google Calendar to see this week’s events.');
         setCount('calendarCount', 0);
         note.textContent = loaded.length
           ? 'Your calendars could not load. Check the private links or try refreshing.'

@@ -4,6 +4,9 @@ const APP_ORIGIN = "https://kathy-hq.katharinemarrlivingword.workers.dev";
 const AUTH_PATH = "/.netlify/functions/ticktick-auth";
 const CALLBACK_PATH = "/.netlify/functions/ticktick-callback";
 const API_PATH = "/.netlify/functions/ticktick-api";
+const ACTION_PATH = "/.netlify/functions/ticktick-action";
+const TICKTICK_API = "https://api.ticktick.com/open/v1";
+const TICKTICK_ID = /^[a-zA-Z0-9_-]{1,96}$/;
 const REDIRECT_URI = APP_ORIGIN + CALLBACK_PATH;
 const SCOPE = "tasks:read tasks:write";
 const STATE_COOKIE = "__Host-kathy_ticktick_state";
@@ -85,8 +88,7 @@ async function exchangeCode(request, url, env) {
 async function readTasks(request, url) {
   const headers = new Headers({ "Cache-Control": "no-store" });
   const token = readCookie(request, TOKEN_COOKIE);
-  // Existing browsers can continue using their saved access token.
-  const auth = token ? "Bearer " + token : request.headers.get("Authorization");
+  const auth = tickTickAuthorization(request);
   if (!auth?.startsWith("Bearer ")) {
     return Response.json({ error: "Missing TickTick access token" }, { status: 401, headers });
   }
@@ -98,7 +100,7 @@ async function readTasks(request, url) {
   }
 
   try {
-    const ticktickResponse = await fetch("https://api.ticktick.com/open/v1" + apiPath, {
+    const ticktickResponse = await fetch(TICKTICK_API + apiPath, {
       method: filterInbox ? "POST" : "GET",
       headers: {
         Authorization: auth,
@@ -122,6 +124,73 @@ async function readTasks(request, url) {
   }
 }
 
+function tickTickAuthorization(request) {
+  const token = readCookie(request, TOKEN_COOKIE);
+  return token ? "Bearer " + token : request.headers.get("Authorization");
+}
+
+async function changeInboxTask(request) {
+  const headers = new Headers({ "Cache-Control": "no-store" });
+  const reply = (data, status = 200) => Response.json(data, { status, headers });
+  if (request.headers.get("Origin") !== APP_ORIGIN) return reply({ error: "Invalid request origin." }, 403);
+  const auth = tickTickAuthorization(request);
+  if (!auth?.startsWith("Bearer ")) return reply({ error: "Reconnect TickTick to change this task." }, 401);
+
+  const input = await request.json().catch(() => null);
+  const { action, projectId, taskId, destination, dueDate, startDate, isAllDay, timeZone } = input || {};
+  if (typeof projectId !== "string" || !/^inbox/i.test(projectId) || !TICKTICK_ID.test(projectId) ||
+      typeof taskId !== "string" || !TICKTICK_ID.test(taskId)) {
+    return reply({ error: "This task could not be identified in TickTick Inbox." }, 400);
+  }
+
+  let path;
+  let data;
+  if (action === "complete") {
+    path = "/project/" + projectId + "/task/" + taskId + "/complete";
+  } else if (action === "move" && typeof destination === "string" &&
+             TICKTICK_ID.test(destination) && !/^inbox/i.test(destination)) {
+    path = "/task/move";
+    data = [{ fromProjectId: projectId, toProjectId: destination, taskId }];
+  } else if (action === "date") {
+    const datePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.000\+0000$/;
+    const validDate = value => typeof value === "string" && datePattern.test(value) && Number.isFinite(Date.parse(value));
+    if (!validDate(dueDate) || (startDate !== undefined && !validDate(startDate))) {
+      return reply({ error: "Choose a valid due date." }, 400);
+    }
+    path = "/task/" + taskId;
+    data = { id: taskId, projectId, dueDate };
+    if (startDate !== undefined) data.startDate = startDate;
+    if (typeof isAllDay === "boolean") data.isAllDay = isAllDay;
+    if (typeof timeZone === "string" && /^[a-zA-Z0-9_+\/-]{1,80}$/.test(timeZone)) data.timeZone = timeZone;
+  } else {
+    return reply({ error: "Choose a valid TickTick action." }, 400);
+  }
+
+  try {
+    const response = await fetch(TICKTICK_API + path, {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json", Accept: "application/json" },
+      body: data ? JSON.stringify(data) : undefined,
+      redirect: "manual",
+    });
+    if (response.status === 401) {
+      headers.set("Set-Cookie", cookie(TOKEN_COOKIE, "", 0));
+      return reply({ error: "Reconnect TickTick to change this task." }, 401);
+    }
+    if (response.status === 403) return reply({ error: "TickTick did not allow this change. Reconnect and try again." }, 403);
+    if (!response.ok) return reply({ error: "TickTick did not save this change. Refresh and try again." }, 502);
+    if (action === "move") {
+      const moved = await response.json();
+      if (!Array.isArray(moved) || !moved.some(task => task.id === taskId)) {
+        return reply({ error: "TickTick did not confirm the move. Refresh before trying again." }, 409);
+      }
+    }
+    return reply({ ok: true });
+  } catch {
+    return reply({ error: "Could not confirm the change in TickTick. Refresh before trying again." }, 502);
+  }
+}
+
 const handleGoogleCalendar = createGoogleCalendar({ origin: APP_ORIGIN, cookie, readCookie });
 
 export default {
@@ -131,6 +200,7 @@ export default {
       const response = await handleGoogleCalendar(request, url);
       if (response) return response;
     }
+    if (url.pathname === ACTION_PATH && request.method === "POST") return changeInboxTask(request);
     if (request.method === "GET") {
       if (url.pathname === AUTH_PATH) {
         if (url.origin !== APP_ORIGIN) return redirect(APP_ORIGIN + AUTH_PATH);
