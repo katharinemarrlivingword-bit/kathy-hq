@@ -39,43 +39,45 @@ function completeSignIn(result, tokenCookie) {
 async function exchangeCode(request, url, env) {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  if (!code || !state || state !== readCookie(request, STATE_COOKIE)) {
+  if (!code || !state || state !== readCookie(request, STATE_COOKIE) ||
+      !env.TICKTICK_CLIENT_ID || !env.TICKTICK_CLIENT_SECRET) {
     return completeSignIn("error");
   }
 
-  try {
-    const tokenResponse = await fetch("https://ticktick.com/oauth/token", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Authorization: "Basic " + btoa(env.TICKTICK_CLIENT_ID + ":" + env.TICKTICK_CLIENT_SECRET),
-      },
-      body: new URLSearchParams({
-        code,
-        grant_type: "authorization_code",
-        scope: SCOPE,
-        redirect_uri: REDIRECT_URI,
-      }),
-      redirect: "error",
-    });
+  const credentials = env.TICKTICK_CLIENT_ID.trim() + ":" + env.TICKTICK_CLIENT_SECRET.trim();
+  const basic = btoa(String.fromCharCode(...new TextEncoder().encode(credentials)));
+  const form = new URLSearchParams({
+    code,
+    grant_type: "authorization_code",
+    scope: SCOPE,
+    redirect_uri: REDIRECT_URI,
+  });
 
-    if (!tokenResponse.ok) {
-      console.warn("TickTick token exchange failed", tokenResponse.status);
-      return completeSignIn("error");
-    }
+  const tokenResponse = await fetch("https://ticktick.com/oauth/token", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/x-www-form-urlencoded",
+      Authorization: "Basic " + basic,
+    },
+    body: form.toString(),
+    redirect: "manual",
+  }).catch(() => null);
 
-    const token = await tokenResponse.json();
-    if (typeof token.access_token !== "string" || !/^[A-Za-z0-9._~+/-]+=*$/.test(token.access_token)) {
-      return completeSignIn("error");
-    }
-
-    const lifetime = Math.floor(Number(token.expires_in));
-    const maxAge = lifetime > 0 && Number.isFinite(lifetime) ? lifetime : undefined;
-    return completeSignIn("connected", cookie(TOKEN_COOKIE, token.access_token, maxAge));
-  } catch {
-    console.warn("TickTick token exchange could not be completed");
+  if (!tokenResponse?.ok) {
+    console.warn("TickTick token endpoint did not accept the exchange", tokenResponse?.status ?? "network error");
     return completeSignIn("error");
   }
+
+  const token = await tokenResponse.json().catch(() => null);
+  if (typeof token?.access_token !== "string" || !/^[A-Za-z0-9._~+/-]+=*$/.test(token.access_token)) {
+    console.warn("TickTick token endpoint did not return a usable access token");
+    return completeSignIn("error");
+  }
+
+  const lifetime = Math.floor(Number(token.expires_in));
+  const maxAge = lifetime > 0 && Number.isFinite(lifetime) ? lifetime : undefined;
+  return completeSignIn("connected", cookie(TOKEN_COOKIE, token.access_token, maxAge));
 }
 
 async function readTasks(request, url) {
@@ -127,7 +129,7 @@ export default {
         const state = crypto.randomUUID();
         const authUrl = new URL("https://ticktick.com/oauth/authorize");
         authUrl.search = new URLSearchParams({
-          client_id: env.TICKTICK_CLIENT_ID,
+          client_id: env.TICKTICK_CLIENT_ID.trim(),
           scope: SCOPE,
           state,
           redirect_uri: REDIRECT_URI,
