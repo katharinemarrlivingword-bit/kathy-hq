@@ -78,15 +78,17 @@ function listChoices(local, external, onChoose, label = 'Move to a list') {
     for (const [name, targets, isExternal] of [['Kathy HQ', local, false], ['TickTick', external, true]]) {
       if (!targets.length) continue;
       const group = document.createElement('div');
-      group.className = 'choice-buttons';
+      group.className = 'choice-grid';
       const heading = document.createElement('strong');
       heading.textContent = name;
       group.append(heading);
-      for (const project of targets) {
-        const button = actionButton('Move to ' + project.name);
+      targets.forEach((project, index) => {
+        const button = actionButton(project.name);
+        button.dataset.tone = isExternal ? ['blue', 'teal', 'pink', 'plum', 'orange'][index % 5] : project.tone;
+        button.setAttribute('aria-label', !isExternal && project.id === 'done' ? 'Done' : 'Move to ' + project.name);
         button.onclick = () => onChoose({ ...project, external: isExternal });
         group.append(button);
-      }
+      });
       menu.append(group);
     }
   };
@@ -107,17 +109,19 @@ function taskCard(title, subtitle) {
   return card;
 }
 
+const doneList = { id: 'done', name: 'Done', tone: 'green' };
 const hqLists = [
-  { id: 'inbox', name: 'Inbox' },
-  { id: 'work-dated', name: 'Dated Work Tasks', dated: true },
-  { id: 'work-undated', name: 'Work Tasks Without a Deadline' },
-  { id: 'properties', name: 'Properties' },
-  { id: 'inspections', name: 'Inspections' },
-  { id: 'changeovers', name: 'Changeovers' },
-  { id: 'contractors', name: 'Contractors' },
-  { id: 'home-tasks', name: 'Home Tasks' },
-  { id: 'wishlist', name: 'Wish List' },
-  { id: 'backburner', name: 'Back Burner' },
+  doneList,
+  { id: 'inbox', name: 'Inbox', tone: 'navy' },
+  { id: 'work-dated', name: 'Dated Work Tasks', dated: true, tone: 'blue' },
+  { id: 'work-undated', name: 'Work Without a Deadline', tone: 'plum' },
+  { id: 'properties', name: 'Properties', tone: 'pink' },
+  { id: 'inspections', name: 'Inspections', tone: 'teal' },
+  { id: 'changeovers', name: 'Changeovers', tone: 'orange' },
+  { id: 'contractors', name: 'Contractors', tone: 'slate' },
+  { id: 'home-tasks', name: 'Home Tasks', tone: 'olive' },
+  { id: 'wishlist', name: 'Wish List', tone: 'violet' },
+  { id: 'backburner', name: 'Back Burner', tone: 'red' },
 ];
 const localViews = new Map([['inbox', document.getElementById('localInbox')]]);
 function classifiedTaskIds() {
@@ -125,7 +129,7 @@ function classifiedTaskIds() {
 }
 
 function localDatedTasks() {
-  return readCapturedInbox().filter(item => item.dueDate).map(item => ({
+  return readCapturedInbox().filter(item => item.dueDate && sectionId(item) !== 'done').map(item => ({
     dueDate: item.dueDate + 'T12:00:00',
     localItem: item,
   }));
@@ -180,10 +184,11 @@ function renderLocalInbox() {
 }
 
 function renderLocalTask(item, list) {
-  const label = item.dueDate
+  const label = sectionId(item) === 'done' ? 'Completed' : item.dueDate
     ? new Date(item.dueDate + 'T12:00:00').toLocaleDateString()
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
   const card = taskCard(item.title, label);
+  if (sectionId(item) === 'done' && item.source) return card;
   const fields = document.createElement('fieldset');
   fields.className = 'inbox-actions';
   fields.setAttribute('aria-label', 'File ' + item.title);
@@ -222,18 +227,38 @@ function renderLocalTask(item, list) {
     }
   }
 
+  function placeLocally(target, due) {
+    const items = readCapturedInbox();
+    const index = items.findIndex(isSame);
+    if (index < 0) return;
+    items[index] = { ...items[index], section: target.id, dueDate: due };
+    storeCaptured(items);
+    taskMessage(list).textContent = target.id === 'done' ? 'Marked done.' : 'Filed in ' + target.name + '.';
+    renderLocalInbox();
+    loadTickTick();
+  }
+
+  async function completeInTickTick() {
+    const message = taskMessage(list);
+    if (pendingTasks.has(identity)) return;
+    pendingTasks.add(identity);
+    fields.disabled = true;
+    message.textContent = 'Saving to TickTick…';
+    try {
+      await changeTickTickTask({ action: 'complete', projectId: item.source.projectId, taskId: item.source.id });
+      placeLocally(doneList, undefined);
+    } catch (error) {
+      message.textContent = error.message || 'Could not mark the task done.';
+    } finally {
+      pendingTasks.delete(identity);
+      fields.disabled = false;
+    }
+  }
+
   function choose(target) {
     if (!target.external) {
-      setLocalDate(target, item.dueDate, fields, due => {
-        const items = readCapturedInbox();
-        const index = items.findIndex(isSame);
-        if (index < 0) return;
-        items[index] = { ...items[index], section: target.id, dueDate: due };
-        storeCaptured(items);
-        taskMessage(list).textContent = 'Filed in ' + target.name + '.';
-        renderLocalInbox();
-        loadTickTick();
-      });
+      if (target.id === 'done' && item.source) completeInTickTick();
+      else setLocalDate(target, target.id === 'done' ? undefined : item.dueDate, fields, due => placeLocally(target, due));
     } else if (navigator.locks) {
       navigator.locks.request('kathy-file:' + identity, { ifAvailable: true }, lock => lock && sendToTickTick(target));
     } else {
@@ -282,7 +307,15 @@ function setupTaskSections() {
     } else {
       heading.after(tools);
     }
-    tools.append(add, editor);
+    tools.append(add);
+    if (section.id === 'inbox') {
+      const done = actionButton('Done');
+      done.classList.add('done-link');
+      done.onclick = () => show('done');
+      tools.classList.add('inbox-tools');
+      tools.append(done);
+    }
+    tools.append(editor);
     editor.onsubmit = event => {
       event.preventDefault();
       const title = input.value.trim();
@@ -420,6 +453,12 @@ function renderTasks(id, tasks, emptyText) {
       message.textContent = 'Saving to TickTick…';
       try {
         await changeTickTickTask({ taskId: task.id, projectId: task.projectId, ...input });
+        if (input.action === 'complete') {
+          fileLocally({
+            id: 'ticktick:' + task.id, title: task.title, created: Date.now(),
+            source: { id: task.id, projectId: task.projectId },
+          }, doneList);
+        }
         message.textContent = success;
         await loadTickTick();
       } catch (error) {
@@ -436,6 +475,8 @@ function renderTasks(id, tasks, emptyText) {
     fields.append(listChoices(local, lists, target => {
       if (target.external) {
         save({ action: 'move', destination: target.id }, 'Moved to ' + target.name + '.');
+      } else if (target.id === 'done') {
+        save({ action: 'complete' }, 'Marked done in TickTick.');
       } else {
         setLocalDate(target, task.dueDate && dateKey(task.dueDate), fields, due => {
           fileLocally({
@@ -449,18 +490,8 @@ function renderTasks(id, tasks, emptyText) {
       }
     }));
 
-    const otherActions = document.createElement('details');
-    const otherSummary = document.createElement('summary');
-    otherSummary.textContent = 'Complete or set due date';
-    const tools = document.createElement('div');
-    tools.className = 'choice-buttons';
-    otherActions.append(otherSummary, tools);
-    const complete = actionButton('Mark complete');
-    complete.onclick = () => save({ action: 'complete' }, 'Task completed in TickTick.');
-    const picker = dateChoices('Set due date', date =>
-      save({ action: 'date', ...inboxDueDate(task, date) }, 'Due date saved in TickTick.'));
-    tools.append(complete, picker);
-    fields.append(otherActions);
+    fields.append(dateChoices('Set due date', date =>
+      save({ action: 'date', ...inboxDueDate(task, date) }, 'Due date saved in TickTick.')));
     card.append(fields);
     return card;
   }));
