@@ -70,11 +70,11 @@ function illustratedListButton(target) {
   return button;
 }
 
-function listChoices(targets, onChoose, label = 'Move to a list') {
+function listChoices(targets, onChoose) {
   const menu = document.createElement('details');
   menu.className = 'file-task';
   const summary = document.createElement('summary');
-  summary.textContent = label;
+  summary.textContent = 'Move to a list';
   menu.append(summary);
   menu.ontoggle = () => {
     if (!menu.open || menu.children.length > 1) return;
@@ -157,7 +157,7 @@ function openFiledList(target, message) {
 
 function fileLocally(item, target, dueDate) {
   const items = readCapturedInbox();
-  const index = items.findIndex(entry => entry.id === item.id);
+  const index = item.id ? items.findIndex(entry => entry.id === item.id) : -1;
   const saved = { ...item, section: target.id, dueDate: target.deadline === false ? undefined : dueDate, id: item.id || crypto.randomUUID() };
   if (index !== -1) items.splice(index, 1);
   items.unshift(saved);
@@ -339,25 +339,21 @@ function setupTaskSections() {
 
   const capture = document.getElementById('capture');
   const input = document.getElementById('captureText');
+  const status = document.getElementById('captureStatus');
+  const inbox = hqLists.find(section => section.id === 'inbox');
   capture.onsubmit = event => {
     event.preventDefault();
-    const menu = capture.querySelector('.file-task');
-    if (input.value.trim() && menu) menu.open = true;
+    const title = input.value.trim();
+    if (!title) {
+      input.focus();
+      return;
+    }
+    fileLocally({ title, created: Date.now() }, inbox);
+    capture.reset();
+    showCapture(false);
+    document.getElementById('captureToggle').focus();
+    status.textContent = 'Saved to Inbox.';
   };
-  document.getElementById('captureToggle').addEventListener('click', () => {
-    if (capture.hidden) return;
-    capture.querySelector('.file-task')?.remove();
-    const menu = listChoices(filingLists, target => {
-      const title = input.value.trim();
-      if (!title) { input.focus(); return; }
-      fileLocally({ id: crypto.randomUUID(), title, created: Date.now() }, target);
-      capture.reset();
-      showCapture(false);
-      openFiledList(target, 'Added to ');
-      loadTickTick();
-    }, 'Choose where it goes');
-    capture.append(menu);
-  });
 }
 
 function dateChoices(label, choose) {

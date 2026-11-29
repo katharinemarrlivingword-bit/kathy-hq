@@ -231,17 +231,6 @@ summary::-webkit-details-marker { display: none; }
 
 .local-tools { margin-top: 14px; }
 .local-tools > button { width: 100%; background: var(--button-rose); }
-.capture > .file-task > summary {
-  min-height: 54px;
-  padding: 15px 17px;
-  border-radius: 18px;
-  background: var(--button-teal);
-  color: #fff;
-  font-weight: 800;
-  box-shadow: var(--button-surface);
-  cursor: pointer;
-}
-
 .tile.illustrated-tile {
   display: flex;
   align-items: center;
