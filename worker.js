@@ -229,26 +229,6 @@ export default {
     return new Response(upstream.body, {
       status: upstream.status,
       headers,
-    const target =
-      NETLIFY_SITE + url.pathname + url.search;
-
-    const response = await fetch(target, {
-      method: request.method,
-      headers: request.headers,
-      body:
-        request.method === "GET" || request.method === "HEAD"
-          ? undefined
-          : request.body,
-    });
-
-    const headers = new Headers(response.headers);
-
-    headers.delete("content-security-policy");
-    headers.delete("content-security-policy-report-only");
-
-    return new Response(response.body, {
-      status: response.status,
-      headers,
-    });
+        });
   },
 };
