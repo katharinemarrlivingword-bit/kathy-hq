@@ -3,6 +3,9 @@ import ICAL from "ical.js";
 const EVENTS_PATH = "/api/google-calendar/events";
 const FEED_PATH = "/api/google-calendar/feed";
 const FEED_COOKIE = "__Host-kathy_calendar_feed";
+const ORIGINAL = "original";
+const FEED_LIMIT = 10;
+const FEED_ID = /^[0-9a-f]{32}$/;
 const SECONDS_PER_YEAR = 365 * 24 * 60 * 60;
 const DAY_MS = 86400000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -12,7 +15,7 @@ function privateFeedUrl(value) {
   const url = URL.parse(value.trim());
   if (url?.origin !== "https://calendar.google.com" || url.username || url.password ||
       url.search || url.hash ||
-      !/^\/calendar\/ical\/[A-Za-z0-9_.+@%=-]+\/private-[a-zA-Z0-9_-]+\/basic\.ics$/.test(url.pathname)) {
+      !/^\/calendar\/ical\/(?:[A-Za-z0-9_.+@=-]|%[0-9a-fA-F]{2})+\/private-[a-zA-Z0-9_-]+\/basic\.ics$/.test(url.pathname)) {
     return null;
   }
   return url;
@@ -36,8 +39,7 @@ function inRange(startDate, endDate, range) {
   return startDate.toUnixTime() * 1000 < range.end && endDate.toUnixTime() * 1000 >= range.start;
 }
 
-function calendarEvents(data, range) {
-  const calendar = new ICAL.Component(ICAL.parse(data));
+function calendarEvents(calendar, range) {
   const components = calendar.getAllSubcomponents("vevent");
   const overrides = new Map();
   const output = new Map();
@@ -86,24 +88,79 @@ function calendarEvents(data, range) {
     (a.start.date || a.start.dateTime).localeCompare(b.start.date || b.start.dateTime));
 }
 
+function readCalendars(request, readCookie) {
+  const calendars = new Map();
+  for (const entry of (request.headers.get("Cookie") || "").split(/;\s*/)) {
+    const separator = entry.indexOf("=");
+    if (separator < 0) continue;
+    const key = entry.slice(0, separator);
+    const id = key === FEED_COOKIE ? ORIGINAL : key.slice(FEED_COOKIE.length + 1);
+    if (key !== FEED_COOKIE && !(key.startsWith(FEED_COOKIE + "_") && FEED_ID.test(id))) continue;
+
+    try {
+      const saved = decodeURIComponent(readCookie(request, key));
+      const { path, name } = id === ORIGINAL ? { path: saved, name: "Google Calendar" } : JSON.parse(saved);
+      const url = privateFeedUrl("https://calendar.google.com" + path);
+      if (url && typeof name === "string") calendars.set(id, { id, key, name, url });
+    } catch {
+      // A malformed cookie cannot prevent other calendars from loading.
+    }
+  }
+  return calendars;
+}
+
+function calendarAddress(url) {
+  return decodeURIComponent(url.pathname.split("/")[3]);
+}
+
+function calendarName(calendar) {
+  return calendar.getFirstPropertyValue("x-wr-calname")?.trim().slice(0, 80) || "Google Calendar";
+}
+
 export function createGoogleCalendar({ origin, cookie, readCookie }) {
   return async function handleGoogleCalendar(request, url) {
     const headers = new Headers({ "Cache-Control": "no-store" });
     const reply = (data, status = 200) => Response.json(data, { status, headers });
+    const calendars = readCalendars(request, readCookie);
 
-    if (url.pathname === FEED_PATH && ["POST", "DELETE"].includes(request.method)) {
+    if (url.pathname === FEED_PATH) {
+      if (request.method === "GET") {
+        return reply({ calendars: Array.from(calendars.values(), ({ id, name }) => ({ id, name })) });
+      }
+      if (!["POST", "DELETE"].includes(request.method)) return null;
       if (request.headers.get("Origin") !== origin) return reply({ error: "Invalid request origin." }, 403);
       if (request.method === "DELETE") {
-        headers.set("Set-Cookie", cookie(FEED_COOKIE, "", 0));
+        const calendar = calendars.get(url.searchParams.get("id") || ORIGINAL);
+        if (!calendar) return reply({ error: "This calendar is already disconnected." }, 404);
+        headers.set("Set-Cookie", cookie(calendar.key, "", 0));
         return reply({ connected: false });
       }
+
       const input = await request.json().catch(() => null);
       const feed = privateFeedUrl(input?.address);
-      if (!feed) return reply({ error: "Use the Secret address in iCal format from Google Calendar." }, 400);
+      if (!feed) return reply({ error: "Reveal and copy the full Secret address in iCal format from Google Calendar." }, 400);
 
       try {
-        if (!await readFeed(feed)) return reply({ error: "Google could not open that private calendar link." }, 422);
-        headers.set("Set-Cookie", cookie(FEED_COOKIE, encodeURIComponent(feed.pathname), SECONDS_PER_YEAR));
+        const address = calendarAddress(feed);
+        const keyData = new TextEncoder().encode(address);
+        const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", keyData));
+        const id = Array.from(hash.subarray(0, 16), byte => byte.toString(16).padStart(2, "0")).join("");
+        const data = await readFeed(feed);
+        if (!data) return reply({ error: "Google could not open that private calendar link." }, 422);
+
+        const original = calendars.get(ORIGINAL);
+        const replacesOriginal = original && calendarAddress(original.url) === address;
+        if (!replacesOriginal && !calendars.has(id) && calendars.size >= FEED_LIMIT) {
+          return reply({ error: "Disconnect a calendar before adding another." }, 409);
+        }
+
+        const name = calendarName(new ICAL.Component(ICAL.parse(data)));
+        headers.set("Set-Cookie", cookie(
+          FEED_COOKIE + "_" + id,
+          encodeURIComponent(JSON.stringify({ path: feed.pathname, name })),
+          SECONDS_PER_YEAR
+        ));
+        if (replacesOriginal) headers.append("Set-Cookie", cookie(FEED_COOKIE, "", 0));
         return reply({ connected: true });
       } catch {
         return reply({ error: "Google Calendar is temporarily unavailable." }, 502);
@@ -111,8 +168,9 @@ export function createGoogleCalendar({ origin, cookie, readCookie }) {
     }
 
     if (url.pathname !== EVENTS_PATH || request.method !== "GET") return null;
-    const value = readCookie(request, FEED_COOKIE);
-    if (!value) return reply({ error: "Connect Google Calendar." }, 401);
+    const id = url.searchParams.get("id");
+    const entry = id ? calendars.get(id) : calendars.values().next().value;
+    if (!entry) return reply({ error: "Connect Google Calendar." }, 401);
 
     const range = {
       first: url.searchParams.get("first") || "",
@@ -126,10 +184,10 @@ export function createGoogleCalendar({ origin, cookie, readCookie }) {
     }
 
     try {
-      const feed = privateFeedUrl("https://calendar.google.com" + decodeURIComponent(value));
-      const data = feed && await readFeed(feed);
+      const data = await readFeed(entry.url);
       if (!data) return reply({ error: "The private calendar link no longer works. Connect it again." }, 422);
-      return reply({ events: calendarEvents(data, range) });
+      const calendar = new ICAL.Component(ICAL.parse(data));
+      return reply({ name: calendarName(calendar), events: calendarEvents(calendar, range) });
     } catch {
       return reply({ error: "Calendar events could not load. Try refreshing Kathy HQ." }, 502);
     }

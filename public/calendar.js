@@ -2,10 +2,11 @@
   const button = document.getElementById('connectGoogle');
   const form = document.getElementById('calendarFeedForm');
   const address = document.getElementById('calendarFeedAddress');
-  const disconnect = document.getElementById('disconnectGoogle');
+  const sources = document.getElementById('calendarSources');
   const status = document.getElementById('calendarStatus');
   const note = document.getElementById('calendarNote');
   const list = document.getElementById('calendarEvents');
+  let latestLoad = 0;
 
   button.onclick = () => {
     form.hidden = false;
@@ -33,7 +34,6 @@
       });
       form.reset();
       form.hidden = true;
-      disconnect.hidden = false;
       await loadCalendar();
     } catch (error) {
       note.textContent = error.status ? error.message : 'Could not connect. Please try again.';
@@ -42,20 +42,31 @@
     }
   };
 
-  disconnect.onclick = async () => {
-    try {
-      await request('feed', { method: 'DELETE' });
-      status.textContent = 'Not connected';
-      status.classList.remove('on');
-      note.textContent = 'Connect your calendar to see upcoming events.';
-      disconnect.hidden = true;
-      button.hidden = false;
-      list.replaceChildren();
-      setCount('calendarCount', 0);
-    } catch {
-      note.textContent = 'Could not disconnect. Please try again.';
-    }
-  };
+  function renderSources(calendars) {
+    sources.replaceChildren(...calendars.map(calendar => {
+      const row = document.createElement('li');
+      row.className = 'row';
+      const label = document.createElement('span');
+      label.textContent = calendar.name + (calendar.loaded ? '' : ' (could not load)');
+      const remove = document.createElement('button');
+      remove.className = 'back calendar-disconnect';
+      remove.type = 'button';
+      remove.textContent = 'Disconnect';
+      remove.setAttribute('aria-label', 'Disconnect ' + calendar.name);
+      remove.onclick = async () => {
+        remove.disabled = true;
+        try {
+          await request('feed?id=' + encodeURIComponent(calendar.id), { method: 'DELETE' });
+          await loadCalendar();
+        } catch {
+          note.textContent = 'Could not disconnect this calendar. Please try again.';
+          remove.disabled = false;
+        }
+      };
+      row.append(label, remove);
+      return row;
+    }));
+  }
 
   function renderEvents(events, today, tomorrow) {
     setCount('calendarCount', events.filter(event => {
@@ -84,12 +95,14 @@
         details.textContent = date.toLocaleDateString() + ' · ' +
           date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
       }
+      details.textContent += ' · ' + event.calendarName;
       card.append(title, details);
       return card;
     }));
   }
 
   async function loadCalendar() {
+    const load = ++latestLoad;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
@@ -104,20 +117,42 @@
         first: dateKey(today),
         last: dateKey(end),
       });
-      const { events } = await request('events?' + query);
-      renderEvents(events, today, tomorrow);
-      status.textContent = 'Connected';
-      status.classList.add('on');
-      disconnect.hidden = false;
-      button.hidden = true;
-      note.textContent = 'Showing the next 14 days from your Google Calendar.';
-    } catch (error) {
-      if (error.status === 401) return;
-      note.textContent = error.status ? error.message : 'Calendar events could not load. Refresh and try again.';
-      if (error.status === 422) {
-        status.textContent = 'Needs reconnect';
-        disconnect.hidden = false;
+      const { calendars } = await request('feed');
+      const loaded = await Promise.all(calendars.map(async calendar => {
+        const params = new URLSearchParams(query);
+        params.set('id', calendar.id);
+        try {
+          const data = await request('events?' + params);
+          return { ...calendar, name: data.name, events: data.events, loaded: true };
+        } catch {
+          return { ...calendar, events: [], loaded: false };
+        }
+      }));
+
+      if (load !== latestLoad) return;
+      const events = loaded.flatMap(calendar =>
+        calendar.events.map(event => ({ ...event, calendarName: calendar.name })));
+      events.sort((a, b) => (a.start.date || a.start.dateTime).localeCompare(b.start.date || b.start.dateTime));
+      const connected = loaded.filter(calendar => calendar.loaded).length;
+      renderSources(loaded);
+      status.textContent = connected ? 'Connected' : (loaded.length ? 'Needs reconnect' : 'Not connected');
+      status.classList.toggle('on', Boolean(connected));
+      button.textContent = loaded.length ? 'Add another calendar' : 'Connect Google Calendar';
+
+      if (connected) {
+        renderEvents(events, today, tomorrow);
+        note.textContent = connected === loaded.length
+          ? 'Showing the next 14 days from your connected calendars.'
+          : 'Some calendars could not load. Events from the other calendars are shown below.';
+      } else {
+        list.replaceChildren();
+        setCount('calendarCount', 0);
+        note.textContent = loaded.length
+          ? 'Your calendars could not load. Check the private links or try refreshing.'
+          : 'Connect your calendar to see upcoming events.';
       }
+    } catch {
+      if (load === latestLoad) note.textContent = 'Calendar events could not load. Refresh and try again.';
     }
   }
 
