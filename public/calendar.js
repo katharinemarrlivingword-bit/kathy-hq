@@ -7,11 +7,14 @@
   const note = document.getElementById('calendarNote');
   const list = document.getElementById('calendarEvents');
   const weekList = document.getElementById('weekCalendar');
+  const inspections = document.getElementById('inspectionEvents');
+  const inspectionButton = document.querySelector('[data-go="inspections"]');
   const notice = document.getElementById('calendarTodayNotice');
   const manage = document.getElementById('calendarManage');
   let firstView = true;
   let loadedDay;
   let latestLoad = 0;
+  let latestInspectionLoad = 0;
 
   button.onclick = () => {
     form.hidden = false;
@@ -132,6 +135,65 @@
     }));
   }
 
+  async function loadCalendars(first, last) {
+    const query = new URLSearchParams({
+      from: first.toISOString(),
+      to: last.toISOString(),
+      first: dateKey(first),
+      last: dateKey(last),
+    });
+    const { calendars } = await request('feed');
+    return Promise.all(calendars.map(async calendar => {
+      const params = new URLSearchParams(query);
+      params.set('id', calendar.id);
+      try {
+        const data = await request('events?' + params);
+        return { ...calendar, name: data.name, events: data.events, loaded: true };
+      } catch {
+        return { ...calendar, events: [], loaded: false };
+      }
+    }));
+  }
+
+  function calendarEvents(calendars) {
+    return calendars.flatMap(calendar =>
+      calendar.events.map(event => ({ ...event, calendarName: calendar.name })))
+      .sort((a, b) => (a.start.date || a.start.dateTime).localeCompare(b.start.date || b.start.dateTime));
+  }
+
+  function isInspection(event) {
+    const title = /\b(?:re[- ]?)?inspections?\b/i;
+    return title.test(event.summary) || /\binspections?\b/i.test(event.calendarName);
+  }
+
+  async function loadInspections() {
+    const load = ++latestInspectionLoad;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const end = new Date(today);
+    end.setDate(today.getDate() + 30);
+    renderEvents(inspections, [], 'Loading inspections…');
+
+    try {
+      const calendars = await loadCalendars(today, end);
+      if (load !== latestInspectionLoad) return;
+      const connected = calendars.filter(calendar => calendar.loaded).length;
+      const events = eventsBetween(calendarEvents(calendars), today, end).filter(isInspection);
+      const empty = !calendars.length ? 'Connect Google Calendar to see inspections.' :
+        !connected ? 'Your calendars could not load.' : 'No inspection events in the next 30 days.';
+      renderEvents(inspections, events, empty, true);
+
+      if (connected && connected < calendars.length) {
+        const warning = document.createElement('p');
+        warning.className = 'note';
+        warning.textContent = 'Some connected calendars could not load.';
+        inspections.prepend(warning);
+      }
+    } catch {
+      if (load === latestInspectionLoad) renderEvents(inspections, [], 'Inspections could not load. Try opening this page again.');
+    }
+  }
+
   async function loadCalendar() {
     const load = ++latestLoad;
     const today = new Date();
@@ -146,28 +208,9 @@
     nextMonday.setDate(monday.getDate() + 7);
 
     try {
-      const query = new URLSearchParams({
-        from: monday.toISOString(),
-        to: nextMonday.toISOString(),
-        first: dateKey(monday),
-        last: dateKey(nextMonday),
-      });
-      const { calendars } = await request('feed');
-      const loaded = await Promise.all(calendars.map(async calendar => {
-        const params = new URLSearchParams(query);
-        params.set('id', calendar.id);
-        try {
-          const data = await request('events?' + params);
-          return { ...calendar, name: data.name, events: data.events, loaded: true };
-        } catch {
-          return { ...calendar, events: [], loaded: false };
-        }
-      }));
-
+      const loaded = await loadCalendars(monday, nextMonday);
       if (load !== latestLoad) return;
-      const events = loaded.flatMap(calendar =>
-        calendar.events.map(event => ({ ...event, calendarName: calendar.name })));
-      events.sort((a, b) => (a.start.date || a.start.dateTime).localeCompare(b.start.date || b.start.dateTime));
+      const events = calendarEvents(loaded);
       const connected = loaded.filter(calendar => calendar.loaded).length;
       renderSources(loaded);
       if (firstView) {
@@ -206,8 +249,11 @@
     }
   }
 
+  inspectionButton.addEventListener('click', loadInspections);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && loadedDay !== dateKey(new Date())) loadCalendar();
+    if (document.hidden || loadedDay === dateKey(new Date())) return;
+    loadCalendar();
+    if (inspections.closest('.screen').classList.contains('active')) loadInspections();
   });
   loadCalendar();
 })();

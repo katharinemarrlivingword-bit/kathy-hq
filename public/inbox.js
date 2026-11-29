@@ -63,6 +63,13 @@ function taskMessage(list) {
   return note;
 }
 
+function illustratedListButton(target) {
+  const button = actionButton(target.name);
+  const picture = document.querySelector('.tile[data-go="' + target.id + '"] img');
+  if (picture) button.prepend(picture.cloneNode());
+  return button;
+}
+
 function listChoices(targets, onChoose, label = 'Move to a list') {
   const menu = document.createElement('details');
   menu.className = 'file-task';
@@ -74,8 +81,8 @@ function listChoices(targets, onChoose, label = 'Move to a list') {
     const group = document.createElement('div');
     group.className = 'choice-grid';
     for (const target of targets) {
-      const button = actionButton(target.name);
-      button.dataset.tone = target.tone;
+      const button = illustratedListButton(target);
+      button.dataset.tone = target.id;
       button.setAttribute('aria-label', 'Move to ' + target.name);
       button.onclick = () => onChoose(target);
       group.append(button);
@@ -101,11 +108,11 @@ function taskCard(title, subtitle) {
 
 const doneList = { id: 'done', name: 'Done' };
 const filingLists = [
-  { id: 'work-dated', name: 'Dated Work Tasks', tone: 'blue' },
-  { id: 'work-undated', name: 'Work Without Deadline', tone: 'plum' },
-  { id: 'home-tasks', name: 'Home Tasks', tone: 'olive' },
-  { id: 'wishlist', name: 'Wish List', tone: 'violet' },
-  { id: 'backburner', name: 'Back Burner', tone: 'red' },
+  { id: 'work-dated', name: 'Dated Work Tasks' },
+  { id: 'work-undated', name: 'Work Without Deadline' },
+  { id: 'home-tasks', name: 'Home Tasks' },
+  { id: 'wishlist', name: 'Wish List' },
+  { id: 'backburner', name: 'Back Burner' },
 ];
 const hqLists = [
   ...filingLists,
@@ -114,6 +121,7 @@ const hqLists = [
   { id: 'inspections', name: 'Inspections' },
   { id: 'changeovers', name: 'Changeovers' },
   { id: 'contractors', name: 'Contractors' },
+  { id: 'clients', name: 'Clients' },
   doneList,
 ];
 const localViews = new Map([['inbox', document.getElementById('localInbox')]]);
@@ -155,7 +163,7 @@ function renderLocalInbox() {
   const entries = readCapturedInbox();
   for (const [section, list] of localViews) {
     const items = entries.filter(item => sectionId(item) === section);
-    const hasOtherTasks = ['work-dated', 'work-undated', 'home-tasks'].includes(section);
+    const hasOtherTasks = ['work-dated', 'work-undated', 'home-tasks', 'inspections'].includes(section);
     list.hidden = hasOtherTasks && items.length === 0;
     if (!items.length) {
       const empty = document.createElement('div');
@@ -163,7 +171,13 @@ function renderLocalInbox() {
       empty.textContent = section === 'inbox' ? 'Nothing captured in Kathy HQ yet.' : 'Nothing added here yet.';
       list.replaceChildren(empty);
     } else {
-      list.replaceChildren(...items.map(item => renderLocalTask(item, list)));
+      const cards = items.map(item => renderLocalTask(item, list));
+      if (section === 'inspections') {
+        const heading = document.createElement('h3');
+        heading.textContent = 'Previously saved in Kathy HQ';
+        cards.unshift(heading);
+      }
+      list.replaceChildren(...cards);
     }
   }
 }
@@ -241,7 +255,7 @@ function renderLocalTask(item, list) {
     fields.append(dateChoices('Set due date', date => saveDateOrDone(date)));
   }
   if (sectionId(item) !== 'done') {
-    const done = actionButton('Done');
+    const done = illustratedListButton(doneList);
     done.classList.add('done-link');
     done.onclick = () => saveDateOrDone();
     fields.append(done);
@@ -254,6 +268,13 @@ function setupTaskSections() {
   for (const section of hqLists) {
     const screen = document.getElementById(section.id);
     const heading = screen.querySelector('h2');
+    if (section.id === 'inspections') {
+      const list = document.createElement('div');
+      list.className = 'tasklist';
+      localViews.set(section.id, list);
+      screen.append(list);
+      continue;
+    }
     const tools = document.createElement('div');
     tools.className = 'local-tools';
     const add = actionButton('Add');
@@ -288,7 +309,7 @@ function setupTaskSections() {
     }
     tools.append(add);
     if (section.id === 'inbox') {
-      const done = actionButton('Done');
+      const done = illustratedListButton(doneList);
       done.classList.add('done-link');
       done.onclick = () => show('done');
       tools.classList.add('inbox-tools');
@@ -439,7 +460,7 @@ function renderTasks(id, tasks, emptyText) {
       loadTickTick();
     }));
 
-    const done = actionButton('Done');
+    const done = illustratedListButton(doneList);
     done.classList.add('done-link');
     done.onclick = () => save({ action: 'complete' }, 'Marked done in TickTick.');
     fields.append(done);
