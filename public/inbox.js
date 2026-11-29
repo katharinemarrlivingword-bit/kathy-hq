@@ -65,7 +65,7 @@ function taskMessage(list) {
 
 function illustratedListButton(target) {
   const button = actionButton(target.name);
-  const picture = document.querySelector('.tile[data-go="' + target.id + '"] img');
+  const picture = document.querySelector(`[data-go="${target.id}"] img, [data-screen="${target.id}"] img`);
   if (picture) button.prepend(picture.cloneNode());
   return button;
 }
