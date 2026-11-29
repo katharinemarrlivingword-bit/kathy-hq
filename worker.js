@@ -104,9 +104,12 @@ async function readTasks(request, url) {
         ...(filterInbox && { "Content-Type": "application/json" }),
       },
       body: filterInbox ? JSON.stringify({ status: [0] }) : undefined,
-      redirect: "error",
+      redirect: "manual",
     });
 
+    if (ticktickResponse.status >= 300 && ticktickResponse.status < 400) {
+      throw new Error("Unexpected TickTick API redirect");
+    }
     if (ticktickResponse.status === 401 && token) {
       headers.set("Set-Cookie", cookie(TOKEN_COOKIE, "", 0));
     }
