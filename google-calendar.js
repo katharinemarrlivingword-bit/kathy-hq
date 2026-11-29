@@ -49,6 +49,7 @@ function calendarEvents(calendar, range) {
         !start || !end || !inRange(start, end, range)) return;
     output.set(event.uid + "/" + recurrenceId, {
       summary: event.summary,
+      location: event.component.getFirstPropertyValue("location") || "",
       start: eventBoundary(start),
       end: eventBoundary(end),
     });

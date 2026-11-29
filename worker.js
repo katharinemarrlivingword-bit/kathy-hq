@@ -137,18 +137,21 @@ async function changeInboxTask(request) {
   if (!auth?.startsWith("Bearer ")) return reply({ error: "Reconnect TickTick to change this task." }, 401);
 
   const input = await request.json().catch(() => null);
-  const { action, projectId, taskId, destination, dueDate, startDate, isAllDay, timeZone } = input || {};
-  if (typeof projectId !== "string" || !/^inbox/i.test(projectId) || !TICKTICK_ID.test(projectId) ||
-      typeof taskId !== "string" || !TICKTICK_ID.test(taskId)) {
-    return reply({ error: "This task could not be identified in TickTick Inbox." }, 400);
+  const { action, projectId, taskId, destination, dueDate, startDate, isAllDay, timeZone, title } = input || {};
+  const validId = value => typeof value === "string" && TICKTICK_ID.test(value);
+  if (action !== "create" && (!validId(projectId) || !validId(taskId))) {
+    return reply({ error: "This task could not be identified in TickTick." }, 400);
   }
 
   let path;
   let data;
-  if (action === "complete") {
+  if (action === "create" && validId(destination) &&
+      typeof title === "string" && title.trim() && title.length <= 4000) {
+    path = "/task";
+    data = { title: title.trim(), projectId: destination };
+  } else if (action === "complete") {
     path = "/project/" + projectId + "/task/" + taskId + "/complete";
-  } else if (action === "move" && typeof destination === "string" &&
-             TICKTICK_ID.test(destination) && !/^inbox/i.test(destination)) {
+  } else if (action === "move" && validId(destination) && destination !== projectId) {
     path = "/task/move";
     data = [{ fromProjectId: projectId, toProjectId: destination, taskId }];
   } else if (action === "date") {
@@ -178,7 +181,17 @@ async function changeInboxTask(request) {
       return reply({ error: "Reconnect TickTick to change this task." }, 401);
     }
     if (response.status === 403) return reply({ error: "TickTick did not allow this change. Reconnect and try again." }, 403);
-    if (!response.ok) return reply({ error: "TickTick did not save this change. Refresh and try again." }, 502);
+    if (!response.ok) return reply({
+      error: action === "create"
+        ? "Could not confirm the filing. Check the destination list in TickTick before trying again."
+        : "TickTick did not save this change. Refresh and try again.",
+    }, 502);
+    if (action === "create") {
+      const created = await response.json();
+      if (!validId(created.id) || (created.projectId && created.projectId !== destination)) {
+        return reply({ error: "TickTick did not confirm the new task. Check the destination list before retrying." }, 409);
+      }
+    }
     if (action === "move") {
       const moved = await response.json();
       if (!Array.isArray(moved) || !moved.some(task => task.id === taskId)) {
@@ -187,7 +200,11 @@ async function changeInboxTask(request) {
     }
     return reply({ ok: true });
   } catch {
-    return reply({ error: "Could not confirm the change in TickTick. Refresh before trying again." }, 502);
+    return reply({
+      error: action === "create"
+        ? "Could not confirm the filing. Check the destination list in TickTick before trying again."
+        : "Could not confirm the change in TickTick. Refresh before trying again.",
+    }, 502);
   }
 }
 

@@ -7,6 +7,10 @@
   const note = document.getElementById('calendarNote');
   const list = document.getElementById('calendarEvents');
   const weekList = document.getElementById('weekCalendar');
+  const notice = document.getElementById('calendarTodayNotice');
+  const manage = document.getElementById('calendarManage');
+  let firstView = true;
+  let loadedDay;
   let latestLoad = 0;
 
   button.onclick = () => {
@@ -74,32 +78,56 @@
       if (event.start.date) {
         return event.start.date < dateKey(last) && event.end.date > dateKey(first);
       }
-      return new Date(event.start.dateTime) < last && new Date(event.end.dateTime) >= first;
+      const start = new Date(event.start.dateTime);
+      const end = new Date(event.end.dateTime);
+      return start < last && (end > first || (start >= first && +start === +end));
     });
   }
 
-  function renderEvents(target, events, emptyMessage) {
+  function eventTime(event, showDate) {
+    const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+    if (event.start.date) {
+      const prefix = showDate ? day.format(new Date(event.start.date + 'T12:00:00')) + ' · ' : '';
+      return prefix + 'All day';
+    }
+
+    const start = new Date(event.start.dateTime);
+    const end = new Date(event.end.dateTime);
+    const overnight = dateKey(start) !== dateKey(end);
+    const first = (showDate || overnight ? day.format(start) + ' · ' : '') + time.format(start);
+    if (+start === +end) return first;
+    const last = (overnight ? day.format(end) + ' · ' : '') + time.format(end);
+    return first + ' – ' + last;
+  }
+
+  function renderEvents(target, events, emptyMessage, showDate = false) {
     if (!events.length) {
-      target.innerHTML = '<div class="empty">' + emptyMessage + '</div>';
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = emptyMessage;
+      target.replaceChildren(empty);
       return;
     }
 
     target.replaceChildren(...events.map(event => {
-      const card = document.createElement('div');
-      card.className = 'task';
+      const card = document.createElement('article');
+      card.className = 'task calendar-event';
       const title = document.createElement('strong');
       title.textContent = event.summary || 'Untitled event';
-      const details = document.createElement('small');
-      if (event.start.date) {
-        const date = new Date(event.start.date + 'T12:00:00');
-        details.textContent = date.toLocaleDateString() + ' · All day';
-      } else {
-        const date = new Date(event.start.dateTime);
-        details.textContent = date.toLocaleDateString() + ' · ' +
-          date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-      }
-      details.textContent += ' · ' + event.calendarName;
-      card.append(title, details);
+      const time = document.createElement('p');
+      time.className = 'event-time';
+      time.textContent = eventTime(event, showDate);
+      const location = document.createElement('p');
+      location.className = 'event-location';
+      const label = document.createElement('strong');
+      label.textContent = 'Location';
+      const address = document.createElement('span');
+      address.textContent = event.location?.trim() || 'No location listed';
+      location.append(label, address);
+      const source = document.createElement('small');
+      source.textContent = event.calendarName;
+      card.append(time, title, location, source);
       return card;
     }));
   }
@@ -108,10 +136,11 @@
     const load = ++latestLoad;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    loadedDay = dateKey(today);
+    document.getElementById('calendarToday').textContent = 'Today · ' +
+      today.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     const tomorrow = new Date(today);
     tomorrow.setDate(today.getDate() + 1);
-    const end = new Date(today);
-    end.setDate(today.getDate() + 14);
     const monday = startOfWeek(today);
     const nextMonday = new Date(monday);
     nextMonday.setDate(monday.getDate() + 7);
@@ -119,9 +148,9 @@
     try {
       const query = new URLSearchParams({
         from: monday.toISOString(),
-        to: end.toISOString(),
+        to: nextMonday.toISOString(),
         first: dateKey(monday),
-        last: dateKey(end),
+        last: dateKey(nextMonday),
       });
       const { calendars } = await request('feed');
       const loaded = await Promise.all(calendars.map(async calendar => {
@@ -141,31 +170,44 @@
       events.sort((a, b) => (a.start.date || a.start.dateTime).localeCompare(b.start.date || b.start.dateTime));
       const connected = loaded.filter(calendar => calendar.loaded).length;
       renderSources(loaded);
+      if (firstView) {
+        manage.open = loaded.length === 0;
+        firstView = false;
+      }
+      notice.hidden = connected === loaded.length;
+      notice.textContent = 'Some connected calendars could not load.';
       status.textContent = connected ? 'Connected' : (loaded.length ? 'Needs reconnect' : 'Not connected');
       status.classList.toggle('on', Boolean(connected));
       button.textContent = loaded.length ? 'Add another calendar' : 'Connect Google Calendar';
 
       if (connected) {
-        setCount('calendarCount', eventsBetween(events, today, tomorrow).length);
-        renderEvents(list, eventsBetween(events, today, end), 'No events in the next 14 days.');
-        renderEvents(weekList, eventsBetween(events, monday, nextMonday), 'No calendar events this week.');
+        const todayEvents = eventsBetween(events, today, tomorrow);
+        setCount('calendarCount', todayEvents.length);
+        renderEvents(list, todayEvents, 'No events today.');
+        renderEvents(weekList, eventsBetween(events, monday, nextMonday), 'No calendar events this week.', true);
         note.textContent = connected === loaded.length
-          ? 'Showing the next 14 days from your connected calendars.'
+          ? 'Showing today’s events from your connected calendars.'
           : 'Some calendars could not load. Events from the other calendars are shown below.';
       } else {
-        list.replaceChildren();
+        renderEvents(list, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see today’s events.');
         renderEvents(weekList, [], loaded.length
           ? 'Your calendars could not load.'
           : 'Connect Google Calendar to see this week’s events.');
         setCount('calendarCount', 0);
         note.textContent = loaded.length
           ? 'Your calendars could not load. Check the private links or try refreshing.'
-          : 'Connect your calendar to see upcoming events.';
+          : 'Connect your calendar to see today’s events.';
       }
     } catch {
-      if (load === latestLoad) note.textContent = 'Calendar events could not load. Refresh and try again.';
+      if (load === latestLoad) {
+        notice.hidden = false;
+        notice.textContent = 'Calendar events could not load. Refresh and try again.';
+      }
     }
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && loadedDay !== dateKey(new Date())) loadCalendar();
+  });
   loadCalendar();
 })();
