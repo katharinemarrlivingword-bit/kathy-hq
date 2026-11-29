@@ -77,7 +77,7 @@ button:disabled { opacity: 0.65; cursor: default; }
   font-size: 13px;
 }
 .bottom button.active { background: var(--button-blue); color: #fff; }
-.app { padding-bottom: calc(105px + env(safe-area-inset-bottom, 0px)); }
+.app { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
 
 .capture-toggle { width: 100%; margin-top: 18px; }
 .capture { display: grid; gap: 12px; }
@@ -262,18 +262,20 @@ summary::-webkit-details-marker { display: none; }
 }
 .wish-tile img { width: clamp(88px, 30%, 125px); }
 
-.card.calendar-tile {
-  --button-edge: #0d194f;
+.card.illustrated-tile {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: clamp(10px, 4vw, 22px);
   min-height: 100px;
   padding: 10px 16px;
-  background: linear-gradient(#2356e4, #1835bd 72%, #15269e);
   font-size: clamp(23px, 7vw, 34px);
 }
-.calendar-tile img { width: clamp(64px, 24vw, 94px); }
+.card.illustrated-tile img { width: clamp(64px, 24vw, 94px); }
+.card.calendar-tile {
+  --button-edge: #0d194f;
+  background: linear-gradient(#2356e4, #1835bd 72%, #15269e);
+}
 .calendar-tile .count { font-size: 19px; }
 
 .choice-grid {
@@ -306,3 +308,19 @@ summary::-webkit-details-marker { display: none; }
   background: linear-gradient(#087f82, #075e64 72%, #064d54);
 }
 .shopping-tile img { width: clamp(85px, 30%, 123px); }
+
+
+.card.inbox-tile {
+  --button-edge: #260835;
+  grid-template-columns: auto minmax(0, 1fr);
+  background: linear-gradient(#65277d, #460c5d 72%, #390849);
+}
+.bottom .inbox-nav {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  background: #49145f;
+}
+.bottom .inbox-nav.active { background: #692382; }
+.bottom .inbox-nav img { width: 29px; height: auto; }
