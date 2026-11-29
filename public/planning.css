@@ -261,3 +261,17 @@ summary::-webkit-details-marker { display: none; }
   background: linear-gradient(#6334c6, #4a169c 72%, #3c127d);
 }
 .wish-tile img { width: clamp(88px, 30%, 125px); }
+
+.card.calendar-tile {
+  --button-edge: #0d194f;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(10px, 4vw, 22px);
+  min-height: 100px;
+  padding: 10px 16px;
+  background: linear-gradient(#2356e4, #1835bd 72%, #15269e);
+  font-size: clamp(23px, 7vw, 34px);
+}
+.calendar-tile img { width: clamp(64px, 24vw, 94px); }
+.calendar-tile .count { font-size: 19px; }
