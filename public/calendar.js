@@ -8,7 +8,7 @@
   const list = document.getElementById('calendarEvents');
   const weekList = document.getElementById('weekCalendar');
   const inspections = document.getElementById('inspectionEvents');
-  const inspectionButton = document.querySelector('[data-go="inspections"]');
+  const inspectionScreen = document.getElementById('inspections');
   const notice = document.getElementById('calendarTodayNotice');
   const manage = document.getElementById('calendarManage');
   let firstView = true;
@@ -249,11 +249,11 @@
     }
   }
 
-  inspectionButton.addEventListener('click', loadInspections);
+  inspectionScreen.addEventListener('screen-shown', loadInspections);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || loadedDay === dateKey(new Date())) return;
     loadCalendar();
-    if (inspections.closest('.screen').classList.contains('active')) loadInspections();
+    if (inspectionScreen.classList.contains('active')) loadInspections();
   });
   loadCalendar();
 })();

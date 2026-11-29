@@ -64,7 +64,7 @@ button:disabled { opacity: 0.65; cursor: default; }
 .tile { min-height: 98px; font-size: 18px; }
 
 .stack, .grid2, .tasklist { gap: 14px; }
-.back { margin-bottom: 15px; }
+.page-back { margin: 12px 0 15px; }
 
 .bottom {
   bottom: env(safe-area-inset-bottom, 0px);
