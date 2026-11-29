@@ -349,3 +349,5 @@ button:is(.done-link, .done-nav) {
 }
 .choice-grid button[data-tone] { flex-direction: column; min-height: 88px; }
 .inbox-actions .file-task .choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+#mealGroceries { overflow-wrap: anywhere; }

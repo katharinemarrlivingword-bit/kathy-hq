@@ -15,6 +15,7 @@
   let selectedWeek = dateKey(startWeek);
   let shoppingList = 'monday';
   let recipeId;
+  let recipeRequest;
   let state;
 
   try {
@@ -45,6 +46,14 @@
     renderShopping();
   }
 
+  function recipeFor(plan) {
+    if (!plan?.name) return undefined;
+    if (plan.recipeId) return state.recipes.find(recipe => recipe.id === plan.recipeId);
+    const name = plan.name.trim().toLowerCase();
+    const matches = state.recipes.filter(recipe => recipe.title.trim().toLowerCase() === name);
+    return matches.length === 1 ? matches[0] : undefined;
+  }
+
   function addMeal(day, meal, plan) {
     const fields = document.createElement('fieldset');
     const legend = document.createElement('legend');
@@ -53,7 +62,11 @@
     nameLabel.textContent = 'Meal';
     const name = document.createElement('input');
     name.name = day + '-' + meal.id + '-name';
-    name.value = plan?.name || '';
+    name.value = recipeFor(plan)?.title || plan?.name || '';
+    const recipeField = document.createElement('input');
+    recipeField.type = 'hidden';
+    recipeField.name = day + '-' + meal.id + '-recipe';
+    recipeField.value = plan?.recipeId || '';
     nameLabel.append(name);
     nameLabel.hidden = true;
     const enterMeal = document.createElement('button');
@@ -67,7 +80,10 @@
       enterMeal.setAttribute('aria-expanded', String(!nameLabel.hidden));
       if (!nameLabel.hidden) name.focus();
     };
-    name.oninput = updateMealLabel;
+    name.oninput = () => {
+      recipeField.value = '';
+      updateMealLabel();
+    };
     updateMealLabel();
 
     const recipeChoices = document.createElement('details');
@@ -108,6 +124,7 @@
         button.textContent = recipe.title;
         button.onclick = () => {
           name.value = recipe.title;
+          recipeField.value = recipe.id;
           updateMealLabel();
           recipeChoices.open = false;
           recipeSummary.focus();
@@ -122,7 +139,7 @@
       }
     };
 
-    fields.append(legend, where, recipeChoices, enterMeal, nameLabel, whereOptions);
+    fields.append(legend, where, recipeField, recipeChoices, enterMeal, nameLabel, whereOptions);
     return fields;
   }
 
@@ -157,7 +174,7 @@
       const header = document.createElement('summary');
       header.textContent = date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
       const saved = week.days[day] || {};
-      const description = meals.map(({ id }) => saved[id]?.name || (saved[id]?.where === 'out' ? 'Eating out' : '')).filter(Boolean);
+      const description = meals.map(({ id }) => recipeFor(saved[id])?.title || saved[id]?.name || (saved[id]?.where === 'out' ? 'Eating out' : '')).filter(Boolean);
       if (description.length) {
         const summary = document.createElement('span');
         summary.className = 'plan-day-note';
@@ -189,12 +206,17 @@
     const days = {};
     for (let day = 0; day < 7; day += 1) {
       days[day] = Object.fromEntries(meals.map(({ id }) => [
-        id, { name: fields.get(day + '-' + id + '-name').trim(), where: fields.get(day + '-' + id + '-where') },
+        id, {
+          name: fields.get(day + '-' + id + '-name').trim(),
+          where: fields.get(day + '-' + id + '-where'),
+          recipeId: fields.get(day + '-' + id + '-recipe') || undefined,
+        },
       ]));
     }
     state.weeks[selectedWeek] = { days, portions: Number(fields.get('portions')) };
     renderWeek();
     save('Meal plan saved.', 'foodPlanStatus');
+    renderMealGroceries();
   };
 
   function renderRecipes() {
@@ -203,15 +225,7 @@
       button.type = 'button';
       button.className = 'recipe-row';
       button.textContent = recipe.title;
-      button.onclick = () => {
-        recipeId = recipe.id;
-        element('foodRecipeForm').hidden = false;
-        element('recipeTitle').value = recipe.title;
-        element('recipeIngredients').value = recipe.ingredients;
-        element('recipeMethod').value = recipe.method;
-        element('recipeStatus').textContent = '';
-        element('recipeTitle').focus();
-      };
+      button.onclick = () => openRecipe(recipe);
       return button;
     }));
     element('recipeEmpty').hidden = Boolean(state.recipes.length);
@@ -221,7 +235,15 @@
     event.preventDefault();
     const title = element('recipeTitle').value.trim();
     if (!title) return;
+    const source = recipeUrl();
+    if (!source && element('recipeSource').value.trim()) {
+      element('recipeStatus').textContent = 'Enter an HTTPS recipe link or leave it blank.';
+      element('recipeSource').focus();
+      return;
+    }
+    cancelRecipeImport();
     const recipe = {
+      source,
       id: recipeId || crypto.randomUUID(), title,
       ingredients: element('recipeIngredients').value.trim(),
       method: element('recipeMethod').value.trim(),
@@ -234,13 +256,95 @@
     event.currentTarget.hidden = true;
     renderRecipes();
     save('Recipe saved.', 'recipeStatus');
+    renderMealGroceries();
   };
-  element('recipeNew').onclick = () => {
-    recipeId = undefined;
-    element('foodRecipeForm').reset();
-    element('foodRecipeForm').hidden = false;
+  function cancelRecipeImport() {
+    recipeRequest?.abort();
+    recipeRequest = undefined;
+    element('recipeImport').disabled = false;
+  }
+
+  function recipeUrl() {
+    try {
+      const url = new URL(element('recipeSource').value.trim());
+      if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
+    } catch {
+      // The link is optional.
+    }
+    return '';
+  }
+
+  function updateRecipeLink() {
+    const source = recipeUrl();
+    const link = element('recipeSourceLink');
+    link.hidden = !source;
+    if (source) link.href = source;
+    else link.removeAttribute('href');
+  }
+
+  function openRecipe(recipe) {
+    cancelRecipeImport();
+    recipeId = recipe?.id;
+    const form = element('foodRecipeForm');
+    form.hidden = false;
+    element('recipeSource').value = recipe?.source || '';
+    element('recipeTitle').value = recipe?.title || '';
+    element('recipeIngredients').value = recipe?.ingredients || '';
+    element('recipeMethod').value = recipe?.method || '';
     element('recipeStatus').textContent = '';
-    element('recipeTitle').focus();
+    updateRecipeLink();
+    element(recipe ? 'recipeTitle' : 'recipeSource').focus();
+  }
+
+  element('recipeNew').onclick = () => openRecipe();
+  element('recipeSource').oninput = () => {
+    cancelRecipeImport();
+    updateRecipeLink();
+    element('recipeStatus').textContent = '';
+  };
+  element('recipeImport').onclick = async () => {
+    const source = recipeUrl();
+    const status = element('recipeStatus');
+    if (!source) {
+      status.textContent = 'Paste an HTTPS recipe link first.';
+      element('recipeSource').focus();
+      return;
+    }
+    const request = new AbortController();
+    recipeRequest = request;
+    element('recipeImport').disabled = true;
+    status.textContent = 'Looking for ingredients…';
+    const title = element('recipeTitle');
+    const ingredients = element('recipeIngredients');
+    const originalTitle = title.value;
+    const originalIngredients = ingredients.value;
+    try {
+      const response = await fetch('/api/recipe-import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: source }),
+        signal: request.signal,
+      });
+      const data = await response.json();
+      if (recipeRequest !== request) return;
+      if (!response.ok) {
+        status.textContent = data.error || 'Could not import ingredients.';
+        return;
+      }
+      if (title.value !== originalTitle || ingredients.value !== originalIngredients) {
+        status.textContent = 'Your edits were kept. Import again to replace the ingredient list.';
+        return;
+      }
+      if (!title.value.trim()) title.value = data.title;
+      ingredients.value = data.ingredients.join('\n');
+      element('recipeSource').value = data.url;
+      updateRecipeLink();
+      status.textContent = 'Ingredients imported. Review them, then save the recipe.';
+    } catch {
+      if (recipeRequest === request) status.textContent = 'Could not read this link. You can paste the ingredients below.';
+    } finally {
+      if (recipeRequest === request) cancelRecipeImport();
+    }
   };
 
   element('cupboardItems').value = state.cupboard;
@@ -251,11 +355,53 @@
   };
 
   const shoppingKey = () => selectedWeek + '/' + shoppingList;
+  function renderMealGroceries() {
+    const groups = new Map();
+    const missing = new Set();
+    const days = state.weeks[selectedWeek]?.days || {};
+    const range = shoppingList === 'monday' ? [0, 3] : shoppingList === 'thursday' ? [3, 7] : [0, 0];
+    for (let day = range[0]; day < range[1]; day += 1) {
+      for (const meal of meals) {
+        const plan = days[day]?.[meal.id];
+        if (!plan?.name || plan.where === 'out') continue;
+        const recipe = recipeFor(plan);
+        const lines = recipe?.ingredients?.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+        if (!lines?.length) {
+          missing.add(plan.name);
+          continue;
+        }
+        const group = groups.get(recipe.id);
+        if (group) group.count += 1;
+        else groups.set(recipe.id, { name: recipe.title, lines, count: 1 });
+      }
+    }
+
+    const list = element('mealGroceriesList');
+    list.replaceChildren(...Array.from(groups.values(), group => {
+      const section = document.createElement('section');
+      const heading = document.createElement('h4');
+      heading.textContent = group.name + (group.count > 1 ? ' · ' + group.count + ' meals, quantities per meal' : '');
+      const items = document.createElement('ul');
+      items.replaceChildren(...group.lines.map(line => {
+        const item = document.createElement('li');
+        item.textContent = line;
+        return item;
+      }));
+      section.append(heading, items);
+      return section;
+    }));
+    element('mealGroceriesNote').textContent = missing.size
+      ? 'Recipe ingredients needed for ' + Array.from(missing).join(', ') + '.'
+      : '';
+    element('mealGroceries').hidden = !groups.size && !missing.size;
+  }
+
   function renderShopping() {
     element('shoppingWeek').textContent = weekLabel(selectedWeek);
     element('shoppingLabel').textContent = groceries[shoppingList];
     element('shoppingItems').value = state.shopping[shoppingKey()] || '';
     element('shoppingStatus').textContent = '';
+    renderMealGroceries();
     document.querySelectorAll('[data-shopping]').forEach(button =>
       button.setAttribute('aria-pressed', String(button.dataset.shopping === shoppingList)));
   }

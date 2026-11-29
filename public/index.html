@@ -51,10 +51,13 @@
     <summary>Recipes</summary>
     <p id="recipeEmpty" class="note">No recipes saved yet.</p>
     <div class="stack" id="foodRecipes"></div>
-    <button type="button" id="recipeNew">New recipe</button>
+    <button type="button" id="recipeNew">Add a recipe or link</button>
     <form class="stack" id="foodRecipeForm" hidden>
+      <label>Online recipe link <input id="recipeSource" type="url" inputmode="url" maxlength="2048" placeholder="https://"></label>
+      <button type="button" id="recipeImport">Import ingredients</button>
+      <a class="action-button" id="recipeSourceLink" target="_blank" rel="noopener noreferrer" hidden>Open recipe website</a>
       <label>Recipe name <input id="recipeTitle" required></label>
-      <label>Ingredients <textarea id="recipeIngredients" rows="3"></textarea></label>
+      <label>Ingredients <textarea id="recipeIngredients" rows="5" placeholder="One ingredient per line"></textarea></label>
       <label>Method <textarea id="recipeMethod" rows="3"></textarea></label>
       <button type="submit">Save recipe</button>
     </form>
@@ -85,8 +88,13 @@
     <button type="button" data-shopping="thursday">Thursday Groceries</button>
     <button type="button" data-shopping="other">Other Shopping</button>
   </div>
+  <section class="panel" id="mealGroceries" hidden>
+    <h3>From your meal plan</h3>
+    <div id="mealGroceriesList"></div>
+    <p id="mealGroceriesNote" class="note"></p>
+  </section>
   <form id="shoppingForm" class="stack">
-    <label><span id="shoppingLabel"></span><textarea id="shoppingItems" rows="8" placeholder="One item per line"></textarea></label>
+    <label><span>Extra items for <span id="shoppingLabel"></span></span><textarea id="shoppingItems" rows="8" placeholder="One item per line"></textarea></label>
     <button type="submit">Save shopping list</button>
     <p id="shoppingStatus" class="note" role="status"></p>
   </form>

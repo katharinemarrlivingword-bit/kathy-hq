@@ -3,9 +3,10 @@
   "main": "worker.js",
   "compatibility_date": "2026-11-28",
   "keep_vars": true,
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/.netlify/functions/*", "/api/google-calendar/*"]
+    "run_worker_first": ["/.netlify/functions/*", "/api/google-calendar/*", "/api/recipe-import"]
   }
 }

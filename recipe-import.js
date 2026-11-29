@@ -1,0 +1,132 @@
+const MAX_REDIRECTS = 4;
+const MAX_PAGE_BYTES = 3 * 1024 * 1024;
+
+function publicRecipeUrl(value, ownHost, base) {
+  if (typeof value !== 'string' || value.length > 2048) return null;
+  try {
+    const url = new URL(value, base);
+    const host = url.hostname.replace(/\.$/, '');
+    if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+        !/^[a-z0-9.-]+\.[a-z][a-z0-9-]*$/i.test(host) ||
+        /(?:^|\.)(?:localhost|local|internal|test|invalid|onion)$/.test(host) ||
+        host === ownHost) return null;
+    url.hash = '';
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+async function readText(body, maxBytes) {
+  if (!body) return '';
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let length = 0;
+  let text = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      length += value.byteLength;
+      if (length > maxBytes) throw new Error('Page is too large.');
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
+function plainText(value, maxLength) {
+  if (typeof value !== 'string') return '';
+  const entities = { amp: '&', apos: "'", quot: '"', nbsp: ' ', lt: '<', gt: '>', frac12: '½', frac14: '¼', frac34: '¾' };
+  return value.slice(0, 2 * maxLength).replace(/<[^>]*>/g, '').replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (entity, code) => {
+    const lower = code.toLowerCase();
+    if (!lower.startsWith('#')) return Object.hasOwn(entities, lower) ? entities[lower] : entity;
+    const number = lower.startsWith('#x') ? parseInt(lower.slice(2), 16) : Number(lower.slice(1));
+    return number > 0 && number <= 0x10ffff ? String.fromCodePoint(number) : entity;
+  }).replace(/\s+/g, ' ').trim().slice(0, maxLength);
+}
+
+function recipeFromData(value) {
+  const pending = [value];
+  while (pending.length) {
+    const node = pending.pop();
+    if (!node || typeof node !== 'object') continue;
+    const types = [node['@type']].flat();
+    if (types.some(type => typeof type === 'string' && /(?:^|[/#])Recipe$/.test(type))) {
+      const ingredients = [node.recipeIngredient].flat().slice(0, 120).map(ingredient => {
+        if (typeof ingredient === 'string') return plainText(ingredient, 500);
+        if (!ingredient || typeof ingredient.name !== 'string') return '';
+        return plainText([ingredient.value, ingredient.unitText, ingredient.name].filter(Boolean).join(' '), 500);
+      }).filter(Boolean);
+      if (ingredients.length) return { title: plainText(node.name, 240), ingredients };
+    }
+    // Main entities and graph nodes take priority over incidental recipes elsewhere on the page.
+    const children = Array.isArray(node) ? node : [node.mainEntity, node['@graph'], node.itemListElement, node.item];
+    for (let index = children.length - 1; index >= 0; index -= 1) pending.push(children[index]);
+  }
+  return null;
+}
+
+function findRecipe(html) {
+  const scripts = html.matchAll(/<script(?=[\s>])([^>]*?)>([\s\S]*?)<\/script\s*>/gi);
+  for (const [, attributes, content] of scripts) {
+    if (!/\stype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json(?=\s|$))/i.test(attributes)) continue;
+    let data;
+    try {
+      data = JSON.parse(content.trim());
+    } catch {
+      continue;
+    }
+    const recipe = recipeFromData(data);
+    if (recipe) return recipe;
+  }
+  return null;
+}
+
+function reply(body, status = 200) {
+  return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+export async function importRecipe(request, appUrl) {
+  if (request.method !== 'POST') return reply({ error: 'Use the recipe import button.' }, 405);
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== appUrl.origin) return reply({ error: 'Open the importer in Kathy HQ.' }, 403);
+
+  let address;
+  try {
+    const input = JSON.parse(await readText(request.body, 4096));
+    address = publicRecipeUrl(input?.url, appUrl.hostname);
+  } catch {
+    return reply({ error: 'Enter a full HTTPS recipe link.' }, 400);
+  }
+  if (!address) return reply({ error: 'Enter a public HTTPS recipe link.' }, 400);
+
+  try {
+    const signal = AbortSignal.timeout(10000);
+    for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
+      const response = await fetch(address, {
+        redirect: 'manual',
+        signal,
+        headers: { Accept: 'text/html, application/xhtml+xml' },
+      });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        await response.body?.cancel();
+        const next = publicRecipeUrl(response.headers.get('Location'), appUrl.hostname, address);
+        if (!next) break;
+        address = next;
+        continue;
+      }
+      if (!response.ok || !/^(text\/html|application\/xhtml\+xml)(?:\s*;|$)/i.test(response.headers.get('Content-Type') || '')) {
+        await response.body?.cancel();
+        break;
+      }
+      const recipe = findRecipe(await readText(response.body, MAX_PAGE_BYTES));
+      if (recipe) return reply({ ...recipe, url: address.href });
+      return reply({ error: 'This page doesn’t provide a readable ingredient list. You can paste the ingredients below.' }, 422);
+    }
+  } catch {
+    // The link can still be saved with ingredients entered by hand.
+  }
+  return reply({ error: 'Could not read this recipe link. You can paste the ingredients below.' }, 502);
+}
