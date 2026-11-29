@@ -236,21 +236,28 @@ summary::-webkit-details-marker { display: none; }
 }
 #captureStatus:empty { display: none; }
 
-.tile.food-tile {
-  --button-edge: #500529;
+.tile.illustrated-tile {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: clamp(12px, 4vw, 26px);
   min-height: 116px;
   padding: 12px 18px;
-  background: linear-gradient(#bc1667, #9c004a 72%, #89013f);
   font-size: clamp(28px, 8vw, 42px);
   text-align: center;
 }
-.food-tile img {
-  width: clamp(110px, 37%, 190px);
+.illustrated-tile img {
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 5px 5px #50052973);
+  filter: drop-shadow(0 5px 5px #0d193e70);
 }
+.tile.food-tile {
+  --button-edge: #500529;
+  background: linear-gradient(#bc1667, #9c004a 72%, #89013f);
+}
+.food-tile img { width: clamp(110px, 37%, 190px); }
+.tile.wish-tile {
+  --button-edge: #240857;
+  background: linear-gradient(#6334c6, #4a169c 72%, #3c127d);
+}
+.wish-tile img { width: clamp(88px, 30%, 125px); }
