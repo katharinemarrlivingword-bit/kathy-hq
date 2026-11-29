@@ -21,6 +21,7 @@ body { background: #f9dce9; color: var(--navy); }
 .app { background: #fff6fa; }
 .hero { background: linear-gradient(135deg, #f9d2e5, var(--baby-pink) 64%, #d6f3f1); }
 .kicker { color: var(--button-rose); }
+.hero h1 { font-size: clamp(30px, 8vw, 42px); }
 .panel, .task { background: #fffafb; }
 .empty { background: var(--baby-pink); border-color: #dfbbc9; }
 .pill { background: var(--baby-pink); }
@@ -310,7 +311,7 @@ summary::-webkit-details-marker { display: none; }
 .inbox-actions .choice-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Keep each destination the same color in navigation and task filing. */
-:is([data-go="overdue"], [data-go="food"], [data-go="properties"], [data-go="week"], [data-go="work-dated"], [data-tone="work-dated"]) { --button-fill: var(--button-pink); }
+:is([data-go="overdue"], [data-go="food"], [data-go="properties"], [data-go="work-dated"], [data-tone="work-dated"]) { --button-fill: var(--button-pink); }
 :is([data-go="wishlist"], [data-tone="wishlist"], [data-go="contractors"], [data-go="inbox"], [data-screen="inbox"], .connect.tick) { --button-fill: var(--button-rose); }
 :is([data-go="backburner"], [data-tone="backburner"]) { --button-fill: var(--button-berry); }
 :is([data-go="calendar"], [data-screen="calendar"], [data-go="inspections"], [data-go="work-undated"], [data-tone="work-undated"], .connect.cal) { --button-fill: var(--button-aqua); }
@@ -320,7 +321,7 @@ summary::-webkit-details-marker { display: none; }
 :is([data-go="today"], [data-screen="today"]) { --button-fill: var(--button-lagoon); }
 .back { --button-fill: var(--button-lagoon); }
 
-button:is(.card, .tile, .week, .connect, .back, .done-link),
+button:is(.card, .tile, .connect, .back, .done-link),
 .bottom button, .bottom button.active, .choice-grid button[data-tone] {
   background: var(--button-sheen) var(--button-fill, var(--button-aqua));
   color: var(--button-text, #fff);
@@ -341,9 +342,8 @@ button:is(.done-link, .done-nav) {
   text-align: center;
 }
 .tile:not(.illustrated-tile) img { width: 68px; height: 60px; object-fit: contain; }
-.week, .choice-grid .action-button, .done-link { gap: 8px; }
-.week { display: flex; align-items: center; }
-.week img, .choice-grid img, .done-link img {
+.choice-grid .action-button, .done-link { gap: 8px; }
+.choice-grid img, .done-link img {
   width: 40px;
   height: 38px;
   object-fit: contain;
