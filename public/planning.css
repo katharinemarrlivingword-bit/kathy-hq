@@ -68,6 +68,7 @@ button:disabled { opacity: 0.65; cursor: default; }
 
 .bottom {
   bottom: env(safe-area-inset-bottom, 0px);
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 48px;
   gap: 6px;
   padding: 10px 7px 13px;
   background: var(--baby-pink);
@@ -188,7 +189,7 @@ summary::-webkit-details-marker { display: none; }
 
 @media (max-width: 360px) {
   .bottom { gap: 4px; }
-  .bottom button { font-size: 12px; }
+  .bottom button { padding-inline: 1px; font-size: 12px; }
   .choice-pair, .food-where, .action-row { grid-template-columns: 1fr; }
 }
 
@@ -286,13 +287,14 @@ summary::-webkit-details-marker { display: none; }
 .card.inbox-tile {
   grid-template-columns: auto minmax(0, 1fr);
 }
-.bottom .inbox-nav {
+.bottom .inbox-nav, .bottom .done-nav {
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 2px;
 }
 .bottom .inbox-nav img { width: 29px; height: auto; }
+.bottom .done-nav img { width: 21px; height: auto; }
 
 .card.work-tile, .card.home-tile { font-size: clamp(20px, 6vw, 31px); }
 .work-tile .count, .home-tile .count { font-size: 19px; }
@@ -315,7 +317,7 @@ summary::-webkit-details-marker { display: none; }
 :is([data-go="backburner"], [data-tone="backburner"]) { --button-fill: var(--button-berry); }
 :is([data-go="calendar"], [data-screen="calendar"], [data-go="inspections"], [data-go="work-undated"], [data-tone="work-undated"], #captureToggle, .connect.cal) { --button-fill: var(--button-aqua); }
 :is([data-go="changeovers"], [data-go="clients"], [data-go="work"], [data-screen="work"], [data-go="shopping"]) { --button-fill: var(--button-teal); }
-:is([data-go="home"], [data-screen="home"], [data-go="home-tasks"], [data-tone="home-tasks"], .done-link) { --button-fill: var(--button-pine); }
+:is([data-go="home"], [data-screen="home"], [data-go="home-tasks"], [data-tone="home-tasks"], [data-screen="done"], .done-link) { --button-fill: var(--button-pine); }
 :is([data-go="today"], [data-screen="today"]) { --button-fill: var(--button-lagoon); }
 .back { --button-fill: var(--button-lagoon); }
 
