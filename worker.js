@@ -122,16 +122,16 @@ async function readTasks(request, url) {
   }
 }
 
-const handleGoogleCalendar = createGoogleCalendar({ origin: APP_ORIGIN, cookie, readCookie, redirect });
+const handleGoogleCalendar = createGoogleCalendar({ origin: APP_ORIGIN, cookie, readCookie });
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/google-calendar/")) {
+      const response = await handleGoogleCalendar(request, url);
+      if (response) return response;
+    }
     if (request.method === "GET") {
-      if (url.pathname.startsWith("/api/google-calendar/")) {
-        const response = await handleGoogleCalendar(request, url, env);
-        if (response) return response;
-      }
       if (url.pathname === AUTH_PATH) {
         if (url.origin !== APP_ORIGIN) return redirect(APP_ORIGIN + AUTH_PATH);
         if (!env.TICKTICK_CLIENT_ID || !env.TICKTICK_CLIENT_SECRET) {

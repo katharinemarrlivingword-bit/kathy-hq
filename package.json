@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "ical.js": "2.2.1"
+  },
+  "type": "module"
+}
