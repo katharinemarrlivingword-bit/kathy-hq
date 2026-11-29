@@ -317,6 +317,7 @@ summary::-webkit-details-marker { display: none; }
 :is([data-go="backburner"], [data-tone="backburner"]) { --button-fill: var(--button-berry); }
 :is([data-go="calendar"], [data-screen="calendar"], [data-go="inspections"], [data-go="work-undated"], [data-tone="work-undated"], #captureToggle, .connect.cal) { --button-fill: var(--button-aqua); }
 :is([data-go="changeovers"], [data-go="clients"], [data-go="work"], [data-screen="work"], [data-go="shopping"]) { --button-fill: var(--button-teal); }
+:is([data-go="home-dated"], [data-tone="home-dated"]) { --button-fill: var(--button-teal); }
 :is([data-go="home"], [data-screen="home"], [data-go="home-tasks"], [data-tone="home-tasks"], [data-screen="done"], .done-link) { --button-fill: var(--button-pine); }
 :is([data-go="today"], [data-screen="today"]) { --button-fill: var(--button-lagoon); }
 .back { --button-fill: var(--button-lagoon); }
@@ -344,3 +345,4 @@ button:is(.card, .tile, .week, .connect, .back, .capture-toggle, .done-link),
   object-fit: contain;
 }
 .choice-grid button[data-tone] { flex-direction: column; min-height: 88px; }
+.inbox-actions .file-task .choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

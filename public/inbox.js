@@ -107,10 +107,14 @@ function taskCard(title, subtitle) {
 }
 
 const doneList = { id: 'done', name: 'Done' };
+const taskLists = [
+  { id: 'home-tasks', name: 'Home Tasks No Deadline', deadline: false },
+  { id: 'home-dated', name: 'Home Tasks Deadline', deadline: true },
+  { id: 'work-dated', name: 'Work With Deadline', deadline: true },
+  { id: 'work-undated', name: 'Work No Deadline', deadline: false },
+];
 const filingLists = [
-  { id: 'work-dated', name: 'Work With Deadline' },
-  { id: 'work-undated', name: 'Work Without Deadline' },
-  { id: 'home-tasks', name: 'Home Tasks' },
+  ...taskLists,
   { id: 'wishlist', name: 'Wish List' },
   { id: 'backburner', name: 'Back Burner' },
 ];
@@ -137,6 +141,8 @@ function localDatedTasks() {
 }
 
 function sectionId(item) {
+  if (item.dueDate && item.section === 'home-tasks') return 'home-dated';
+  if (item.dueDate && item.section === 'work-undated') return 'work-dated';
   return item.section || 'inbox';
 }
 
@@ -152,7 +158,7 @@ function openFiledList(target, message) {
 function fileLocally(item, target, dueDate) {
   const items = readCapturedInbox();
   const index = items.findIndex(entry => entry.id === item.id);
-  const saved = { ...item, section: target.id, dueDate, id: item.id || crypto.randomUUID() };
+  const saved = { ...item, section: target.id, dueDate: target.deadline === false ? undefined : dueDate, id: item.id || crypto.randomUUID() };
   if (index !== -1) items.splice(index, 1);
   items.unshift(saved);
   storeCaptured(items);
@@ -163,7 +169,7 @@ function renderLocalInbox() {
   const entries = readCapturedInbox();
   for (const [section, list] of localViews) {
     const items = entries.filter(item => sectionId(item) === section);
-    const hasOtherTasks = ['work-dated', 'work-undated', 'home-tasks', 'inspections'].includes(section);
+    const hasOtherTasks = taskLists.some(target => target.id === section) || section === 'inspections';
     list.hidden = hasOtherTasks && items.length === 0;
     if (!items.length) {
       const empty = document.createElement('div');
@@ -199,7 +205,7 @@ function renderLocalTask(item, list) {
     const index = items.findIndex(isSame);
     if (index === -1) return false;
     const moved = sectionId(items[index]) !== target.id;
-    const updated = { ...items[index], section: target.id, dueDate };
+    const updated = { ...items[index], section: target.id, dueDate: target.deadline === false ? undefined : dueDate };
     if (moved) {
       items.splice(index, 1);
       items.unshift(updated);
@@ -213,8 +219,7 @@ function renderLocalTask(item, list) {
   }
 
   const section = sectionId(item);
-  const targets = filingLists.filter(target => target.id === 'work-dated' || target.id !== section);
-  fields.append(listChoices(targets, target => {
+  fields.append(listChoices(taskLists, target => {
     if (pendingTasks.has(identity)) return;
     if (target.id === section) {
       taskMessage(list).textContent = 'Already in ' + target.name + '.';
@@ -226,7 +231,7 @@ function renderLocalTask(item, list) {
   async function saveDateOrDone(date) {
     if (pendingTasks.has(identity) || !readCapturedInbox().some(isSame)) return;
     const message = taskMessage(list);
-    const target = date ? hqLists.find(entry => entry.id === (section === 'work-undated' ? 'work-dated' : section)) : doneList;
+    const target = date ? filingLists.find(entry => entry.id === section) : doneList;
     pendingTasks.add(identity);
     fields.disabled = true;
     message.textContent = date ? 'Saving due date…' : 'Marking done…';
@@ -244,8 +249,7 @@ function renderLocalTask(item, list) {
         });
       }
       if (updateFile(target, date)) {
-        if (date && target.id !== section) openFiledList(target, 'Due date saved. Moved to ');
-        else message.textContent = date ? 'Due date saved.' : 'Marked done.';
+        message.textContent = date ? 'Due date saved.' : 'Marked done.';
       }
     } catch (error) {
       message.textContent = error.message || 'Could not save this change.';
@@ -255,7 +259,7 @@ function renderLocalTask(item, list) {
     }
   }
 
-  if (filingLists.some(target => target.id === sectionId(item))) {
+  if (filingLists.some(target => target.id === section && target.deadline !== false)) {
     fields.append(dateChoices('Set due date', date => saveDateOrDone(date)));
   }
   if (sectionId(item) !== 'done') {
@@ -453,7 +457,7 @@ function renderTasks(id, tasks, emptyText) {
       }
     }
 
-    fields.append(listChoices(filingLists, target => {
+    fields.append(listChoices(taskLists, target => {
       if (pendingTasks.has(task.projectId + '/' + task.id)) return;
       fileLocally({
         id: 'ticktick:' + task.id, title: task.title, created: Date.now(),
