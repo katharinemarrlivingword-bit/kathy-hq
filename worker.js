@@ -229,9 +229,6 @@ export default {
     return new Response(upstream.body, {
       status: upstream.status,
       headers,
-    });
-  },
-};
     const target =
       NETLIFY_SITE + url.pathname + url.search;
 
