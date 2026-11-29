@@ -22,6 +22,18 @@ body { background: #f9dce9; color: var(--navy); }
 .hero { background: linear-gradient(135deg, #f9d2e5, var(--baby-pink) 64%, #d6f3f1); }
 .kicker { color: var(--button-rose); }
 .hero h1 { font-size: clamp(30px, 8vw, 42px); }
+.week-art {
+  display: grid;
+  justify-items: center;
+  width: min(100%, 294px);
+  margin: 12px auto 0;
+  padding: 14px clamp(10px, 3vw, 18px);
+  border: 1px solid #ffffff29;
+  border-radius: 18px;
+  background: var(--button-sheen) var(--button-pink);
+  box-shadow: var(--button-surface);
+}
+.week-art img { display: block; width: min(100%, 256px); height: auto; aspect-ratio: 1; }
 .panel, .task { background: #fffafb; }
 .empty { background: var(--baby-pink); border-color: #dfbbc9; }
 .pill { background: var(--baby-pink); }
