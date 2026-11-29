@@ -27,22 +27,18 @@ async function changeTickTickTask(input) {
     },
     body: JSON.stringify(input),
   }).catch(() => {
-    throw new Error(input.action === 'create'
-      ? 'Could not confirm the filing. Check the destination list in TickTick before trying again.'
-      : 'Could not confirm the change. Refresh before trying again.');
+    throw new Error('Could not confirm the change. Refresh before trying again.');
   });
   const data = await response.json();
   if (response.status === 401) localStorage.removeItem('ticktick_access_token');
   if (!response.ok) throw new Error(data.error);
 }
 
-let taskLists = [];
 const pendingTasks = new Set();
+let currentTickTickTasks = new Map();
 
-function setTaskLists(projects, inboxId) {
-  const lists = projects.filter(project => !project.closed && !/^inbox/i.test(project.id));
-  taskLists = inboxId ? [{ id: inboxId, name: 'Inbox' }, ...lists] : lists;
-  renderLocalInbox();
+function rememberTickTickTasks(tasks) {
+  currentTickTickTasks = new Map(tasks.filter(task => task.id).map(task => [task.id, task]));
 }
 
 function readCapturedInbox() {
@@ -67,7 +63,7 @@ function taskMessage(list) {
   return note;
 }
 
-function listChoices(local, external, onChoose, label = 'Move to a list') {
+function listChoices(targets, onChoose, label = 'Move to a list') {
   const menu = document.createElement('details');
   menu.className = 'file-task';
   const summary = document.createElement('summary');
@@ -75,22 +71,16 @@ function listChoices(local, external, onChoose, label = 'Move to a list') {
   menu.append(summary);
   menu.ontoggle = () => {
     if (!menu.open || menu.children.length > 1) return;
-    for (const [name, targets, isExternal] of [['Kathy HQ', local, false], ['TickTick', external, true]]) {
-      if (!targets.length) continue;
-      const group = document.createElement('div');
-      group.className = 'choice-grid';
-      const heading = document.createElement('strong');
-      heading.textContent = name;
-      group.append(heading);
-      targets.forEach((project, index) => {
-        const button = actionButton(project.name);
-        button.dataset.tone = isExternal ? ['blue', 'teal', 'pink', 'plum', 'orange'][index % 5] : project.tone;
-        button.setAttribute('aria-label', !isExternal && project.id === 'done' ? 'Done' : 'Move to ' + project.name);
-        button.onclick = () => onChoose({ ...project, external: isExternal });
-        group.append(button);
-      });
-      menu.append(group);
+    const group = document.createElement('div');
+    group.className = 'choice-grid';
+    for (const target of targets) {
+      const button = actionButton(target.name);
+      button.dataset.tone = target.tone;
+      button.setAttribute('aria-label', 'Move to ' + target.name);
+      button.onclick = () => onChoose(target);
+      group.append(button);
     }
+    menu.append(group);
   };
   return menu;
 }
@@ -109,19 +99,22 @@ function taskCard(title, subtitle) {
   return card;
 }
 
-const doneList = { id: 'done', name: 'Done', tone: 'green' };
-const hqLists = [
-  doneList,
-  { id: 'inbox', name: 'Inbox', tone: 'navy' },
-  { id: 'work-dated', name: 'Dated Work Tasks', dated: true, tone: 'blue' },
-  { id: 'work-undated', name: 'Work Without a Deadline', tone: 'plum' },
-  { id: 'properties', name: 'Properties', tone: 'pink' },
-  { id: 'inspections', name: 'Inspections', tone: 'teal' },
-  { id: 'changeovers', name: 'Changeovers', tone: 'orange' },
-  { id: 'contractors', name: 'Contractors', tone: 'slate' },
+const doneList = { id: 'done', name: 'Done' };
+const filingLists = [
+  { id: 'work-dated', name: 'Dated Work Tasks', tone: 'blue' },
+  { id: 'work-undated', name: 'Work Without Deadline', tone: 'plum' },
   { id: 'home-tasks', name: 'Home Tasks', tone: 'olive' },
   { id: 'wishlist', name: 'Wish List', tone: 'violet' },
   { id: 'backburner', name: 'Back Burner', tone: 'red' },
+];
+const hqLists = [
+  ...filingLists,
+  { id: 'inbox', name: 'Inbox' },
+  { id: 'properties', name: 'Properties' },
+  { id: 'inspections', name: 'Inspections' },
+  { id: 'changeovers', name: 'Changeovers' },
+  { id: 'contractors', name: 'Contractors' },
+  doneList,
 ];
 const localViews = new Map([['inbox', document.getElementById('localInbox')]]);
 function classifiedTaskIds() {
@@ -143,25 +136,17 @@ function storeCaptured(items) {
   localStorage.setItem('kathy_local_inbox', JSON.stringify(items));
 }
 
-function setLocalDate(target, existing, container, onDate) {
-  container.querySelector('.local-date-choice')?.remove();
-  if (target.dated && !existing) {
-    const picker = dateChoices('Choose a due date for ' + target.name, onDate);
-    picker.classList.add('local-date-choice');
-    picker.open = true;
-    container.append(picker);
-    picker.querySelector('summary').focus();
-    return;
-  }
-  onDate(existing);
+function openFiledList(target, message) {
+  show(target.id);
+  taskMessage(localViews.get(target.id)).textContent = message + target.name + '.';
 }
 
 function fileLocally(item, target, dueDate) {
   const items = readCapturedInbox();
   const index = items.findIndex(entry => entry.id === item.id);
   const saved = { ...item, section: target.id, dueDate, id: item.id || crypto.randomUUID() };
-  if (index === -1) items.unshift(saved);
-  else items[index] = saved;
+  if (index !== -1) items.splice(index, 1);
+  items.unshift(saved);
   storeCaptured(items);
   renderLocalInbox();
 }
@@ -195,78 +180,72 @@ function renderLocalTask(item, list) {
   const identity = item.id || JSON.stringify([item.title, item.created]);
   const isSame = entry => item.id ? entry.id === item.id : entry.title === item.title && entry.created === item.created;
 
-  async function sendToTickTick(project) {
-    if (pendingTasks.has(identity) || !readCapturedInbox().some(isSame)) return;
-    const message = taskMessage(list);
-    pendingTasks.add(identity);
-    fields.disabled = true;
-    message.textContent = 'Filing in ' + project.name + '…';
-    try {
-      if (!item.source) {
-        await changeTickTickTask({ action: 'create', destination: project.id, title: item.title });
-      } else if (item.source.projectId !== project.id) {
-        await changeTickTickTask({ action: 'move', projectId: item.source.projectId, taskId: item.source.id, destination: project.id });
-      } else {
-        const current = await api('/project/' + encodeURIComponent(project.id) + '/data');
-        if (!current.tasks?.some(task => task.id === item.source.id && task.status !== 2)) {
-          throw new Error('This task is no longer in that TickTick list.');
-        }
-      }
-      const items = readCapturedInbox();
-      const index = items.findIndex(isSame);
-      if (index !== -1) items.splice(index, 1);
-      storeCaptured(items);
-      message.textContent = 'Filed in ' + project.name + '.';
-      renderLocalInbox();
-      await loadTickTick();
-    } catch (error) {
-      message.textContent = error.message || 'Check the destination list in TickTick before trying again.';
-    } finally {
-      pendingTasks.delete(identity);
-      fields.disabled = false;
-    }
-  }
-
-  function placeLocally(target, due) {
+  function updateFile(target, dueDate) {
     const items = readCapturedInbox();
     const index = items.findIndex(isSame);
-    if (index < 0) return;
-    items[index] = { ...items[index], section: target.id, dueDate: due };
+    if (index === -1) return false;
+    const moved = sectionId(items[index]) !== target.id;
+    const updated = { ...items[index], section: target.id, dueDate };
+    if (moved) {
+      items.splice(index, 1);
+      items.unshift(updated);
+    } else {
+      items[index] = updated;
+    }
     storeCaptured(items);
-    taskMessage(list).textContent = target.id === 'done' ? 'Marked done.' : 'Filed in ' + target.name + '.';
     renderLocalInbox();
     loadTickTick();
+    return true;
   }
 
-  async function completeInTickTick() {
-    const message = taskMessage(list);
+  const targets = filingLists.filter(target => target.id !== sectionId(item));
+  fields.append(listChoices(targets, target => {
     if (pendingTasks.has(identity)) return;
+    if (updateFile(target, item.dueDate)) openFiledList(target, 'Filed in ');
+  }));
+
+  async function saveDateOrDone(date) {
+    if (pendingTasks.has(identity) || !readCapturedInbox().some(isSame)) return;
+    const message = taskMessage(list);
+    const section = sectionId(item);
+    const target = date ? hqLists.find(entry => entry.id === (section === 'work-undated' ? 'work-dated' : section)) : doneList;
     pendingTasks.add(identity);
     fields.disabled = true;
-    message.textContent = 'Saving to TickTick…';
+    message.textContent = date ? 'Saving due date…' : 'Marking done…';
     try {
-      await changeTickTickTask({ action: 'complete', projectId: item.source.projectId, taskId: item.source.id });
-      placeLocally(doneList, undefined);
+      if (item.source) {
+        let task = currentTickTickTasks.get(item.source.id);
+        if (!task && date) {
+          const project = await api('/project/' + encodeURIComponent(item.source.projectId) + '/data');
+          task = project.tasks?.find(entry => entry.id === item.source.id);
+          if (!task) throw new Error('This task could not be found in TickTick.');
+        }
+        await changeTickTickTask({
+          taskId: item.source.id, projectId: task?.projectId || item.source.projectId,
+          ...(date ? { action: 'date', ...inboxDueDate(task, date) } : { action: 'complete' }),
+        });
+      }
+      if (updateFile(target, date)) {
+        if (date && target.id !== section) openFiledList(target, 'Due date saved. Moved to ');
+        else message.textContent = date ? 'Due date saved.' : 'Marked done.';
+      }
     } catch (error) {
-      message.textContent = error.message || 'Could not mark the task done.';
+      message.textContent = error.message || 'Could not save this change.';
     } finally {
       pendingTasks.delete(identity);
       fields.disabled = false;
     }
   }
 
-  function choose(target) {
-    if (!target.external) {
-      if (target.id === 'done' && item.source) completeInTickTick();
-      else setLocalDate(target, target.id === 'done' ? undefined : item.dueDate, fields, due => placeLocally(target, due));
-    } else if (navigator.locks) {
-      navigator.locks.request('kathy-file:' + identity, { ifAvailable: true }, lock => lock && sendToTickTick(target));
-    } else {
-      sendToTickTick(target);
-    }
+  if (filingLists.some(target => target.id === sectionId(item))) {
+    fields.append(dateChoices('Set due date', date => saveDateOrDone(date)));
   }
-
-  fields.append(listChoices(hqLists.filter(target => target.id !== sectionId(item)), taskLists, choose));
+  if (sectionId(item) !== 'done') {
+    const done = actionButton('Done');
+    done.classList.add('done-link');
+    done.onclick = () => saveDateOrDone();
+    fields.append(done);
+  }
   card.append(fields);
   return card;
 }
@@ -320,15 +299,12 @@ function setupTaskSections() {
       event.preventDefault();
       const title = input.value.trim();
       if (!title) return;
-      setLocalDate(section, undefined, editor, due => {
-        fileLocally({ id: crypto.randomUUID(), title, created: Date.now() }, section, due);
-        editor.reset();
-        editor.hidden = true;
-        editor.querySelector('.local-date-choice')?.remove();
-        add.setAttribute('aria-expanded', 'false');
-        taskMessage(list).textContent = 'Added to ' + section.name + '.';
-        loadTickTick();
-      });
+      fileLocally({ id: crypto.randomUUID(), title, created: Date.now() }, section);
+      editor.reset();
+      editor.hidden = true;
+      add.setAttribute('aria-expanded', 'false');
+      taskMessage(list).textContent = 'Added to ' + section.name + '.';
+      loadTickTick();
     };
   }
 
@@ -342,38 +318,14 @@ function setupTaskSections() {
   document.getElementById('captureToggle').addEventListener('click', () => {
     if (capture.hidden) return;
     capture.querySelector('.file-task')?.remove();
-    capture.querySelector('.local-date-choice')?.remove();
-    const menu = listChoices(hqLists, taskLists, target => {
+    const menu = listChoices(filingLists, target => {
       const title = input.value.trim();
       if (!title) { input.focus(); return; }
-      const finish = () => {
-        capture.reset();
-        showCapture(false);
-        const destination = localViews.get(target.id);
-        if (destination && !target.external) {
-          taskMessage(destination).textContent = 'Added to ' + target.name + '.';
-          show(target.id);
-        }
-        loadTickTick();
-      };
-      if (target.external) {
-        capture.querySelector('.local-date-choice')?.remove();
-        const message = document.getElementById('captureStatus');
-        const buttons = [...menu.querySelectorAll('button')];
-        buttons.forEach(button => { button.disabled = true; });
-        changeTickTickTask({ action: 'create', destination: target.id, title }).then(() => {
-          message.textContent = 'Added to ' + target.name + '.';
-          finish();
-        }).catch(error => {
-          message.textContent = error.message || 'Could not confirm this filing. Check TickTick before trying again.';
-          buttons.forEach(button => { button.disabled = false; });
-        });
-      } else {
-        setLocalDate(target, undefined, capture, due => {
-          fileLocally({ id: crypto.randomUUID(), title, created: Date.now() }, target, due);
-          finish();
-        });
-      }
+      fileLocally({ id: crypto.randomUUID(), title, created: Date.now() }, target);
+      capture.reset();
+      showCapture(false);
+      openFiledList(target, 'Added to ');
+      loadTickTick();
     }, 'Choose where it goes');
     capture.append(menu);
   });
@@ -384,7 +336,7 @@ function dateChoices(label, choose) {
   const dateSummary = document.createElement('summary');
   dateSummary.textContent = label;
   const days = document.createElement('div');
-  days.className = 'choice-buttons';
+  days.className = 'choice-grid date-grid';
   const dateNavigation = document.createElement('div');
   dateNavigation.className = 'choice-pair';
   const earlier = actionButton('Earlier dates');
@@ -395,16 +347,23 @@ function dateChoices(label, choose) {
   const tomorrow = new Date(today);
   tomorrow.setDate(today.getDate() + 1);
   let firstDay = today;
-  const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const fullDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+  const shortDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
 
   function renderDays() {
     days.replaceChildren(...Array.from({ length: 7 }, (_, index) => {
       const date = new Date(firstDay);
       date.setDate(date.getDate() + index);
-      const formatted = dateFormat.format(date);
       const key = dateKey(date);
-      const heading = key === dateKey(today) ? 'Today · ' : key === dateKey(tomorrow) ? 'Tomorrow · ' : '';
-      const choice = actionButton(heading + formatted);
+      const relative = key === dateKey(today) ? 'Today' : key === dateKey(tomorrow) ? 'Tomorrow' : '';
+      const choice = actionButton(relative || weekday.format(date));
+      choice.dataset.weekday = date.getDay();
+      choice.setAttribute('aria-label', (relative ? relative + ' · ' : '') + fullDate.format(date));
+      const caption = document.createElement('small');
+      caption.textContent = shortDate.format(date) +
+        (date.getFullYear() === today.getFullYear() ? '' : ' ' + date.getFullYear());
+      choice.append(caption);
       choice.onclick = () => choose(key);
       return choice;
     }));
@@ -469,29 +428,21 @@ function renderTasks(id, tasks, emptyText) {
       }
     }
 
-    const lists = taskLists.filter(project => project.id !== task.projectId &&
-      !(/^inbox/i.test(task.projectId) && /^inbox/i.test(project.id)));
-    const local = hqLists.filter(target => target.id !== 'inbox' || !/^inbox/i.test(task.projectId));
-    fields.append(listChoices(local, lists, target => {
-      if (target.external) {
-        save({ action: 'move', destination: target.id }, 'Moved to ' + target.name + '.');
-      } else if (target.id === 'done') {
-        save({ action: 'complete' }, 'Marked done in TickTick.');
-      } else {
-        setLocalDate(target, task.dueDate && dateKey(task.dueDate), fields, due => {
-          fileLocally({
-            id: 'ticktick:' + task.id, title: task.title, created: Date.now(),
-            source: { id: task.id, projectId: task.projectId },
-          }, target, due);
-          taskMessage(list).textContent = 'Filed in ' + target.name + ' in Kathy HQ.';
-          card.remove();
-          loadTickTick();
-        });
-      }
+    fields.append(listChoices(filingLists, target => {
+      if (pendingTasks.has(task.projectId + '/' + task.id)) return;
+      fileLocally({
+        id: 'ticktick:' + task.id, title: task.title, created: Date.now(),
+        source: { id: task.id, projectId: task.projectId },
+      }, target, task.dueDate && dateKey(task.dueDate));
+      openFiledList(target, 'Filed in ');
+      card.remove();
+      loadTickTick();
     }));
 
-    fields.append(dateChoices('Set due date', date =>
-      save({ action: 'date', ...inboxDueDate(task, date) }, 'Due date saved in TickTick.')));
+    const done = actionButton('Done');
+    done.classList.add('done-link');
+    done.onclick = () => save({ action: 'complete' }, 'Marked done in TickTick.');
+    fields.append(done);
     card.append(fields);
     return card;
   }));

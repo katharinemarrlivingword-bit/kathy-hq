@@ -234,7 +234,6 @@ summary::-webkit-details-marker { display: none; }
   box-shadow: inset 0 2px 0 #ffffff40, 0 5px 0 var(--button-edge);
   cursor: pointer;
 }
-#captureStatus:empty { display: none; }
 
 .tile.illustrated-tile {
   display: flex;
@@ -284,19 +283,13 @@ summary::-webkit-details-marker { display: none; }
   gap: 12px 10px;
   margin: 14px 0;
 }
-.choice-grid > strong { grid-column: 1 / -1; }
 .choice-grid .action-button { padding: 10px 8px; font-size: clamp(14px, 3.7vw, 16px); }
 @media (min-width: 510px) {
   .choice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.choice-grid [data-tone="green"], .done-link, .local-tools .done-link { background: #145b35; }
-.choice-grid [data-tone="navy"] { background: var(--button-navy); }
+.done-link, .local-tools .done-link, .inbox-actions .done-link { background: #145b35; }
 .choice-grid [data-tone="blue"] { background: var(--button-blue); }
 .choice-grid [data-tone="plum"] { background: #5736a4; }
-.choice-grid [data-tone="pink"] { background: var(--button-pink); }
-.choice-grid [data-tone="teal"] { background: var(--button-teal); }
-.choice-grid [data-tone="orange"] { background: var(--button-orange); }
-.choice-grid [data-tone="slate"] { background: #514068; }
 .choice-grid [data-tone="olive"] { background: #336021; }
 .choice-grid [data-tone="violet"] { background: #712591; }
 .choice-grid [data-tone="red"] { background: #962d36; }
@@ -331,3 +324,15 @@ summary::-webkit-details-marker { display: none; }
   font-size: clamp(20px, 6vw, 31px);
 }
 .work-tile .count { font-size: 19px; }
+
+[data-weekday="1"] { --weekday-fill: #2148c0; }
+[data-weekday="2"] { --weekday-fill: #066568; }
+[data-weekday="3"] { --weekday-fill: #5736a4; }
+[data-weekday="4"] { --weekday-fill: #a1430c; }
+[data-weekday="5"] { --weekday-fill: #a51d65; }
+[data-weekday="6"] { --weekday-fill: #336021; }
+[data-weekday="0"] { --weekday-fill: #962d36; }
+.date-grid .action-button, .plan .plan-day[data-weekday] > summary { background: var(--weekday-fill); }
+.date-grid .action-button { display: grid; place-content: center; gap: 3px; min-height: 60px; }
+.date-grid .action-button small { color: inherit; font-weight: 650; }
+.inbox-actions .choice-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }

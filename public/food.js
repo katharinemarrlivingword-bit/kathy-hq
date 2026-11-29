@@ -152,6 +152,7 @@
       const date = byDate(monday, day);
       const tile = document.createElement('details');
       tile.className = 'panel plan-day';
+      tile.dataset.weekday = date.getDay();
       tile.open = selectedWeek === dateKey(thisMonday) ? dateKey(date) === dateKey(today) : day === 0;
       const header = document.createElement('summary');
       header.textContent = date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
