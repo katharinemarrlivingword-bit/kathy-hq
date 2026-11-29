@@ -343,7 +343,7 @@ button:is(.done-link, .done-nav) {
 .tile:not(.illustrated-tile) img { width: 68px; height: 60px; object-fit: contain; }
 .week, .choice-grid .action-button, .done-link { gap: 8px; }
 .week { display: flex; align-items: center; }
-.week img img, .choice-grid img, .done-link img {
+.week img, .choice-grid img, .done-link img {
   width: 40px;
   height: 38px;
   object-fit: contain;
