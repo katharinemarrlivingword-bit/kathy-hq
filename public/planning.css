@@ -39,8 +39,7 @@ body { background: #f9dce9; color: var(--navy); }
   border: 0;
   background: none;
 }
-#today > .kicker { margin: 0 0 8px; font-size: 10px; color: var(--button-rose); }
-.hero h1, .hero h2 { font-size: clamp(20px, 5.2vw, 27px); }
+.hero h2 { font-size: clamp(20px, 5.2vw, 27px); }
 .hero-art {
   container-type: inline-size;
   display: grid;
@@ -119,6 +118,7 @@ button:disabled { opacity: 0.65; cursor: default; }
   margin-bottom: 15px;
   padding-top: 12px;
 }
+.today-brand { font-size: clamp(22px, 6vw, 30px); }
 .google-calendar-link {
   margin-inline-start: auto;
   --button-fill: #ffda48;

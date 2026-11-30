@@ -6,16 +6,16 @@
 .calendar-feed{margin-top:14px}.calendar-feed label{font-size:14px;font-weight:800}.calendar-feed input{display:block;width:100%;font:inherit;padding:10px;margin-top:6px;border:1px solid var(--line);border-radius:10px}.calendar-feed a{color:var(--blue)}.calendar-sources{display:grid;gap:8px;padding:0;margin:14px 0 0;list-style:none}.calendar-sources:empty{display:none}.calendar-disconnect{padding:0;font-size:13px}
 </style><link rel="stylesheet" href="/planning.css"></head><body><div class="app">
 <div class="page-toolbar">
+  <h1 class="today-brand" id="todayBrand">Kathy HQ</h1>
   <button type="button" class="back page-back" id="pageBack" hidden disabled><span aria-hidden="true">←</span> Back</button>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
 </div>
 <section class="screen active" id="today">
-  <div class="kicker">KATHY HQ</div>
   <div id="oauthMessage"></div>
   <div class="stack today-sections">
     <section class="today-panel" aria-labelledby="todayDiaryTitle">
       <header class="hero">
-        <h1 id="todayDiaryTitle">Today’s Diary</h1>
+        <h2 id="todayDiaryTitle">Today’s Diary</h2>
         <div class="hero-art week-art">
           <div class="diary-calendar">
             <img src="/images/week-calendar.png" width="256" height="256" alt="" draggable="false">
@@ -162,6 +162,7 @@
 const screens = new Map([...document.querySelectorAll('.screen')].map(screen => [screen.id, screen]));
 const nav = document.querySelectorAll('.bottom button');
 const pageBack = document.getElementById('pageBack');
+const todayBrand = document.getElementById('todayBrand');
 const previousScreens = [];
 let currentScreen = document.querySelector('.screen.active').id;
 
@@ -171,7 +172,9 @@ function displayScreen(id) {
   screen.classList.add('active');
   currentScreen = id;
   nav.forEach(button => button.classList.toggle('active', button.dataset.screen === id));
-  pageBack.hidden = id === 'today';
+  const isToday = id === 'today';
+  pageBack.hidden = isToday;
+  todayBrand.hidden = !isToday;
   pageBack.disabled = previousScreens.length === 0;
   scrollTo(0, 0);
   screen.dispatchEvent(new Event('screen-shown'));
