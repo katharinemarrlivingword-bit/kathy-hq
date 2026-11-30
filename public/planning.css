@@ -140,6 +140,7 @@ button:disabled { opacity: 0.65; cursor: default; }
 .app { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
 
 .today-sections { gap: 24px; }
+.upcoming-tasks { margin-top: 18px; }
 .task-overview > section { margin-top: 24px; }
 .compact-tasks .tasklist {
   grid-template-columns: repeat(2, minmax(0, 1fr));

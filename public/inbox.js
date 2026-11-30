@@ -229,7 +229,11 @@ function renderTaskOverview(tasks = currentTasks) {
     dueDate: item.dueDate ? item.dueDate + 'T12:00:00' : undefined,
     localItem: item,
   }));
-  const first = dateKey(new Date());
+  const today = new Date();
+  const first = dateKey(today);
+  const finalDay = new Date(today);
+  finalDay.setDate(today.getDate() + 7);
+  const last = dateKey(finalDay);
   lastTaskDay = first;
   const all = remote.concat(local);
   renderTasks('todayTasks', all.filter(task =>
@@ -239,6 +243,10 @@ function renderTaskOverview(tasks = currentTasks) {
     const date = task.dueDate && dateKey(task.dueDate);
     return date && date < first;
   }), 'Nothing overdue.');
+  renderTasks('upcomingTasks', all.filter(task => {
+    const date = dateKey(task.dueDate || task.startDate);
+    return date && date > first && date <= last;
+  }), 'No tasks scheduled for the next 7 days.');
 
   const groupedTasks = taskGroups.flatMap(group => {
     const projectTasks = remote.filter(task => group.project.test(task._projectName)).concat(
