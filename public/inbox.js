@@ -138,7 +138,7 @@ function shadeOpenTasks(list) {
   });
 }
 
-function taskCard(title, subtitle, dueDate, finished) {
+function taskCard(title, subtitle, dueDate, finished, listLabel) {
   const card = document.createElement('article');
   card.className = 'task inbox-item';
   card.dataset.taskStatus = taskStatus(dueDate, finished);
@@ -148,7 +148,19 @@ function taskCard(title, subtitle, dueDate, finished) {
   name.textContent = title;
   const note = document.createElement('small');
   note.textContent = subtitle;
-  heading.append(name, note);
+  heading.append(name);
+  if (listLabel) {
+    const metadata = document.createElement('div');
+    metadata.className = 'task-metadata';
+    const badge = document.createElement('span');
+    badge.className = 'task-list-label';
+    badge.dataset.list = listLabel;
+    badge.textContent = listLabel;
+    metadata.append(note, badge);
+    heading.append(metadata);
+  } else {
+    heading.append(note);
+  }
   card.append(heading);
   return card;
 }
@@ -294,7 +306,8 @@ function renderLocalTask(item, list) {
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
   const subtitle = group && list.closest('#all-tasks') ? label + ' · ' + group.title : label;
-  const card = taskCard(item.title, subtitle, dueDate, finished);
+  const listLabel = list.closest('#today') && (group?.title || hqLists.find(candidate => candidate.id === section)?.name || 'Unfiled');
+  const card = taskCard(item.title, subtitle, dueDate, finished, listLabel);
   if (finished && item.source) return card;
   const fields = document.createElement('fieldset');
   fields.className = 'inbox-actions';
@@ -579,6 +592,7 @@ const inboxCardRevisions = new WeakMap();
 
 function renderTasks(id, tasks, emptyText) {
   const list = document.getElementById(id);
+  const showListLabel = Boolean(list.closest('#today'));
   if (!tasks.length) {
     const empty = document.createElement('div');
     empty.className = 'empty';
@@ -611,9 +625,10 @@ function renderTasks(id, tasks, emptyText) {
     function subtitle() {
       const due = task.dueDate ? new Date(task.dueDate).toLocaleDateString()
         : (task.startDate ? 'Starts ' + new Date(task.startDate).toLocaleDateString() : 'No deadline');
-      return due + (id === 'tickInbox' || !task._projectName ? '' : ' · ' + task._projectName);
+      return due + (showListLabel || id === 'tickInbox' || !task._projectName ? '' : ' · ' + task._projectName);
     }
-    const card = taskCard(task.title, subtitle(), task.dueDate);
+    const listLabel = showListLabel && (taskGroups.find(group => group.project.test(task._projectName))?.title || task._projectName || 'Unfiled');
+    const card = taskCard(task.title, subtitle(), task.dueDate, false, listLabel);
     if (!task.id || !task.projectId) return card;
     if (revision) {
       card.dataset.tickTask = identity;
