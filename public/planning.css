@@ -253,6 +253,20 @@ summary::-webkit-details-marker { display: none; }
 .event-location strong { color: var(--navy); }
 .calendar-event > strong { overflow-wrap: anywhere; }
 
+#weekCalendar [data-weekday] {
+  background: var(--event-fill);
+  color: var(--event-ink, var(--navy));
+  border-color: transparent;
+}
+#weekCalendar [data-weekday] :is(.event-time, .event-location strong, small) { color: inherit; }
+#weekCalendar [data-weekday="1"] { --event-fill: #c2185b; --event-ink: #fff; }
+#weekCalendar [data-weekday="2"] { --event-fill: #fff594; }
+#weekCalendar [data-weekday="3"] { --event-fill: var(--button-turquoise); }
+#weekCalendar [data-weekday="4"] { --event-fill: #f9c9df; }
+#weekCalendar [data-weekday="5"] { --event-fill: #1459a0; --event-ink: #fff; }
+#weekCalendar [data-weekday="6"] { --event-fill: #4b592e; --event-ink: #fff; }
+#weekCalendar [data-weekday="0"] { --event-fill: #ffdb00; }
+
 .local-tools { margin-top: 14px; }
 .local-tools > button { width: 100%; background: var(--button-rose); }
 .tile.illustrated-tile {

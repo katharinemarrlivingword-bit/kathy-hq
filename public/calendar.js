@@ -89,19 +89,17 @@
     });
   }
 
-  function eventTime(event, showDate) {
+  function eventTime(event, start, showDate) {
     const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
     if (event.start.date) {
       if (!showDate) return 'All day';
-      const first = new Date(event.start.date + 'T12:00:00');
       const last = new Date(event.end.date + 'T12:00:00');
       last.setDate(last.getDate() - 1);
-      const range = day.format(first) + (last > first ? ' – ' + day.format(last) : '');
+      const range = day.format(start) + (last > start ? ' – ' + day.format(last) : '');
       return range + ' · All day';
     }
 
-    const start = new Date(event.start.dateTime);
     const end = new Date(event.end.dateTime);
     const overnight = dateKey(start) !== dateKey(end);
     const first = (showDate || overnight ? day.format(start) + ' · ' : '') + time.format(start);
@@ -122,11 +120,13 @@
     target.replaceChildren(...events.map(event => {
       const card = document.createElement('article');
       card.className = 'task calendar-event';
+      const start = new Date(event.start.date ? event.start.date + 'T12:00:00' : event.start.dateTime);
+      card.dataset.weekday = start.getDay();
       const title = document.createElement('strong');
       title.textContent = event.summary || 'Untitled event';
       const time = document.createElement('p');
       time.className = 'event-time';
-      time.textContent = eventTime(event, showDate);
+      time.textContent = eventTime(event, start, showDate);
       const location = document.createElement('p');
       location.className = 'event-location';
       const label = document.createElement('strong');
