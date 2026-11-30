@@ -11,7 +11,6 @@
   --button-teal: #086366;
   --button-pine: #195d55;
   --button-lagoon: #075057;
-  --button-turquoise: #91e9df;
   --status-open: #ff66cc;
   --status-overdue: #ffff66;
   --status-finished: #65b2a5;
@@ -209,7 +208,7 @@ summary::-webkit-details-marker { display: none; }
 .plan details.panel > :not(summary) { margin-left: 12px; margin-right: 12px; }
 .plan details.panel > :last-child { margin-bottom: 16px; }
 .plan .plan-day { margin: 0; }
-.plan .plan-day-note { display: block; color: #e3edff; font-weight: 500; margin-top: 4px; }
+.plan .plan-day-note { display: block; color: inherit; font-weight: 500; margin-top: 4px; }
 .plan details summary { background: var(--button-rose); }
 .plan .plan-day > summary { background: var(--button-aqua); }
 .plan fieldset details summary { background: var(--button-lagoon); }
@@ -271,13 +270,10 @@ summary::-webkit-details-marker { display: none; }
   border-color: transparent;
 }
 :is(#diaryEvents, #weekCalendar) .calendar-event :is(.event-time, .event-location strong, small) { color: inherit; }
-#weekCalendar [data-weekday="1"] { --event-fill: #c2185b; --event-ink: #fff; }
-#weekCalendar [data-weekday="2"] { --event-fill: #fff594; }
-#weekCalendar [data-weekday="3"] { --event-fill: var(--button-turquoise); }
-#weekCalendar [data-weekday="4"] { --event-fill: #f9c9df; }
-#weekCalendar [data-weekday="5"] { --event-fill: #1459a0; --event-ink: #fff; }
-#weekCalendar [data-weekday="6"] { --event-fill: #4b592e; --event-ink: #fff; }
-#weekCalendar [data-weekday="0"] { --event-fill: #ffdb00; }
+#weekCalendar .calendar-event {
+  --event-fill: var(--weekday-fill);
+  --event-ink: var(--weekday-ink, #241022);
+}
 
 .local-tools { margin-top: 14px; }
 .local-tools > button { width: 100%; background: var(--button-rose); }
@@ -343,14 +339,17 @@ summary::-webkit-details-marker { display: none; }
 .card.work-tile, .card.home-tile { font-size: clamp(20px, 6vw, 31px); }
 .work-tile .count, .home-tile .count { font-size: 19px; }
 
-[data-weekday="1"] { --weekday-fill: var(--button-aqua); }
-[data-weekday="2"] { --weekday-fill: var(--button-teal); }
-[data-weekday="3"] { --weekday-fill: var(--button-rose); }
-[data-weekday="4"] { --weekday-fill: var(--button-deep-aqua); }
-[data-weekday="5"] { --weekday-fill: var(--button-pink); }
-[data-weekday="6"] { --weekday-fill: var(--button-pine); }
-[data-weekday="0"] { --weekday-fill: var(--button-lagoon); }
-.date-grid .action-button, .plan .plan-day[data-weekday] > summary { background: var(--button-sheen) var(--weekday-fill); }
+[data-weekday="1"] { --weekday-fill: #f1a5de; }
+[data-weekday="2"] { --weekday-fill: #f077d4; }
+[data-weekday="3"] { --weekday-fill: #ee49c3; }
+[data-weekday="4"] { --weekday-fill: #e533b1; }
+[data-weekday="5"] { --weekday-fill: #cb2797; --weekday-ink: #fff; }
+[data-weekday="6"] { --weekday-fill: #a42076; --weekday-ink: #fff; }
+[data-weekday="0"] { --weekday-fill: #881862; --weekday-ink: #fff; }
+.date-grid .action-button, .plan .plan-day[data-weekday] > summary {
+  background: var(--weekday-fill);
+  color: var(--weekday-ink, #241022);
+}
 .date-grid .action-button { display: grid; place-content: center; gap: 3px; min-height: 60px; }
 .date-grid .action-button small { color: inherit; font-weight: 650; }
 .inbox-actions .choice-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
