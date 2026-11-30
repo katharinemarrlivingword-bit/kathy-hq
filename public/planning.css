@@ -24,10 +24,9 @@ body { background: #f9dce9; color: var(--navy); }
 .hero {
   display: grid;
   grid-template-areas: "brand brand" "title calendar";
-  grid-template-columns: minmax(0, 1fr) min(54%, 160px);
+  grid-template-columns: minmax(0, 1fr) min(34%, 160px);
   gap: 8px 10px;
-  width: calc(65% + 20px);
-  margin: 0 auto 10px;
+  margin: 0 -16px 4px;
   padding: 14px 12px;
   border-radius: 12px;
   align-items: center;
@@ -330,7 +329,7 @@ summary::-webkit-details-marker { display: none; }
 .event-location strong { color: var(--navy); }
 .calendar-event > strong { overflow-wrap: anywhere; }
 
-#diaryEvents { --event-fill: var(--diary-pink); }
+#diaryEvents { --event-fill: var(--diary-pink); margin-top: 6px; }
 :is(#diaryEvents, #weekCalendar, #calendarEvents) .calendar-event {
   background: var(--event-fill);
   color: var(--event-ink, var(--navy));
