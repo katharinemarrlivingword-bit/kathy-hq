@@ -65,8 +65,16 @@ function taskMessage(list) {
 
 function illustratedListButton(target) {
   const button = actionButton(target.name);
-  const picture = document.querySelector(`[data-go="${target.id}"] img, [data-screen="${target.id}"] img`);
-  if (picture) button.prepend(picture.cloneNode());
+  if (target.picture) {
+    const picture = document.createElement('img');
+    picture.src = '/images/' + target.picture;
+    picture.alt = '';
+    picture.draggable = false;
+    button.prepend(picture);
+  } else {
+    const picture = document.querySelector(`[data-screen="${target.id}"] img`);
+    if (picture) button.prepend(picture.cloneNode());
+  }
   return button;
 }
 
@@ -147,10 +155,10 @@ function taskCard(title, subtitle, dueDate, finished) {
 
 const doneList = { id: 'done', name: 'Done' };
 const taskLists = [
-  { id: 'home-tasks', name: 'Home Tasks No Deadline', deadline: false },
-  { id: 'home-dated', name: 'Home Tasks Deadline', deadline: true },
-  { id: 'work-dated', name: 'Work With Deadline', deadline: true },
-  { id: 'work-undated', name: 'Work No Deadline', deadline: false },
+  { id: 'home-tasks', name: 'Home Tasks No Deadline', deadline: false, picture: 'home-tasks-check.png' },
+  { id: 'home-dated', name: 'Home Tasks Deadline', deadline: true, picture: 'home-deadline-calendar.png' },
+  { id: 'work-dated', name: 'Work With Deadline', deadline: true, picture: 'dated-calendar.png' },
+  { id: 'work-undated', name: 'Work No Deadline', deadline: false, picture: 'undated-tray.png' },
 ];
 const filingLists = [
   ...taskLists,
@@ -168,13 +176,12 @@ const hqLists = [
   doneList,
 ];
 const taskGroups = [
-  { title: 'Work', project: /\bwork\b/i, dated: 'work-dated', undated: 'work-undated' },
-  { title: 'Home', project: /\b(?:personal|home)\b/i, dated: 'home-dated', undated: 'home-tasks' },
+  { title: 'Work', project: /\bwork\b/i, dated: 'work-dated', undated: 'work-undated', datedList: 'datedWorkTasks', undatedList: 'undatedWorkTasks' },
+  { title: 'Home', project: /\b(?:personal|home)\b/i, dated: 'home-dated', undated: 'home-tasks', datedList: 'datedHomeTasks', undatedList: 'homeTaskList' },
 ];
-const projectListIds = new Map([
-  ['work-dated', 'datedWorkTasks'], ['work-undated', 'undatedWorkTasks'],
-  ['home-dated', 'datedHomeTasks'], ['home-tasks', 'homeTaskList'],
-]);
+const projectListIds = new Map(taskGroups.flatMap(group => [
+  [group.dated, group.datedList], [group.undated, group.undatedList],
+]));
 const localViews = new Map([['inbox', document.getElementById('localInbox')]]);
 
 function classifiedTaskIds(entries = readCapturedInbox()) {
@@ -194,8 +201,8 @@ function storeCaptured(items) {
 function confirmFiling(sourceList, target) {
   let list = sourceList;
   if (!sourceList.closest('#inbox')) {
-    show(target.id);
     list = localViews.get(target.id) || document.getElementById(projectListIds.get(target.id));
+    show(list.closest('.screen').id);
   }
   taskMessage(list).textContent = 'Filed in ' + target.name + '.';
 }
@@ -222,12 +229,8 @@ function renderTaskOverview(tasks = currentTasks) {
     dueDate: item.dueDate ? item.dueDate + 'T12:00:00' : undefined,
     localItem: item,
   }));
-  const today = new Date();
-  const monthEnd = new Date(today);
-  monthEnd.setDate(today.getDate() + 30);
-  const first = dateKey(today);
+  const first = dateKey(new Date());
   lastTaskDay = first;
-  const last = dateKey(monthEnd);
   const all = remote.concat(local);
   renderTasks('todayTasks', all.filter(task =>
     (task.dueDate && dateKey(task.dueDate) === first) ||
@@ -237,23 +240,18 @@ function renderTaskOverview(tasks = currentTasks) {
     return date && date < first;
   }), 'Nothing overdue.');
 
-  for (const group of taskGroups) {
-    const projectTasks = remote.filter(task => group.project.test(task._projectName));
-    const datedLocal = local.filter(task => sectionId(task.localItem) === group.dated);
-    const undatedLocal = local.filter(task => sectionId(task.localItem) === group.undated);
-    renderTasks(projectListIds.get(group.dated), projectTasks.concat(datedLocal).filter(task => {
-      const date = task.dueDate && dateKey(task.dueDate);
-      return date && date >= first && date < last;
-    }), 'No ' + group.title + ' tasks due in the next 30 days.');
-    renderTasks(projectListIds.get(group.undated), projectTasks.filter(task => !task.dueDate).concat(undatedLocal),
-      'No ' + group.title + ' tasks without deadlines.');
+  const groupedTasks = taskGroups.flatMap(group => {
+    const projectTasks = remote.filter(task => group.project.test(task._projectName)).concat(
+      local.filter(task => [group.dated, group.undated].includes(sectionId(task.localItem))));
+    renderProjectTasks(group, projectTasks);
+    return projectTasks;
+  });
+  renderProjectTasks({ datedList: 'allTasksDated', undatedList: 'allTasksUndated' }, [...new Set(groupedTasks)]);
+}
 
-    const pending = datedLocal.filter(task => !task.dueDate);
-    const pendingId = group.title.toLowerCase() + 'Pending';
-    document.getElementById(pendingId).hidden = pending.length === 0;
-    if (pending.length) renderTasks(pendingId + 'Tasks', pending);
-    else document.getElementById(pendingId + 'Tasks').replaceChildren();
-  }
+function renderProjectTasks({ datedList, undatedList }, tasks) {
+  renderTasks(datedList, tasks.filter(task => task.dueDate && dateKey(task.dueDate)), 'No dated tasks.');
+  renderTasks(undatedList, tasks.filter(task => !task.dueDate || !dateKey(task.dueDate)), 'No tasks without a deadline.');
 }
 
 function renderLocalInbox() {
@@ -286,7 +284,9 @@ function renderLocalTask(item, list) {
   const dueDate = item.dueDate ? new Date(item.dueDate + 'T12:00:00') : null;
   const label = finished ? 'Completed' : dueDate ? dueDate.toLocaleDateString()
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
-  const card = taskCard(item.title, label, dueDate, finished);
+  const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
+  const subtitle = group && list.closest('#all-tasks') ? label + ' · ' + group.title : label;
+  const card = taskCard(item.title, subtitle, dueDate, finished);
   if (finished && item.source) return card;
   const fields = document.createElement('fieldset');
   fields.className = 'inbox-actions';
@@ -324,7 +324,7 @@ function renderLocalTask(item, list) {
   async function saveDateOrDone(date, destination) {
     if (pendingTasks.has(identity) || !readCapturedInbox().some(isSame)) return;
     const message = taskMessage(list);
-    const target = date ? destination || hqLists.find(entry => entry.id === section) : doneList;
+    const target = date ? destination || hqLists.find(entry => entry.id === (group?.dated || section)) : doneList;
     pendingTasks.add(identity);
     fields.disabled = true;
     message.textContent = date ? 'Saving due date…' : 'Marking done…';
@@ -353,7 +353,7 @@ function renderLocalTask(item, list) {
     }
   }
 
-  const canEditDate = section === 'inbox' || filingLists.some(target => target.id === section && target.deadline !== false);
+  const canEditDate = section === 'inbox' || group || filingLists.some(target => target.id === section && target.deadline !== false);
   const { menu, picker } = taskFilingControls(list, dateKey(dueDate || NaN), canEditDate, file, saveDateOrDone);
   fields.append(menu);
   if (picker) fields.append(picker);
@@ -369,8 +369,11 @@ function renderLocalTask(item, list) {
 
 function setupTaskSections() {
   for (const section of hqLists) {
-    const screen = document.getElementById(section.id);
+    if (taskGroups.some(group => group.dated === section.id)) continue;
+    const sharedList = document.getElementById(projectListIds.get(section.id));
+    const screen = sharedList?.closest('.screen') || document.getElementById(section.id);
     const heading = screen.querySelector('h2');
+    const listName = sharedList ? heading.textContent : section.name;
     if (section.id === 'inspections') {
       const list = document.createElement('div');
       list.className = 'tasklist';
@@ -385,7 +388,7 @@ function setupTaskSections() {
     editor.className = 'capture';
     editor.hidden = true;
     const label = document.createElement('label');
-    label.textContent = 'What would you like to add to ' + section.name + '?';
+    label.textContent = 'What would you like to add to ' + listName + '?';
     const input = document.createElement('input');
     input.required = true;
     input.maxLength = 4000;
@@ -401,7 +404,6 @@ function setupTaskSections() {
       if (!editor.hidden) input.focus();
     };
 
-    const sharedList = document.getElementById(projectListIds.get(section.id));
     const list = sharedList || localViews.get(section.id) || document.createElement('div');
     list.className = 'tasklist';
     if (!sharedList && !localViews.has(section.id)) {
@@ -428,7 +430,7 @@ function setupTaskSections() {
       editor.reset();
       editor.hidden = true;
       add.setAttribute('aria-expanded', 'false');
-      taskMessage(list).textContent = 'Added to ' + section.name + '.';
+      taskMessage(list).textContent = 'Added to ' + listName + '.';
       loadTickTick();
     };
   }
@@ -515,7 +517,13 @@ function renderTasks(id, tasks, emptyText) {
     shadeOpenTasks(list);
     return;
   }
-  const ordered = [...tasks].sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+  const deadlineTime = task => Date.parse(task.dueDate);
+  const ordered = [...tasks].sort((a, b) => {
+    const first = deadlineTime(a);
+    const second = deadlineTime(b);
+    return (Number.isFinite(first) ? first : Number.MAX_VALUE) -
+      (Number.isFinite(second) ? second : Number.MAX_VALUE);
+  });
   const existing = id === 'tickInbox'
     ? new Map([...list.children].map(card => [card.dataset.tickTask, card]))
     : null;
@@ -594,7 +602,7 @@ function renderTasks(id, tasks, emptyText) {
       }
     }
 
-    const canEditDate = ['tickInbox', 'datedWorkTasks', 'datedHomeTasks'].includes(id);
+    const canEditDate = id === 'tickInbox' || Boolean(list.closest('.task-overview'));
     const { menu, picker } = taskFilingControls(list, task.dueDate && dateKey(task.dueDate), canEditDate, target => {
       if (pendingTasks.has(identity)) return;
       placeTask(target);

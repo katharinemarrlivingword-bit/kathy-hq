@@ -11,7 +11,7 @@
   --button-teal: #086366;
   --button-pine: #195d55;
   --button-lagoon: #075057;
-  --diary-pink: #ff66cc;
+  --diary-pink: #efb2d0;
   --status-overdue: #ffff66;
   --status-finished: #65b2a5;
   --button-surface: inset 0 1px 0 #ffffff35, inset 0 -1px 0 #00000020;
@@ -88,11 +88,22 @@ button:disabled { opacity: 0.65; cursor: default; }
 .tile { min-height: 98px; font-size: clamp(18px, 4vw, 22px); }
 
 .stack, .grid2, .tasklist { gap: 14px; }
-.page-back { margin: 12px 0 15px; }
+.page-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 15px;
+}
+.google-calendar-link {
+  --button-fill: #ffda48;
+  --button-text: var(--navy);
+  min-width: min(168px, 62%);
+}
 
 .bottom {
   bottom: env(safe-area-inset-bottom, 0px);
-  grid-template-columns: repeat(5, minmax(0, 1fr)) 56px;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) 56px;
   gap: 6px;
   padding: 10px 7px 13px;
   background: var(--baby-pink);
@@ -110,7 +121,7 @@ button:disabled { opacity: 0.65; cursor: default; }
 .app { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
 
 .today-sections { gap: 24px; }
-.pending-deadlines { margin-top: 24px; }
+.task-overview > section { margin-top: 24px; }
 .capture { display: grid; gap: 12px; }
 .capture label, .plan label, .calendar-feed label { font-weight: 750; }
 .local-tools .capture label { display: grid; gap: 12px; }
@@ -231,9 +242,12 @@ summary::-webkit-details-marker { display: none; }
 .plan .recipe-row { width: 100%; text-align: left; background: var(--button-rose); }
 #foodShopping { width: 100%; background: var(--button-teal); }
 
-@media (max-width: 360px) {
-  .bottom { gap: 4px; }
+@media (max-width: 420px) {
+  .bottom { grid-template-columns: minmax(0, 1fr) minmax(45px, 1fr) repeat(4, minmax(0, 1fr)) 50px; gap: 3px; padding-inline: 5px; }
   .bottom button { padding-inline: 1px; font-size: 11px; }
+}
+
+@media (max-width: 360px) {
   .choice-pair, .food-where, .action-row { grid-template-columns: 1fr; }
 }
 
@@ -365,13 +379,13 @@ summary::-webkit-details-marker { display: none; }
 .inbox-actions .choice-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Keep each destination the same color in navigation and task filing. */
-:is([data-go="overdue"], [data-go="food"], [data-go="properties"], [data-go="work-dated"], [data-tone="work-dated"]) { --button-fill: var(--button-pink); }
+:is([data-go="overdue"], [data-go="food"], [data-go="properties"], [data-tone="work-dated"]) { --button-fill: var(--button-pink); }
 :is([data-go="wishlist"], [data-tone="wishlist"], [data-go="contractors"], [data-go="inbox"], [data-screen="inbox"], .connect.tick) { --button-fill: var(--button-rose); }
 :is([data-go="backburner"], [data-tone="backburner"]) { --button-fill: var(--button-berry); }
-:is([data-go="calendar"], [data-screen="calendar"], [data-go="inspections"], [data-go="work-undated"], [data-tone="work-undated"], .connect.cal) { --button-fill: var(--button-aqua); }
+:is([data-go="calendar"], [data-screen="calendar"], [data-go="inspections"], [data-go="all-work-tasks"], [data-tone="work-undated"], .connect.cal) { --button-fill: var(--button-aqua); }
 :is([data-go="changeovers"], [data-go="clients"], [data-go="work"], [data-screen="work"], [data-go="shopping"]) { --button-fill: var(--button-teal); }
-:is([data-go="home-dated"], [data-tone="home-dated"]) { --button-fill: var(--button-teal); }
-:is([data-go="home"], [data-screen="home"], [data-go="home-tasks"], [data-tone="home-tasks"]) { --button-fill: var(--button-pine); }
+:is([data-screen="all-tasks"], [data-tone="home-dated"]) { --button-fill: var(--button-teal); }
+:is([data-go="home"], [data-screen="home"], [data-go="all-home-tasks"], [data-tone="home-tasks"]) { --button-fill: var(--button-pine); }
 :is([data-go="today"], [data-screen="today"]) { --button-fill: var(--button-lagoon); }
 .back { --button-fill: var(--button-lagoon); }
 
