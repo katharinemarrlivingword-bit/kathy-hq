@@ -21,7 +21,7 @@ body { background: #f9dce9; color: var(--navy); }
 .app { background: #fff6fa; }
 .hero { background: linear-gradient(135deg, #f9d2e5, var(--baby-pink) 64%, #d6f3f1); }
 .kicker { color: var(--button-rose); }
-.hero h1 { font-size: clamp(30px, 8vw, 42px); }
+.hero h1 { font-size: clamp(30px, 8vw, 42px); text-align: center; }
 .week-art {
   display: grid;
   justify-items: center;
