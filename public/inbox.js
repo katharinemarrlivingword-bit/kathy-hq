@@ -154,7 +154,7 @@ function taskCard(title, subtitle, dueDate, finished, listLabel) {
     metadata.className = 'task-metadata';
     const badge = document.createElement('span');
     badge.className = 'task-list-label';
-    badge.dataset.list = listLabel;
+    card.dataset.taskList = listLabel;
     badge.textContent = listLabel;
     metadata.append(note, badge);
     heading.append(metadata);

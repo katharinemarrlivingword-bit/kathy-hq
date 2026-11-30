@@ -10,24 +10,27 @@
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
 </div>
 <section class="screen active" id="today">
-  <div class="hero">
-    <div class="kicker">KATHY HQ</div>
-    <h1>Today’s Diary</h1>
-    <div class="hero-art week-art">
-      <div class="diary-calendar">
-        <img src="/images/week-calendar.png" width="256" height="256" alt="" draggable="false">
-        <time id="diaryIconDate"></time>
-      </div>
-    </div>
-  </div>
+  <div class="kicker">KATHY HQ</div>
   <div id="oauthMessage"></div>
   <div class="stack today-sections">
-    <section aria-label="Today’s calendar events"><p id="diaryNotice" class="note" role="status" hidden></p><div class="tasklist" id="diaryEvents"><div class="empty">Loading today’s diary…</div></div></section>
-    <section class="compact-tasks" aria-labelledby="todayTasksTitle">
-      <div class="hero tasks-hero">
+    <section class="today-panel" aria-labelledby="todayDiaryTitle">
+      <header class="hero">
+        <h1 id="todayDiaryTitle">Today’s Diary</h1>
+        <div class="hero-art week-art">
+          <div class="diary-calendar">
+            <img src="/images/week-calendar.png" width="256" height="256" alt="" draggable="false">
+            <time id="diaryIconDate"></time>
+          </div>
+        </div>
+      </header>
+      <p id="diaryNotice" class="note" role="status" hidden></p>
+      <div class="tasklist" id="diaryEvents"><div class="empty">Loading today’s diary…</div></div>
+    </section>
+    <section class="today-panel compact-tasks" aria-labelledby="todayTasksTitle">
+      <header class="hero">
         <h2 id="todayTasksTitle">Today’s Tasks</h2>
         <div class="hero-art"><img src="/images/today-checklist.png" width="256" height="248" alt="" draggable="false"></div>
-      </div>
+      </header>
       <div class="tasklist" id="todayTasks"></div>
     </section>
     <section class="compact-tasks"><h2>Overdue</h2><div class="tasklist" id="overdueTasks"></div></section>
