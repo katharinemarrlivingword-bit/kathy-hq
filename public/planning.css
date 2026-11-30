@@ -166,6 +166,10 @@ button:disabled { opacity: 0.65; cursor: default; }
 .inbox-item[data-task-shade="4"] { --open-task-fill: #0093af; }
 .inbox-item[data-task-shade="5"] { --open-task-fill: #008292; --open-task-ink: #fff; }
 .inbox-item[data-task-shade="6"] { --open-task-fill: #00707b; --open-task-ink: #fff; }
+.undated-tasks .inbox-item[data-task-status="open"] {
+  --task-fill: var(--pink-fill, #f1a5de);
+  --task-ink: var(--pink-ink, #241022);
+}
 .inbox-item[data-task-status="overdue"] { --task-fill: var(--status-overdue); }
 .inbox-item[data-task-status="finished"] { --task-fill: var(--status-finished); }
 .inbox-item .task-heading small { color: inherit; }
@@ -196,7 +200,7 @@ summary::-webkit-details-marker { display: none; }
   min-width: 0;
 }
 .inbox-actions > button { background: var(--button-teal); }
-.inbox-actions details summary { background: var(--button-rose); }
+.inbox-actions details summary { background: var(--task-date-action, var(--button-rose)); }
 .choice-buttons { display: grid; gap: 12px; margin: 13px 0; }
 .choice-pair, .food-where, .action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .choice-pair button { background: var(--button-lagoon); }
@@ -266,7 +270,11 @@ summary::-webkit-details-marker { display: none; }
 .task-heading strong { font-size: 18px; }
 .task-heading small { margin-top: 4px; display: block; }
 .inbox-item[data-task-status="finished"] .task-heading:only-child { padding-bottom: 16px; }
-.inbox-item .file-task > summary { background: var(--button-teal); }
+.inbox-item .file-task > summary { background: var(--task-move-action, var(--button-teal)); }
+.undated-tasks {
+  --task-date-action: var(--button-teal);
+  --task-move-action: var(--button-rose);
+}
 .task-action-message:empty { display: none; }
 
 .back { color: #fff; padding: 13px 17px; }
@@ -297,8 +305,8 @@ summary::-webkit-details-marker { display: none; }
 }
 :is(#diaryEvents, #weekCalendar, #calendarEvents) .calendar-event :is(.event-time, .event-location strong, small) { color: inherit; }
 :is(#weekCalendar, #calendarEvents) .calendar-event {
-  --event-fill: var(--weekday-fill);
-  --event-ink: var(--weekday-ink, #241022);
+  --event-fill: var(--pink-fill);
+  --event-ink: var(--pink-ink, #241022);
 }
 
 .local-tools { margin-top: 14px; }
@@ -365,16 +373,16 @@ summary::-webkit-details-marker { display: none; }
 .card.work-tile, .card.home-tile { font-size: clamp(20px, 6vw, 31px); }
 .work-tile .count, .home-tile .count { font-size: 19px; }
 
-[data-weekday="1"] { --weekday-fill: #f1a5de; }
-[data-weekday="2"] { --weekday-fill: #f077d4; }
-[data-weekday="3"] { --weekday-fill: #ee49c3; }
-[data-weekday="4"] { --weekday-fill: #e533b1; }
-[data-weekday="5"] { --weekday-fill: #cb2797; --weekday-ink: #fff; }
-[data-weekday="6"] { --weekday-fill: #a42076; --weekday-ink: #fff; }
-[data-weekday="0"] { --weekday-fill: #881862; --weekday-ink: #fff; }
+:is([data-weekday="1"], .undated-tasks [data-task-shade="0"]) { --pink-fill: #f1a5de; }
+:is([data-weekday="2"], .undated-tasks [data-task-shade="1"]) { --pink-fill: #f077d4; }
+:is([data-weekday="3"], .undated-tasks [data-task-shade="2"]) { --pink-fill: #ee49c3; }
+:is([data-weekday="4"], .undated-tasks [data-task-shade="3"]) { --pink-fill: #e533b1; }
+:is([data-weekday="5"], .undated-tasks [data-task-shade="4"]) { --pink-fill: #cb2797; --pink-ink: #fff; }
+:is([data-weekday="6"], .undated-tasks [data-task-shade="5"]) { --pink-fill: #a42076; --pink-ink: #fff; }
+:is([data-weekday="0"], .undated-tasks [data-task-shade="6"]) { --pink-fill: #881862; --pink-ink: #fff; }
 .date-grid .action-button, .plan .plan-day[data-weekday] > summary {
-  background: var(--weekday-fill);
-  color: var(--weekday-ink, #241022);
+  background: var(--pink-fill);
+  color: var(--pink-ink, #241022);
 }
 .date-grid .action-button { display: grid; place-content: center; gap: 3px; min-height: 60px; }
 .date-grid .action-button small { color: inherit; font-weight: 650; }
@@ -389,6 +397,10 @@ summary::-webkit-details-marker { display: none; }
 :is([data-screen="all-tasks"], [data-tone="home-dated"]) { --button-fill: var(--button-teal); }
 :is([data-go="home"], [data-screen="home"], [data-go="all-home-tasks"], [data-tone="home-tasks"]) { --button-fill: var(--button-pine); }
 :is([data-go="today"], [data-screen="today"]) { --button-fill: var(--button-lagoon); }
+.undated-tasks [data-tone="work-dated"] { --button-fill: var(--button-teal); }
+.undated-tasks [data-tone="work-undated"] { --button-fill: var(--button-rose); }
+.undated-tasks [data-tone="home-dated"] { --button-fill: var(--button-pink); }
+.undated-tasks [data-tone="home-tasks"] { --button-fill: var(--button-berry); }
 .back { --button-fill: var(--button-lagoon); }
 
 button:is(.card, .tile, .connect, .back, .done-link),

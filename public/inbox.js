@@ -132,7 +132,7 @@ function taskStatus(dueDate, finished) {
 }
 
 function shadeOpenTasks(list) {
-  const scope = list.closest('.screen') || list;
+  const scope = list.closest('.task-overview > section, .screen') || list;
   scope.querySelectorAll('[data-task-status="open"]').forEach((card, index) => {
     card.dataset.taskShade = Math.min(index, 6);
   });
