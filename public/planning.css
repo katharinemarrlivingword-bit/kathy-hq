@@ -126,35 +126,35 @@ button:disabled { opacity: 0.65; cursor: default; }
 
 .today-sections { gap: 24px; }
 .task-overview > section { margin-top: 24px; }
-.task-overview .tasklist {
+.compact-tasks .tasklist {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 8px;
 }
-.task-overview .tasklist > .empty,
-.task-overview .inbox-item:has(.inbox-actions details[open]) {
+.compact-tasks .tasklist > .empty,
+.compact-tasks .inbox-item:has(.inbox-actions details[open]) {
   grid-column: 1 / -1;
 }
-.task-overview .inbox-item { border-radius: 13px; }
-.task-overview .task-heading { padding: 9px 9px 0; }
-.task-overview .task-heading strong { font-size: 14px; line-height: 1.2; }
-.task-overview .task-heading small { margin-top: 3px; font-size: 11px; }
-.task-overview .inbox-actions { gap: 4px; margin-top: 7px; padding: 0 8px 8px; }
-.task-overview .inbox-actions > button,
-.task-overview .inbox-actions > details > summary {
+.compact-tasks .inbox-item { border-radius: 13px; }
+.compact-tasks .task-heading { padding: 9px 9px 0; }
+.compact-tasks .task-heading strong { font-size: 14px; line-height: 1.2; }
+.compact-tasks .task-heading small { margin-top: 3px; font-size: 11px; }
+.compact-tasks .inbox-actions { gap: 4px; margin-top: 7px; padding: 0 8px 8px; }
+.compact-tasks .inbox-actions > button,
+.compact-tasks .inbox-actions > details > summary {
   min-height: 34px;
   padding: 6px 7px;
   border-radius: 8px;
   font-size: 12px;
 }
-.task-overview .inbox-actions > details > summary { padding-right: 23px; }
-.task-overview .inbox-actions > details > summary::after {
+.compact-tasks .inbox-actions > details > summary { padding-right: 23px; }
+.compact-tasks .inbox-actions > details > summary::after {
   font-size: 15px;
   right: 7px;
   top: 50%;
   transform: translateY(-50%);
 }
-.task-overview .inbox-actions > .done-link img { width: 20px; height: 18px; }
+.compact-tasks .inbox-actions > .done-link img { width: 20px; height: 18px; }
 .capture { display: grid; gap: 12px; }
 .capture label, .plan label, .calendar-feed label { font-weight: 750; }
 .local-tools .capture label { display: grid; gap: 12px; }
@@ -466,3 +466,6 @@ button:is(.done-link, .done-nav) {
 .inbox-actions .file-task .choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 #mealGroceries { overflow-wrap: anywhere; }
+
+.task-add-list button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff; }
+.task-add-date .date-grid .action-button { min-height: 54px; }

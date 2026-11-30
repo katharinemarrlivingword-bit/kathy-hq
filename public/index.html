@@ -18,8 +18,8 @@
   <div id="oauthMessage"></div>
   <div class="stack today-sections">
     <section aria-label="Today’s calendar events"><p id="diaryNotice" class="note" role="status" hidden></p><div class="tasklist" id="diaryEvents"><div class="empty">Loading today’s diary…</div></div></section>
-    <section><h2>Today’s Tasks</h2><div class="tasklist" id="todayTasks"></div></section>
-    <section><h2>Overdue</h2><div class="tasklist" id="overdueTasks"></div></section>
+    <section class="compact-tasks"><h2>Today’s Tasks</h2><div class="tasklist" id="todayTasks"></div></section>
+    <section class="compact-tasks"><h2>Overdue</h2><div class="tasklist" id="overdueTasks"></div></section>
     <section><h2>Add a thought</h2><form class="capture" id="capture"><label for="captureText">What’s in your head?</label><input id="captureText" maxlength="4000" required><button type="submit">Save thought</button></form><p id="captureStatus" class="note task-action-message" role="status"></p></section>
     <section><h2>Today + next 7 days</h2><p id="weekCalendarRange" class="note"></p><p id="weekCalendarNotice" class="note" role="status" hidden></p><div class="tasklist" id="weekCalendar"><div class="empty">Loading the week ahead…</div></div></section>
   </div>
@@ -55,7 +55,7 @@
   <button class="tile orange" data-go="backburner"><img src="/images/back-burner-pot.png" alt="" width="256" height="256" draggable="false"><span>Back Burner</span></button>
   <button class="tile violet illustrated-tile wish-tile" data-go="wishlist"><img src="/images/wish-list-gift.png" alt="" width="360" height="339" draggable="false"><span>Wish List</span></button>
 </div></section>
-<section class="screen task-overview" id="all-work-tasks">
+<section class="screen task-overview compact-tasks" id="all-work-tasks">
   <h2>All Work Tasks</h2>
   <section><h3>With deadlines</h3><div class="tasklist" id="datedWorkTasks"></div></section>
   <section class="undated-tasks"><h3>No deadline</h3><div class="tasklist" id="undatedWorkTasks"></div></section>
@@ -104,12 +104,12 @@
     <p id="foodArchiveEmpty" class="note">No past meal plans saved yet.</p>
     <div id="foodArchive" class="stack"></div>
   </details>
-</section><section class="screen task-overview" id="all-home-tasks">
+</section><section class="screen task-overview compact-tasks" id="all-home-tasks">
   <h2>All Home Tasks</h2>
   <section><h3>With deadlines</h3><div class="tasklist" id="datedHomeTasks"></div></section>
   <section class="undated-tasks"><h3>No deadline</h3><div class="tasklist" id="homeTaskList"></div></section>
 </section>
-<section class="screen task-overview" id="all-tasks">
+<section class="screen task-overview compact-tasks" id="all-tasks">
   <h2>All Tasks</h2>
   <section><h3>With deadlines</h3><div class="tasklist" id="allTasksDated"></div></section>
   <section class="undated-tasks"><h3>No deadline</h3><div class="tasklist" id="allTasksUndated"></div></section>

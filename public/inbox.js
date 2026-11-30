@@ -367,6 +367,45 @@ function renderLocalTask(item, list) {
   return card;
 }
 
+function projectTaskChoices(input, saveTask) {
+  const listStep = document.createElement('div');
+  listStep.className = 'choice-pair task-add-list';
+  listStep.setAttribute('role', 'group');
+  listStep.setAttribute('aria-label', 'Choose a list');
+  const dateStep = document.createElement('div');
+  dateStep.className = 'task-add-date stack';
+  dateStep.hidden = true;
+
+  for (const group of taskGroups) {
+    const choice = actionButton(group.title + ' Tasks');
+    choice.setAttribute('aria-pressed', 'false');
+    choice.onclick = () => {
+      if (!input.value.trim()) {
+        input.focus();
+        input.reportValidity();
+        return;
+      }
+      for (const button of listStep.children) button.setAttribute('aria-pressed', String(button === choice));
+      const noDate = actionButton('No date');
+      const picker = dateChoices('Choose a date', date => saveTask(group.dated, date));
+      noDate.onclick = () => saveTask(group.undated);
+      dateStep.replaceChildren(picker, noDate);
+      dateStep.hidden = false;
+      picker.open = true;
+      picker.querySelector('summary').focus();
+    };
+    listStep.append(choice);
+  }
+
+  function reset() {
+    dateStep.hidden = true;
+    dateStep.replaceChildren();
+    for (const button of listStep.children) button.setAttribute('aria-pressed', 'false');
+  }
+
+  return { listStep, dateStep, reset };
+}
+
 function setupTaskSections() {
   for (const section of hqLists) {
     if (taskGroups.some(group => group.dated === section.id)) continue;
@@ -388,7 +427,7 @@ function setupTaskSections() {
     editor.className = 'capture';
     editor.hidden = true;
     const label = document.createElement('label');
-    label.textContent = 'What would you like to add to ' + listName + '?';
+    label.textContent = sharedList ? 'Task name' : 'What would you like to add to ' + listName + '?';
     const input = document.createElement('input');
     input.required = true;
     input.maxLength = 4000;
@@ -396,7 +435,7 @@ function setupTaskSections() {
     const save = document.createElement('button');
     save.type = 'submit';
     save.textContent = 'Save';
-    editor.append(label, save);
+    editor.append(label);
     add.setAttribute('aria-expanded', 'false');
     add.onclick = () => {
       editor.hidden = !editor.hidden;
@@ -422,17 +461,40 @@ function setupTaskSections() {
       tools.append(done);
     }
     tools.append(editor);
-    editor.onsubmit = event => {
-      event.preventDefault();
+    function saveTask(target, date) {
       const title = input.value.trim();
-      if (!title) return;
-      fileLocally({ id: crypto.randomUUID(), title, created: Date.now() }, section);
+      if (!title) {
+        input.focus();
+        input.reportValidity();
+        return false;
+      }
+      fileLocally({ id: crypto.randomUUID(), title, created: Date.now() }, target, date);
       editor.reset();
       editor.hidden = true;
       add.setAttribute('aria-expanded', 'false');
-      taskMessage(list).textContent = 'Added to ' + listName + '.';
+      taskMessage(list).textContent = 'Added to ' + (sharedList ? target.name : listName) + '.';
       loadTickTick();
-    };
+      return true;
+    }
+
+    if (sharedList) {
+      const prompt = document.createElement('strong');
+      prompt.textContent = 'Choose a list';
+      const choices = projectTaskChoices(input, (id, date) => {
+        if (saveTask(taskLists.find(target => target.id === id), date)) choices.reset();
+      });
+      editor.append(prompt, choices.listStep, choices.dateStep);
+      editor.onsubmit = event => {
+        event.preventDefault();
+        choices.listStep.querySelector('button').focus();
+      };
+    } else {
+      editor.append(save);
+      editor.onsubmit = event => {
+        event.preventDefault();
+        saveTask(section);
+      };
+    }
   }
 
   const capture = document.getElementById('capture');
