@@ -13,12 +13,23 @@
   <div class="hero">
     <div class="kicker">KATHY HQ</div>
     <h1>Today’s Diary</h1>
-    <div class="week-art"><img src="/images/week-calendar.png" width="256" height="256" alt="" draggable="false"></div>
+    <div class="hero-art week-art">
+      <div class="diary-calendar">
+        <img src="/images/week-calendar.png" width="256" height="256" alt="" draggable="false">
+        <time id="diaryIconDate"></time>
+      </div>
+    </div>
   </div>
   <div id="oauthMessage"></div>
   <div class="stack today-sections">
     <section aria-label="Today’s calendar events"><p id="diaryNotice" class="note" role="status" hidden></p><div class="tasklist" id="diaryEvents"><div class="empty">Loading today’s diary…</div></div></section>
-    <section class="compact-tasks"><h2>Today’s Tasks</h2><div class="tasklist" id="todayTasks"></div></section>
+    <section class="compact-tasks" aria-labelledby="todayTasksTitle">
+      <div class="hero tasks-hero">
+        <h2 id="todayTasksTitle">Today’s Tasks</h2>
+        <div class="hero-art"><img src="/images/today-checklist.png" width="256" height="248" alt="" draggable="false"></div>
+      </div>
+      <div class="tasklist" id="todayTasks"></div>
+    </section>
     <section class="compact-tasks"><h2>Overdue</h2><div class="tasklist" id="overdueTasks"></div></section>
     <section><h2>Add a thought</h2><form class="capture" id="capture"><label for="captureText">What’s in your head?</label><input id="captureText" maxlength="4000" required><button type="submit">Save thought</button></form><p id="captureStatus" class="note task-action-message" role="status"></p></section>
     <section><h2>Today + next 7 days</h2><p id="weekCalendarRange" class="note"></p><p id="weekCalendarNotice" class="note" role="status" hidden></p><div class="tasklist" id="weekCalendar"><div class="empty">Loading the week ahead…</div></div></section>
@@ -169,6 +180,26 @@ pageBack.onclick = () => {
 document.querySelectorAll('[data-screen]').forEach(button => button.onclick = () => show(button.dataset.screen));
 document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => show(button.dataset.go));
 function safe(s){return String(s??'').replace(/[&<>\"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[m]||m))}function dateKey(d){const x=new Date(d);if(Number.isNaN(x.getTime()))return null;return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}const todayKey=()=>dateKey(new Date());
+const diaryIconDate = document.getElementById('diaryIconDate');
+const diaryIconDateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+let diaryIconDateTimer;
+
+function updateDiaryIconDate() {
+  const now = new Date();
+  diaryIconDate.dateTime = dateKey(now);
+  diaryIconDate.textContent = diaryIconDateFormat.format(now);
+
+  const nextMidnight = new Date(now);
+  nextMidnight.setHours(24, 0, 0, 0);
+  clearTimeout(diaryIconDateTimer);
+  diaryIconDateTimer = setTimeout(updateDiaryIconDate, nextMidnight - now);
+}
+updateDiaryIconDate();
+window.addEventListener('pageshow', updateDiaryIconDate);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateDiaryIconDate();
+});
+
 function startOfWeek(date) {
   const start = new Date(date);
   start.setHours(0, 0, 0, 0);

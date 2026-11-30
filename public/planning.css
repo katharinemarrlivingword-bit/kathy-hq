@@ -23,7 +23,7 @@ body { background: #f9dce9; color: var(--navy); }
 .app { background: #fff6fa; }
 .hero {
   display: grid;
-  grid-template-areas: "brand brand" "title calendar";
+  grid-template-areas: "brand brand" "title art";
   grid-template-columns: minmax(0, 1fr) min(34%, 160px);
   gap: 8px 10px;
   margin: 0 -16px 4px;
@@ -33,9 +33,11 @@ body { background: #f9dce9; color: var(--navy); }
   background: linear-gradient(135deg, #f9d2e5, var(--baby-pink) 64%, #d6f3f1);
 }
 .kicker { grid-area: brand; font-size: 9px; color: var(--button-rose); }
-.hero h1 { grid-area: title; font-size: clamp(20px, 5.2vw, 27px); }
-.week-art {
-  grid-area: calendar;
+.hero h1, .hero h2 { grid-area: title; font-size: clamp(20px, 5.2vw, 27px); }
+.tasks-hero { grid-template-areas: "title art"; }
+.hero-art {
+  grid-area: art;
+  container-type: inline-size;
   display: grid;
   justify-items: center;
   justify-self: end;
@@ -46,7 +48,20 @@ body { background: #f9dce9; color: var(--navy); }
   background: var(--button-sheen) var(--button-pink);
   box-shadow: var(--button-surface);
 }
-.week-art img { display: block; width: min(100%, 143px); height: auto; aspect-ratio: 1; }
+.hero-art img { display: block; width: min(100%, 143px); height: auto; aspect-ratio: 1; object-fit: contain; }
+.diary-calendar { position: relative; width: min(100%, 143px); }
+.week-art img { object-fit: fill; }
+.diary-calendar time {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--navy);
+  font-size: clamp(9px, 11cqi, 16px);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
 .panel, .task { background: #fffafb; }
 .empty { background: var(--baby-pink); border-color: #dfbbc9; }
 .pill { background: var(--baby-pink); }
