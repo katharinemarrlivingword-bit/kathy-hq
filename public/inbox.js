@@ -152,10 +152,13 @@ function storeCaptured(items) {
   localStorage.setItem('kathy_local_inbox', JSON.stringify(items));
 }
 
-function openFiledList(target, message) {
-  show(target.id);
-  const list = localViews.get(target.id) || document.getElementById(projectListIds.get(target.id));
-  taskMessage(list).textContent = message + target.name + '.';
+function confirmFiling(sourceList, target) {
+  let list = sourceList;
+  if (!sourceList.closest('#inbox')) {
+    show(target.id);
+    list = localViews.get(target.id) || document.getElementById(projectListIds.get(target.id));
+  }
+  taskMessage(list).textContent = 'Filed in ' + target.name + '.';
 }
 
 function fileLocally(item, target, dueDate) {
@@ -274,13 +277,13 @@ function renderLocalTask(item, list) {
       taskMessage(list).textContent = 'Already in ' + target.name + '.';
       return;
     }
-    if (updateFile(target, item.dueDate)) openFiledList(target, 'Filed in ');
+    if (updateFile(target, item.dueDate)) confirmFiling(list, target);
   }));
 
   async function saveDateOrDone(date) {
     if (pendingTasks.has(identity) || !readCapturedInbox().some(isSame)) return;
     const message = taskMessage(list);
-    const target = date ? filingLists.find(entry => entry.id === section) : doneList;
+    const target = date ? hqLists.find(entry => entry.id === section) : doneList;
     pendingTasks.add(identity);
     fields.disabled = true;
     message.textContent = date ? 'Saving due date…' : 'Marking done…';
@@ -308,7 +311,7 @@ function renderLocalTask(item, list) {
     }
   }
 
-  if (filingLists.some(target => target.id === section && target.deadline !== false)) {
+  if (section === 'inbox' || filingLists.some(target => target.id === section && target.deadline !== false)) {
     fields.append(dateChoices('Set due date', date => saveDateOrDone(date)));
   }
   if (sectionId(item) !== 'done') {
@@ -478,7 +481,7 @@ function renderTasks(id, tasks, emptyText) {
     fields.className = 'inbox-actions';
     fields.setAttribute('aria-label', 'Actions for ' + task.title);
 
-    async function save(input, success) {
+    async function save({ action, ...changes }, success) {
       const identity = task.projectId + '/' + task.id;
       if (pendingTasks.has(identity)) return;
       const message = taskMessage(list);
@@ -486,12 +489,17 @@ function renderTasks(id, tasks, emptyText) {
       fields.disabled = true;
       message.textContent = 'Saving to TickTick…';
       try {
-        await changeTickTickTask({ taskId: task.id, projectId: task.projectId, ...input });
-        if (input.action === 'complete') {
+        await changeTickTickTask({ taskId: task.id, projectId: task.projectId, action, ...changes });
+        if (action === 'complete') {
           fileLocally({
             id: 'ticktick:' + task.id, title: task.title, created: Date.now(),
             source: { id: task.id, projectId: task.projectId },
           }, doneList);
+        } else if (action === 'date') {
+          Object.assign(task, changes);
+          datePicker.open = false;
+          card.querySelector('.task-heading small').textContent = new Date(task.dueDate).toLocaleDateString();
+          renderTaskOverview();
         }
         message.textContent = success;
         await loadTickTick();
@@ -509,10 +517,18 @@ function renderTasks(id, tasks, emptyText) {
         id: 'ticktick:' + task.id, title: task.title, created: Date.now(),
         source: { id: task.id, projectId: task.projectId },
       }, target, task.dueDate && dateKey(task.dueDate));
-      openFiledList(target, 'Filed in ');
+      confirmFiling(list, target);
       card.remove();
+      if (id === 'tickInbox' && !list.children.length) {
+        renderTasks('tickInbox', [], 'No open TickTick Inbox tasks.');
+      }
       loadTickTick();
     }));
+
+    const datePicker = id === 'tickInbox'
+      ? dateChoices('Set due date', date => save({ action: 'date', ...inboxDueDate(task, date) }, 'Due date saved.'))
+      : null;
+    if (datePicker) fields.append(datePicker);
 
     const done = illustratedListButton(doneList);
     done.classList.add('done-link');
