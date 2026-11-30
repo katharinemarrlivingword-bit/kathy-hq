@@ -120,6 +120,7 @@ button:disabled { opacity: 0.65; cursor: default; }
   padding-top: 12px;
 }
 .google-calendar-link {
+  margin-inline-start: auto;
   --button-fill: #ffda48;
   --button-text: var(--navy);
   min-width: min(168px, 62%);
