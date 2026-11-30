@@ -93,7 +93,8 @@ button:disabled { opacity: 0.65; cursor: default; }
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  margin: 12px 0 15px;
+  margin-bottom: 15px;
+  padding-top: 12px;
 }
 .google-calendar-link {
   --button-fill: #ffda48;
@@ -264,6 +265,7 @@ summary::-webkit-details-marker { display: none; }
 }
 .task-heading strong { font-size: 18px; }
 .task-heading small { margin-top: 4px; display: block; }
+.inbox-item[data-task-status="finished"] .task-heading:only-child { padding-bottom: 16px; }
 .inbox-item .file-task > summary { background: var(--button-teal); }
 .task-action-message:empty { display: none; }
 
