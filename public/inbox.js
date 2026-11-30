@@ -305,8 +305,8 @@ function renderLocalTask(item, list) {
   const label = finished ? 'Completed' : dueDate ? dueDate.toLocaleDateString()
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
-  const subtitle = group && list.closest('#all-tasks') ? label + ' · ' + group.title : label;
-  const listLabel = list.closest('#today') && (group?.title || hqLists.find(candidate => candidate.id === section)?.name || 'Unfiled');
+  const subtitle = label;
+  const listLabel = list.closest('#today, #all-tasks') && (group?.title || hqLists.find(candidate => candidate.id === section)?.name || 'Unfiled');
   const card = taskCard(item.title, subtitle, dueDate, finished, listLabel);
   if (finished && item.source) return card;
   const fields = document.createElement('fieldset');
@@ -592,7 +592,7 @@ const inboxCardRevisions = new WeakMap();
 
 function renderTasks(id, tasks, emptyText) {
   const list = document.getElementById(id);
-  const showListLabel = Boolean(list.closest('#today'));
+  const showListLabel = Boolean(list.closest('#today, #all-tasks'));
   if (!tasks.length) {
     const empty = document.createElement('div');
     empty.className = 'empty';

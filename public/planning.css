@@ -242,11 +242,11 @@ button:disabled { opacity: 0.65; cursor: default; }
 .inbox-item[data-task-shade="4"] { --open-task-fill: #0093af; }
 .inbox-item[data-task-shade="5"] { --open-task-fill: #008292; --open-task-ink: #fff; }
 .inbox-item[data-task-shade="6"] { --open-task-fill: #00707b; --open-task-ink: #fff; }
-#today .inbox-item[data-task-status="open"][data-task-list="Home"] {
+:is(#today, #all-tasks) .inbox-item[data-task-status="open"][data-task-list="Home"] {
   --task-fill: #91d9d6;
   --task-ink: var(--navy);
 }
-#today .inbox-item[data-task-status="open"][data-task-list="Work"] {
+:is(#today, #all-tasks) .inbox-item[data-task-status="open"][data-task-list="Work"] {
   --task-fill: #efb2d0;
   --task-ink: var(--navy);
 }
