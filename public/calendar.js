@@ -217,7 +217,7 @@
     monthEnd.setDate(finalMonthDay.getDate() + 1);
     const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     document.getElementById('calendarMonthRange').textContent = shortDate.format(today) + ' – ' + shortDate.format(finalMonthDay);
-    document.getElementById('weekCalendarRange').textContent = shortDate.format(tomorrow) + ' – ' + shortDate.format(finalDay);
+    document.getElementById('weekCalendarRange').textContent = shortDate.format(today) + ' – ' + shortDate.format(finalDay);
 
     try {
       const loaded = await loadCalendars(today, monthEnd);
@@ -241,7 +241,7 @@
         const todayEvents = eventsBetween(events, today, tomorrow);
         renderEvents(list, eventsBetween(events, today, monthEnd), 'No events in the next 30 days.', true);
         renderEvents(diary, todayEvents, 'No events today.');
-        renderEvents(weekList, eventsBetween(events, tomorrow, end), 'No calendar events in the week ahead.', true);
+        renderEvents(weekList, eventsBetween(events, today, end), 'No calendar events for today or the next 7 days.', true);
         note.textContent = connected === loaded.length
           ? 'Showing the next 30 days from your connected calendars.'
           : 'Some calendars could not load. Events from the other calendars are shown below.';
