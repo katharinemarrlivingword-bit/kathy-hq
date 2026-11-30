@@ -11,7 +11,7 @@
   --button-teal: #086366;
   --button-pine: #195d55;
   --button-lagoon: #075057;
-  --status-open: #ff66cc;
+  --diary-pink: #ff66cc;
   --status-overdue: #ffff66;
   --status-finished: #65b2a5;
   --button-surface: inset 0 1px 0 #ffffff35, inset 0 -1px 0 #00000020;
@@ -140,10 +140,20 @@ button:disabled { opacity: 0.65; cursor: default; }
 
 .inbox-item { padding: 0; overflow: visible; }
 .inbox-item[data-task-status] {
-  background: var(--task-fill, var(--status-open));
+  background: var(--task-fill);
   border-color: transparent;
-  color: var(--navy);
+  color: var(--task-ink, var(--navy));
 }
+.inbox-item[data-task-status="open"] {
+  --task-fill: var(--open-task-fill, #87d3e1);
+  --task-ink: var(--open-task-ink, #0c181d);
+}
+.inbox-item[data-task-shade="1"] { --open-task-fill: #3ec0d2; }
+.inbox-item[data-task-shade="2"] { --open-task-fill: #02b5c8; }
+.inbox-item[data-task-shade="3"] { --open-task-fill: #01a4ca; }
+.inbox-item[data-task-shade="4"] { --open-task-fill: #0093af; }
+.inbox-item[data-task-shade="5"] { --open-task-fill: #008292; --open-task-ink: #fff; }
+.inbox-item[data-task-shade="6"] { --open-task-fill: #00707b; --open-task-ink: #fff; }
 .inbox-item[data-task-status="overdue"] { --task-fill: var(--status-overdue); }
 .inbox-item[data-task-status="finished"] { --task-fill: var(--status-finished); }
 .inbox-item .task-heading small { color: inherit; }
@@ -263,14 +273,14 @@ summary::-webkit-details-marker { display: none; }
 .event-location strong { color: var(--navy); }
 .calendar-event > strong { overflow-wrap: anywhere; }
 
-#diaryEvents { --event-fill: var(--status-open); }
-:is(#diaryEvents, #weekCalendar) .calendar-event {
+#diaryEvents { --event-fill: var(--diary-pink); }
+:is(#diaryEvents, #weekCalendar, #calendarEvents) .calendar-event {
   background: var(--event-fill);
   color: var(--event-ink, var(--navy));
   border-color: transparent;
 }
-:is(#diaryEvents, #weekCalendar) .calendar-event :is(.event-time, .event-location strong, small) { color: inherit; }
-#weekCalendar .calendar-event {
+:is(#diaryEvents, #weekCalendar, #calendarEvents) .calendar-event :is(.event-time, .event-location strong, small) { color: inherit; }
+:is(#weekCalendar, #calendarEvents) .calendar-event {
   --event-fill: var(--weekday-fill);
   --event-ink: var(--weekday-ink, #241022);
 }

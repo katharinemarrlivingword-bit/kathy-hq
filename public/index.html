@@ -22,10 +22,11 @@
   </div>
 </section>
 <section class="screen" id="calendar"><h2>Calendar</h2>
-<h3 id="calendarToday"></h3>
-<p id="calendarTodayNotice" class="note" role="status" hidden></p>
-<div class="tasklist" id="calendarEvents"></div>
-<details class="panel calendar-manage" id="calendarManage"><summary>Manage calendars</summary><div class="calendar-settings"><div class="status"><strong>Google Calendar</strong><span class="pill" id="calendarStatus">Not connected</span></div><button class="connect cal" id="connectGoogle">Connect Google Calendar</button><p class="note" id="calendarNote" role="status">Connect your calendar to see today’s events.</p>
+<h3>Next 30 days</h3>
+<p id="calendarMonthRange" class="note"></p>
+<p id="calendarMonthNotice" class="note" role="status" hidden></p>
+<div class="tasklist" id="calendarEvents"><div class="empty">Loading the month ahead…</div></div>
+<details class="panel calendar-manage" id="calendarManage"><summary>Manage calendars</summary><div class="calendar-settings"><div class="status"><strong>Google Calendar</strong><span class="pill" id="calendarStatus">Not connected</span></div><button class="connect cal" id="connectGoogle">Connect Google Calendar</button><p class="note" id="calendarNote" role="status">Connect your calendar to see the month ahead.</p>
 <form id="calendarFeedForm" class="calendar-feed" hidden>
 <label for="calendarFeedAddress">Secret address in iCal format</label>
 <input id="calendarFeedAddress" type="password" autocomplete="off" inputmode="url" required>

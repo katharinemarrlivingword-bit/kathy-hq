@@ -98,6 +98,13 @@ function taskStatus(dueDate, finished) {
   return day && day < dateKey(new Date()) ? 'overdue' : 'open';
 }
 
+function shadeOpenTasks(list) {
+  const scope = list.closest('.screen') || list;
+  scope.querySelectorAll('[data-task-status="open"]').forEach((card, index) => {
+    card.dataset.taskShade = Math.min(index, 6);
+  });
+}
+
 function taskCard(title, subtitle, dueDate, finished) {
   const card = document.createElement('article');
   card.className = 'task inbox-item';
@@ -243,6 +250,7 @@ function renderLocalInbox() {
       }
       list.replaceChildren(...cards);
     }
+    shadeOpenTasks(list);
   }
   renderTaskOverview();
 }
@@ -475,6 +483,7 @@ function renderTasks(id, tasks, emptyText) {
     empty.className = 'empty';
     empty.textContent = emptyText;
     list.replaceChildren(empty);
+    shadeOpenTasks(list);
     return;
   }
   const ordered = [...tasks].sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
@@ -507,6 +516,7 @@ function renderTasks(id, tasks, emptyText) {
           Object.assign(task, changes);
           datePicker.open = false;
           card.dataset.taskStatus = taskStatus(task.dueDate);
+          shadeOpenTasks(list);
           card.querySelector('.task-heading small').textContent = new Date(task.dueDate).toLocaleDateString();
           renderTaskOverview();
         }
@@ -530,6 +540,8 @@ function renderTasks(id, tasks, emptyText) {
       card.remove();
       if (id === 'tickInbox' && !list.children.length) {
         renderTasks('tickInbox', [], 'No open TickTick Inbox tasks.');
+      } else {
+        shadeOpenTasks(list);
       }
       loadTickTick();
     }));
@@ -546,6 +558,7 @@ function renderTasks(id, tasks, emptyText) {
     card.append(fields);
     return card;
   }));
+  shadeOpenTasks(list);
 }
 
 document.addEventListener('visibilitychange', () => {

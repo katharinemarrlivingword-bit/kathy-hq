@@ -10,7 +10,7 @@
   const weekList = document.getElementById('weekCalendar');
   const inspections = document.getElementById('inspectionEvents');
   const inspectionScreen = document.getElementById('inspections');
-  const notices = ['calendarTodayNotice', 'diaryNotice', 'weekCalendarNotice']
+  const notices = ['calendarMonthNotice', 'diaryNotice', 'weekCalendarNotice']
     .map(id => document.getElementById(id));
   const manage = document.getElementById('calendarManage');
   let firstView = true;
@@ -205,19 +205,22 @@
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     loadedDay = dateKey(today);
-    document.getElementById('calendarToday').textContent = 'Today · ' +
-      today.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     const tomorrow = new Date(today);
     tomorrow.setDate(today.getDate() + 1);
     const finalDay = new Date(today);
     finalDay.setDate(today.getDate() + 7);
     const end = new Date(finalDay);
     end.setDate(finalDay.getDate() + 1);
+    const finalMonthDay = new Date(today);
+    finalMonthDay.setDate(today.getDate() + 29);
+    const monthEnd = new Date(finalMonthDay);
+    monthEnd.setDate(finalMonthDay.getDate() + 1);
     const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    document.getElementById('calendarMonthRange').textContent = shortDate.format(today) + ' – ' + shortDate.format(finalMonthDay);
     document.getElementById('weekCalendarRange').textContent = shortDate.format(tomorrow) + ' – ' + shortDate.format(finalDay);
 
     try {
-      const loaded = await loadCalendars(today, end);
+      const loaded = await loadCalendars(today, monthEnd);
       if (load !== latestLoad) return;
       const events = calendarEvents(loaded);
       const connected = loaded.filter(calendar => calendar.loaded).length;
@@ -236,22 +239,22 @@
 
       if (connected) {
         const todayEvents = eventsBetween(events, today, tomorrow);
-        renderEvents(list, todayEvents, 'No events today.');
+        renderEvents(list, eventsBetween(events, today, monthEnd), 'No events in the next 30 days.', true);
         renderEvents(diary, todayEvents, 'No events today.');
         renderEvents(weekList, eventsBetween(events, tomorrow, end), 'No calendar events in the week ahead.', true);
         note.textContent = connected === loaded.length
-          ? 'Showing today’s events from your connected calendars.'
+          ? 'Showing the next 30 days from your connected calendars.'
           : 'Some calendars could not load. Events from the other calendars are shown below.';
       } else {
         const todayMessage = loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see today’s events.';
-        renderEvents(list, [], todayMessage);
+        renderEvents(list, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see the month ahead.');
         renderEvents(diary, [], todayMessage);
         renderEvents(weekList, [], loaded.length
           ? 'Your calendars could not load.'
           : 'Connect Google Calendar to see the week ahead.');
         note.textContent = loaded.length
           ? 'Your calendars could not load. Check the private links or try refreshing.'
-          : 'Connect your calendar to see today’s events.';
+          : 'Connect your calendar to see the month ahead.';
       }
     } catch {
       if (load === latestLoad) {
