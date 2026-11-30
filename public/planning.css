@@ -12,6 +12,9 @@
   --button-pine: #195d55;
   --button-lagoon: #075057;
   --button-turquoise: #91e9df;
+  --status-open: #ff66cc;
+  --status-overdue: #ffff66;
+  --status-finished: #65b2a5;
   --button-surface: inset 0 1px 0 #ffffff35, inset 0 -1px 0 #00000020;
   --button-sheen: linear-gradient(#ffffff12, transparent 52%, #00000009);
   --baby-pink: #fce5ef;
@@ -137,6 +140,14 @@ button:disabled { opacity: 0.65; cursor: default; }
 }
 
 .inbox-item { padding: 0; overflow: visible; }
+.inbox-item[data-task-status] {
+  background: var(--task-fill, var(--status-open));
+  border-color: transparent;
+  color: var(--navy);
+}
+.inbox-item[data-task-status="overdue"] { --task-fill: var(--status-overdue); }
+.inbox-item[data-task-status="finished"] { --task-fill: var(--status-finished); }
+.inbox-item .task-heading small { color: inherit; }
 .inbox-item summary, .inbox-actions details summary, .plan details summary {
   list-style: none;
   position: relative;
@@ -253,7 +264,7 @@ summary::-webkit-details-marker { display: none; }
 .event-location strong { color: var(--navy); }
 .calendar-event > strong { overflow-wrap: anywhere; }
 
-#diaryEvents { --event-fill: #ff66cc; }
+#diaryEvents { --event-fill: var(--status-open); }
 :is(#diaryEvents, #weekCalendar) .calendar-event {
   background: var(--event-fill);
   color: var(--event-ink, var(--navy));
@@ -362,7 +373,7 @@ button:is(.card, .tile, .connect, .back, .done-link),
 }
 
 button:is(.done-link, .done-nav) {
-  --button-fill: var(--button-turquoise);
+  --button-fill: var(--status-finished);
   --button-text: var(--navy);
   border-color: #438880;
 }

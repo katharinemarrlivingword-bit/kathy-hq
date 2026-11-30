@@ -92,9 +92,16 @@ function listChoices(targets, onChoose) {
   return menu;
 }
 
-function taskCard(title, subtitle) {
+function taskStatus(dueDate, finished) {
+  if (finished) return 'finished';
+  const day = dueDate && dateKey(dueDate);
+  return day && day < dateKey(new Date()) ? 'overdue' : 'open';
+}
+
+function taskCard(title, subtitle, dueDate, finished) {
   const card = document.createElement('article');
   card.className = 'task inbox-item';
+  card.dataset.taskStatus = taskStatus(dueDate, finished);
   const heading = document.createElement('div');
   heading.className = 'task-heading';
   const name = document.createElement('strong');
@@ -241,11 +248,13 @@ function renderLocalInbox() {
 }
 
 function renderLocalTask(item, list) {
-  const label = sectionId(item) === 'done' ? 'Completed' : item.dueDate
-    ? new Date(item.dueDate + 'T12:00:00').toLocaleDateString()
+  const section = sectionId(item);
+  const finished = section === 'done';
+  const dueDate = item.dueDate ? new Date(item.dueDate + 'T12:00:00') : null;
+  const label = finished ? 'Completed' : dueDate ? dueDate.toLocaleDateString()
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
-  const card = taskCard(item.title, label);
-  if (sectionId(item) === 'done' && item.source) return card;
+  const card = taskCard(item.title, label, dueDate, finished);
+  if (finished && item.source) return card;
   const fields = document.createElement('fieldset');
   fields.className = 'inbox-actions';
   fields.setAttribute('aria-label', 'File ' + item.title);
@@ -270,7 +279,6 @@ function renderLocalTask(item, list) {
     return true;
   }
 
-  const section = sectionId(item);
   fields.append(listChoices(taskLists, target => {
     if (pendingTasks.has(identity)) return;
     if (target.id === section) {
@@ -314,7 +322,7 @@ function renderLocalTask(item, list) {
   if (section === 'inbox' || filingLists.some(target => target.id === section && target.deadline !== false)) {
     fields.append(dateChoices('Set due date', date => saveDateOrDone(date)));
   }
-  if (sectionId(item) !== 'done') {
+  if (!finished) {
     const done = illustratedListButton(doneList);
     done.classList.add('done-link');
     done.onclick = () => saveDateOrDone();
@@ -474,7 +482,7 @@ function renderTasks(id, tasks, emptyText) {
     if (task.localItem) return renderLocalTask(task.localItem, list);
     const due = task.dueDate ? new Date(task.dueDate).toLocaleDateString()
       : (task.startDate ? 'Starts ' + new Date(task.startDate).toLocaleDateString() : 'No deadline');
-    const card = taskCard(task.title, due + (id === 'tickInbox' || !task._projectName ? '' : ' · ' + task._projectName));
+    const card = taskCard(task.title, due + (id === 'tickInbox' || !task._projectName ? '' : ' · ' + task._projectName), task.dueDate);
     if (!task.id || !task.projectId) return card;
 
     const fields = document.createElement('fieldset');
@@ -498,6 +506,7 @@ function renderTasks(id, tasks, emptyText) {
         } else if (action === 'date') {
           Object.assign(task, changes);
           datePicker.open = false;
+          card.dataset.taskStatus = taskStatus(task.dueDate);
           card.querySelector('.task-heading small').textContent = new Date(task.dueDate).toLocaleDateString();
           renderTaskOverview();
         }
