@@ -369,6 +369,18 @@ summary::-webkit-details-marker { display: none; }
   color: #fff;
 }
 #recipeNew { width: calc(100% - 24px); }
+#recipeDelete {
+  justify-self: end;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--button-rose);
+  box-shadow: none;
+  font-size: 12px;
+  text-decoration: underline;
+}
+
 
 .task-heading {
   padding: 16px 16px 0;
