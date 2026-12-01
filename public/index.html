@@ -123,6 +123,15 @@
     </form>
   </details>
   <details class="panel">
+    <summary>Meal backup and reset</summary>
+    <div class="stack">
+      <button type="button" id="foodReset">Back up and clear this week and saved meals</button>
+      <button type="button" id="foodBackupDownload" hidden>Download meal backup</button>
+      <button type="button" id="foodRestore" hidden>Restore cleared meals</button>
+      <p class="note" id="foodBackupStatus" role="status"></p>
+    </div>
+  </details>
+  <details class="panel">
     <summary>Past meal plans</summary>
     <p id="foodArchiveEmpty" class="note">No past meal plans saved yet.</p>
     <div id="foodArchive" class="stack"></div>
