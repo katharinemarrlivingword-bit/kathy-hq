@@ -166,7 +166,10 @@ export async function importRecipe(request, appUrl) {
       const response = await fetch(address, {
         redirect: 'manual',
         signal,
-        headers: { Accept: 'text/html, application/xhtml+xml' },
+        headers: {
+          Accept: 'text/html, application/xhtml+xml',
+          'User-Agent': 'KathyHQ Recipe Importer/1.0',
+        },
       });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         await response.body?.cancel();
@@ -175,16 +178,20 @@ export async function importRecipe(request, appUrl) {
         address = next;
         continue;
       }
+      if (response.status === 403 || response.status === 429) {
+        await response.body?.cancel();
+        return reply({ error: 'This recipe site did not allow Kathy HQ to open the link. You can enter the recipe below.' }, 502);
+      }
       if (!response.ok || !/^(text\/html|application\/xhtml\+xml)(?:\s*;|$)/i.test(response.headers.get('Content-Type') || '')) {
         await response.body?.cancel();
         break;
       }
       const recipe = findRecipe(await readText(response.body, MAX_PAGE_BYTES), address, appUrl.hostname);
       if (recipe) return reply({ ...recipe, url: address.href });
-      return reply({ error: 'This page doesn’t provide a readable recipe details. You can enter them below.' }, 422);
+      return reply({ error: 'This page doesn’t provide readable recipe details. You can enter them below.' }, 422);
     }
   } catch {
     // The link can still be saved with ingredients entered by hand.
   }
-  return reply({ error: 'Could not read this recipe link. You can paste the ingredients below.' }, 502);
+  return reply({ error: 'Could not read this recipe link. You can enter the ingredients and instructions below.' }, 502);
 }
