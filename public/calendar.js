@@ -17,6 +17,8 @@
   let loadedDay;
   let latestLoad = 0;
   let latestInspectionLoad = 0;
+  let diaryEvents;
+  let diaryRefreshTimer;
 
   button.onclick = () => {
     form.hidden = false;
@@ -202,8 +204,32 @@
     }
   }
 
+  function refreshDiary() {
+    if (!diaryEvents) return;
+    clearTimeout(diaryRefreshTimer);
+    const now = new Date();
+    if (dateKey(now) !== loadedDay) {
+      loadCalendar();
+      return;
+    }
+    const midnight = new Date(now);
+    midnight.setHours(24, 0, 0, 0);
+    let nextRefresh = +midnight;
+    const remaining = diaryEvents.filter(event => {
+      if (event.start.date) return true;
+      const endsAt = Date.parse(event.end.dateTime);
+      if (endsAt <= now) return false;
+      if (endsAt < nextRefresh) nextRefresh = endsAt;
+      return true;
+    });
+    renderEvents(diary, remaining, 'No more events today.');
+    diaryRefreshTimer = setTimeout(refreshDiary, Math.max(0, nextRefresh - Date.now()));
+  }
+
   async function loadCalendar() {
     const load = ++latestLoad;
+    clearTimeout(diaryRefreshTimer);
+    diaryEvents = undefined;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     loadedDay = dateKey(today);
@@ -240,9 +266,9 @@
       button.textContent = loaded.length ? 'Add another calendar' : 'Connect Google Calendar';
 
       if (connected) {
-        const todayEvents = eventsBetween(events, today, tomorrow);
+        diaryEvents = eventsBetween(events, today, tomorrow);
         renderEvents(list, eventsBetween(events, today, monthEnd), 'No events in the next 30 days.', true);
-        renderEvents(diary, todayEvents, 'No events today.');
+        refreshDiary();
         renderEvents(weekList, eventsBetween(events, today, end), 'No calendar events for today or the next 7 days.', true);
         note.textContent = connected === loaded.length
           ? 'Showing the next 30 days from your connected calendars.'
@@ -270,7 +296,11 @@
 
   inspectionScreen.addEventListener('screen-shown', loadInspections);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden || loadedDay === dateKey(new Date())) return;
+    if (document.hidden) return;
+    if (loadedDay === dateKey(new Date())) {
+      refreshDiary();
+      return;
+    }
     loadCalendar();
     if (inspectionScreen.classList.contains('active')) loadInspections();
   });
