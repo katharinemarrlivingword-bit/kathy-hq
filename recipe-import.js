@@ -47,8 +47,9 @@ function plainText(value, maxLength) {
   }).replace(/\s+/g, ' ').trim().slice(0, maxLength);
 }
 
-function recipeFromData(value) {
+function recipeFromData(value, address, ownHost) {
   const pending = [value];
+  let photoRecipe;
   while (pending.length) {
     const node = pending.pop();
     if (!node || typeof node !== 'object') continue;
@@ -59,17 +60,39 @@ function recipeFromData(value) {
         if (!ingredient || typeof ingredient.name !== 'string') return '';
         return plainText([ingredient.value, ingredient.unitText, ingredient.name].filter(Boolean).join(' '), 500);
       }).filter(Boolean);
-      if (ingredients.length) return { title: plainText(node.name, 240), ingredients };
+      const photo = [node.image].flat().slice(0, 20).flatMap(image =>
+        typeof image === 'string' ? [image] : [image?.contentUrl, image?.url])
+        .map(url => publicRecipeUrl(url, ownHost, address)?.href).find(Boolean);
+      const recipe = { title: plainText(node.name, 240), ingredients, photo };
+      if (ingredients.length) return recipe;
+      if (photo && !photoRecipe) photoRecipe = recipe;
     }
     // Main entities and graph nodes take priority over incidental recipes elsewhere on the page.
     const children = Array.isArray(node) ? node : [node.mainEntity, node['@graph'], node.itemListElement, node.item];
     for (let index = children.length - 1; index >= 0; index -= 1) pending.push(children[index]);
   }
-  return null;
+  return photoRecipe || null;
 }
 
-function findRecipe(html) {
+function pagePhoto(html, address, ownHost) {
+  const preferred = ['og:image:secure_url', 'og:image', 'twitter:image'];
+  const photos = new Map();
+  for (const [tag] of html.matchAll(/<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
+    const attributes = new Map();
+    for (const [, name, quoted, single, unquoted] of tag.matchAll(/\s([^\s=<>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
+      attributes.set(name.toLowerCase(), quoted ?? single ?? unquoted);
+    }
+    const key = (attributes.get('property') || attributes.get('name') || '').toLowerCase();
+    if (!preferred.includes(key) || photos.has(key)) continue;
+    const url = publicRecipeUrl(plainText(attributes.get('content'), 2048) || null, ownHost, address);
+    if (url) photos.set(key, url.href);
+  }
+  return preferred.map(key => photos.get(key)).find(Boolean);
+}
+
+function findRecipe(html, address, ownHost) {
   const scripts = html.matchAll(/<script(?=[\s>])([^>]*?)>([\s\S]*?)<\/script\s*>/gi);
+  let photoRecipe;
   for (const [, attributes, content] of scripts) {
     if (!/\stype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json(?=\s|$))/i.test(attributes)) continue;
     let data;
@@ -78,10 +101,14 @@ function findRecipe(html) {
     } catch {
       continue;
     }
-    const recipe = recipeFromData(data);
-    if (recipe) return recipe;
+    const recipe = recipeFromData(data, address, ownHost);
+    if (recipe?.ingredients.length) {
+      return { ...recipe, photo: recipe.photo || pagePhoto(html, address, ownHost) };
+    }
+    if (!photoRecipe && recipe) photoRecipe = recipe;
   }
-  return null;
+  const photo = photoRecipe?.photo || pagePhoto(html, address, ownHost);
+  return photo ? { title: photoRecipe?.title || '', ingredients: [], photo } : null;
 }
 
 function reply(body, status = 200) {
@@ -121,7 +148,7 @@ export async function importRecipe(request, appUrl) {
         await response.body?.cancel();
         break;
       }
-      const recipe = findRecipe(await readText(response.body, MAX_PAGE_BYTES));
+      const recipe = findRecipe(await readText(response.body, MAX_PAGE_BYTES), address, appUrl.hostname);
       if (recipe) return reply({ ...recipe, url: address.href });
       return reply({ error: 'This page doesn’t provide a readable ingredient list. You can paste the ingredients below.' }, 422);
     }

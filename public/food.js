@@ -16,6 +16,7 @@
   let shoppingList = 'monday';
   let recipeId;
   let recipeRequest;
+  let photoCheckedFor;
   const mealEditors = new Map();
   let state;
 
@@ -417,23 +418,40 @@
     element('recipeEmpty').hidden = Boolean(state.recipes.length);
   }
 
-  element('foodRecipeForm').onsubmit = event => {
+  element('foodRecipeForm').onsubmit = async event => {
     event.preventDefault();
-    const title = element('recipeTitle').value.trim();
-    if (!title) return;
+    const form = event.currentTarget;
+    if (recipeRequest) return;
     const source = secureUrl(element('recipeSource').value);
     if (!source && element('recipeSource').value.trim()) {
       element('recipeStatus').textContent = 'Enter an HTTPS recipe link or leave it blank.';
       element('recipeSource').focus();
       return;
     }
-    const photo = secureUrl(element('recipePhoto').value);
-    if (!photo && element('recipePhoto').value.trim()) {
+    const photoField = element('recipePhoto');
+    const titleField = element('recipeTitle');
+    const ingredients = element('recipeIngredients');
+    if (source && !photoField.value.trim() && photoCheckedFor !== source) {
+      const result = await readRecipeLink(source, 'Looking for the recipe photo…');
+      if (!result) return;
+      if (result.ok) {
+        if (!photoField.value.trim()) photoField.value = secureUrl(result.data.photo);
+        if (!titleField.value.trim()) titleField.value = result.data.title;
+        if (!ingredients.value.trim()) ingredients.value = result.data.ingredients.join('\n');
+      }
+    }
+    const photo = secureUrl(photoField.value);
+    if (!photo && photoField.value.trim()) {
       element('recipeStatus').textContent = 'Enter an HTTPS photo link or leave it blank.';
-      element('recipePhoto').focus();
+      photoField.focus();
       return;
     }
-    cancelRecipeImport();
+    const title = titleField.value.trim();
+    if (!title) {
+      element('recipeStatus').textContent = 'Enter a meal name.';
+      element('recipeTitle').focus();
+      return;
+    }
     const recipe = {
       source, photo,
       id: recipeId || crypto.randomUUID(), title,
@@ -446,8 +464,8 @@
     if (index < 0) state.recipes.push(recipe);
     else state.recipes[index] = recipe;
     recipeId = undefined;
-    event.currentTarget.reset();
-    event.currentTarget.hidden = true;
+    form.reset();
+    form.hidden = true;
     renderRecipes();
     save('Recipe saved.', 'recipeStatus');
     refreshMealPreviews();
@@ -457,6 +475,7 @@
     recipeRequest?.abort();
     recipeRequest = undefined;
     element('recipeImport').disabled = false;
+    element('foodRecipeForm').querySelector('[type=submit]').disabled = false;
   }
 
   function secureUrl(value) {
@@ -480,6 +499,7 @@
   function openRecipe(recipe) {
     cancelRecipeImport();
     recipeId = recipe?.id;
+    photoCheckedFor = undefined;
     const form = element('foodRecipeForm');
     form.hidden = false;
     element('recipeDelete').hidden = !recipe;
@@ -527,25 +547,16 @@
   element('recipeNew').onclick = () => openRecipe();
   element('recipeSource').oninput = () => {
     cancelRecipeImport();
+    photoCheckedFor = undefined;
     updateRecipeLink();
     element('recipeStatus').textContent = '';
   };
-  element('recipeImport').onclick = async () => {
-    const source = secureUrl(element('recipeSource').value);
-    const status = element('recipeStatus');
-    if (!source) {
-      status.textContent = 'Paste an HTTPS recipe link first.';
-      element('recipeSource').focus();
-      return;
-    }
+  async function readRecipeLink(source, message) {
     const request = new AbortController();
     recipeRequest = request;
     element('recipeImport').disabled = true;
-    status.textContent = 'Looking for ingredients…';
-    const title = element('recipeTitle');
-    const ingredients = element('recipeIngredients');
-    const originalTitle = title.value;
-    const originalIngredients = ingredients.value;
+    element('foodRecipeForm').querySelector('[type=submit]').disabled = true;
+    element('recipeStatus').textContent = message;
     try {
       const response = await fetch('/api/recipe-import', {
         method: 'POST',
@@ -554,25 +565,48 @@
         signal: request.signal,
       });
       const data = await response.json();
-      if (recipeRequest !== request) return;
-      if (!response.ok) {
-        status.textContent = data.error || 'Could not import ingredients.';
-        return;
-      }
-      if (title.value !== originalTitle || ingredients.value !== originalIngredients) {
-        status.textContent = 'Your edits were kept. Import again to replace the ingredient list.';
-        return;
-      }
-      if (!title.value.trim()) title.value = data.title;
-      ingredients.value = data.ingredients.join('\n');
-      element('recipeSource').value = data.url;
-      updateRecipeLink();
-      status.textContent = 'Ingredients imported. Review them, then save the recipe.';
+      return recipeRequest === request ? { ok: response.ok, data } : null;
     } catch {
-      if (recipeRequest === request) status.textContent = 'Could not read this link. You can paste the ingredients below.';
+      return recipeRequest === request ? { ok: false } : null;
     } finally {
       if (recipeRequest === request) cancelRecipeImport();
     }
+  }
+
+  element('recipeImport').onclick = async () => {
+    const source = secureUrl(element('recipeSource').value);
+    const status = element('recipeStatus');
+    if (!source) {
+      status.textContent = 'Paste an HTTPS recipe link first.';
+      element('recipeSource').focus();
+      return;
+    }
+    const title = element('recipeTitle');
+    const ingredients = element('recipeIngredients');
+    const photoField = element('recipePhoto');
+    const originalTitle = title.value;
+    const originalIngredients = ingredients.value;
+    const result = await readRecipeLink(source, 'Looking for ingredients and a photo…');
+    if (!result) return;
+    const { ok, data } = result;
+    if (!ok) {
+      status.textContent = data?.error || 'Could not read this link. You can paste the ingredients below.';
+      return;
+    }
+    photoCheckedFor = data.url;
+    const photo = secureUrl(data.photo);
+    if (photo && !photoField.value.trim()) photoField.value = photo;
+    if (title.value !== originalTitle || ingredients.value !== originalIngredients) {
+      status.textContent = 'Your edits were kept. Import again to replace the ingredient list.';
+      return;
+    }
+    if (!title.value.trim()) title.value = data.title;
+    if (data.ingredients.length) ingredients.value = data.ingredients.join('\n');
+    element('recipeSource').value = data.url;
+    updateRecipeLink();
+    status.textContent = data.ingredients.length
+      ? (photo ? 'Ingredients and photo imported. Review them, then save.' : 'Ingredients imported. Review them, then save.')
+      : 'Photo imported. You can add the ingredients below.';
   };
 
   element('cupboardItems').value = state.cupboard;

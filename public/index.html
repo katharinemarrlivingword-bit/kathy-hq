@@ -102,10 +102,10 @@
     <form class="stack" id="foodRecipeForm" hidden>
       <button type="button" id="recipeDelete" hidden>Delete from DB</button>
       <label>Online recipe link <input id="recipeSource" type="url" inputmode="url" maxlength="2048" placeholder="https://"></label>
-      <button type="button" id="recipeImport">Import ingredients</button>
+      <button type="button" id="recipeImport">Import recipe</button>
       <a class="action-button" id="recipeSourceLink" target="_blank" rel="noopener noreferrer" hidden>Open recipe website</a>
-      <label>Meal name <input id="recipeTitle" required></label>
-      <label>Photo link (optional) <input id="recipePhoto" type="url" inputmode="url" maxlength="2048"></label>
+      <label>Meal name <input id="recipeTitle"></label>
+      <label>Photo link (optional override) <input id="recipePhoto" type="url" inputmode="url" maxlength="2048"></label>
       <label>Ingredients <textarea id="recipeIngredients" rows="5" placeholder="One ingredient per line"></textarea></label>
       <label>Instructions <textarea id="recipeMethod" rows="4"></textarea></label>
       <label>Restaurant name <input id="recipeRestaurant"></label>
