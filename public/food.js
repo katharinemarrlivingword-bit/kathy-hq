@@ -803,7 +803,7 @@
     const groups = new Map();
     const missing = new Set();
     const days = state.weeks[selectedWeek]?.days || {};
-    const range = shoppingList === 'monday' ? [0, 3] : shoppingList === 'thursday' ? [3, 7] : [0, 0];
+    const range = shoppingList === 'monday' ? [0, 4] : shoppingList === 'thursday' ? [4, 7] : [0, 0];
     for (let day = range[0]; day < range[1]; day += 1) {
       for (const meal of meals) {
         const plan = days[day]?.[meal.id];
