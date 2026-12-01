@@ -186,8 +186,8 @@
     importStatus.setAttribute('role', 'status');
     inputs.source.closest('label').after(importDetails, recipeLink, importStatus);
     const saveMeal = document.createElement('button');
-    saveMeal.type = 'submit';
-    saveMeal.textContent = 'Save meal plan';
+    saveMeal.type = 'button';
+    saveMeal.onclick = () => finishMeal();
     editor.append(saveMeal);
 
     const enterMeal = document.createElement('button');
@@ -286,6 +286,11 @@
         }
       }
       updateMealLabel();
+      if (recipe.ingredients.length && recipe.instructions?.length && inputs.title.value.trim() &&
+          !Object.values(inputs).some(input => input !== inputs.source && input === document.activeElement)) {
+        await finishMeal(recipe);
+        return;
+      }
       const parts = [recipe.ingredients.length && 'ingredients', recipe.instructions?.length && 'instructions'].filter(Boolean);
       importStatus.textContent = parts.length ? 'Imported ' + parts.join(' and ') + '. Review before saving.'
         : 'No ingredients or instructions were found. You can enter them below.';
@@ -321,7 +326,7 @@
       const eatingOut = value === 'out';
       recipeChoices.hidden = enterMeal.hidden = eatingOut;
       inputs.title.closest('label').hidden = eatingOut;
-      saveMeal.textContent = eatingOut ? 'Save' : 'Save meal plan';
+      saveMeal.textContent = eatingOut ? 'Save' : 'Save meal';
       inputs.source.closest('label').hidden = eatingOut;
       inputs.ingredients.closest('label').hidden = eatingOut;
       inputs.method.closest('label').hidden = eatingOut;
@@ -401,6 +406,37 @@
       },
     });
 
+    async function finishMeal(imported) {
+      const current = mealEditors.get(slot);
+      if (savingPlan || !current.validLink()) return;
+      if (where.value !== 'out' && !inputs.title.value.trim() && !inputs.source.value.trim()) {
+        locationStatus.textContent = 'Enter a meal name or recipe link.';
+        inputs.title.focus();
+        return;
+      }
+      const link = current.linkToImport();
+      if (link && !imported) imported = await requestDraft(link);
+      if (mealEditors.get(slot) !== current || current.linkToImport() !== link || savingPlan) return;
+      const week = state.weeks[selectedWeek] || { days: {} };
+      const previousRecipes = state.recipes;
+      state.recipes = previousRecipes.map(recipe => ({ ...recipe }));
+      const entry = current.save(imported);
+      const days = { ...week.days, [day]: { ...week.days[day], [meal.id]: entry } };
+      const updatedWeek = { days, portions: Number(element('foodPortions').value) };
+      const next = { ...state, weeks: { ...state.weeks, [selectedWeek]: updatedWeek } };
+      if (!save('Meal saved.', 'foodPlanStatus', next)) {
+        state.recipes = previousRecipes;
+        return;
+      }
+      const returnFocus = fields.contains(document.activeElement);
+      const compact = addMeal(day, meal, entry);
+      card.replaceWith(compact.card);
+      fields.replaceWith(compact.fields);
+      if (returnFocus) compact.card.querySelector('.meal-preview').focus();
+      renderRecipes();
+      renderMealGroceries();
+    }
+
     function renderMealChoices() {
       const query = mealSearchText(search.value.trim());
       const showAll = browse.getAttribute('aria-pressed') === 'true';
@@ -420,11 +456,7 @@
         button.onclick = () => {
           loadMeal(recipe);
           setWhere(recipe.restaurant || recipe.location ? 'out' : 'home');
-          renderPreview({ name: recipe.title, recipeId: recipe.id, where: where.value });
-          recipeChoices.open = false;
-          setEditorOpen(true);
-          if (where.value === 'out') inputs.restaurant.focus();
-          else recipeSummary.focus();
+          finishMeal();
         };
         return button;
       }));
