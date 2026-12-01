@@ -100,13 +100,15 @@ function listChoices(targets, onChoose) {
   return menu;
 }
 
-function taskFilingControls(list, dueDate, canEditDate, file, saveDate) {
+function taskFilingControls(dueDate, canFile, file, saveDate) {
   let destination;
   const dateLabel = dueDate ? 'Change date' : 'Set due date';
-  const picker = canEditDate ? dateChoices(dateLabel, date => saveDate(date, destination)) : null;
-  const summary = picker?.querySelector('summary');
+  const picker = dateChoices(dateLabel, date => saveDate(date, destination));
+  if (!canFile) return { menu: null, picker };
+
+  const summary = picker.querySelector('summary');
   const menu = listChoices(taskLists, target => {
-    if (picker && list.closest('#inbox') && target.deadline && !dueDate) {
+    if (target.deadline && !dueDate) {
       destination = target;
       summary.textContent = 'Choose a date to file in ' + target.name;
       menu.open = false;
@@ -117,7 +119,7 @@ function taskFilingControls(list, dueDate, canEditDate, file, saveDate) {
     file(target);
   });
 
-  picker?.addEventListener('toggle', () => {
+  picker.addEventListener('toggle', () => {
     if (picker.open || !destination) return;
     destination = undefined;
     summary.textContent = dateLabel;
@@ -138,10 +140,11 @@ function shadeOpenTasks(list) {
   });
 }
 
-function taskCard(title, subtitle, dueDate, finished, listLabel) {
+function taskCard(title, subtitle, dueDate, finished, listLabel, taskGroup) {
   const card = document.createElement('article');
   card.className = 'task inbox-item';
   card.dataset.taskStatus = taskStatus(dueDate, finished);
+  if (taskGroup) card.dataset.taskGroup = taskGroup;
   const heading = document.createElement('div');
   heading.className = 'task-heading';
   const name = document.createElement('strong');
@@ -154,7 +157,6 @@ function taskCard(title, subtitle, dueDate, finished, listLabel) {
     metadata.className = 'task-metadata';
     const badge = document.createElement('span');
     badge.className = 'task-list-label';
-    card.dataset.taskList = listLabel;
     badge.textContent = listLabel;
     metadata.append(note, badge);
     heading.append(metadata);
@@ -305,13 +307,13 @@ function renderLocalTask(item, list) {
   const label = finished ? 'Completed' : dueDate ? dueDate.toLocaleDateString()
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
-  const subtitle = label;
-  const listLabel = list.closest('#today, #all-tasks') && (group?.title || hqLists.find(candidate => candidate.id === section)?.name || 'Unfiled');
-  const card = taskCard(item.title, subtitle, dueDate, finished, listLabel);
-  if (finished && item.source) return card;
+  const currentList = hqLists.find(candidate => candidate.id === section) || { id: section };
+  const listLabel = currentList.name;
+  const card = taskCard(item.title, label, dueDate, finished, finished ? undefined : listLabel, group?.title);
+  if (finished) return card;
   const fields = document.createElement('fieldset');
   fields.className = 'inbox-actions';
-  fields.setAttribute('aria-label', 'File ' + item.title);
+  fields.setAttribute('aria-label', 'Actions for ' + item.title);
   const identity = item.id || JSON.stringify([item.title, item.created]);
   const isSame = entry => item.id ? entry.id === item.id : entry.title === item.title && entry.created === item.created;
 
@@ -335,17 +337,14 @@ function renderLocalTask(item, list) {
 
   function file(target) {
     if (pendingTasks.has(identity)) return;
-    if (target.id === section) {
-      taskMessage(list).textContent = 'Already in ' + target.name + '.';
-      return;
-    }
     if (updateFile(target, item.dueDate)) confirmFiling(list, target);
   }
 
   async function saveDateOrDone(date, destination) {
     if (pendingTasks.has(identity) || !readCapturedInbox().some(isSame)) return;
     const message = taskMessage(list);
-    const target = date ? destination || hqLists.find(entry => entry.id === (group?.dated || section)) : doneList;
+    const datedList = group ? taskLists.find(entry => entry.id === group.dated) : currentList;
+    const target = date ? destination || datedList : doneList;
     pendingTasks.add(identity);
     fields.disabled = true;
     message.textContent = date ? 'Saving due date…' : 'Marking done…';
@@ -374,16 +373,12 @@ function renderLocalTask(item, list) {
     }
   }
 
-  const canEditDate = section === 'inbox' || group || filingLists.some(target => target.id === section && target.deadline !== false);
-  const { menu, picker } = taskFilingControls(list, dateKey(dueDate || NaN), canEditDate, file, saveDateOrDone);
-  fields.append(menu);
-  if (picker) fields.append(picker);
-  if (!finished) {
-    const done = illustratedListButton(doneList);
-    done.classList.add('done-link');
-    done.onclick = () => saveDateOrDone();
-    fields.append(done);
-  }
+  const { menu, picker } = taskFilingControls(dateKey(dueDate || NaN), section === 'inbox', file, saveDateOrDone);
+  if (menu) fields.append(menu);
+  const done = illustratedListButton(doneList);
+  done.classList.add('done-link');
+  done.onclick = () => saveDateOrDone();
+  fields.append(picker, done);
   card.append(fields);
   return card;
 }
@@ -592,7 +587,6 @@ const inboxCardRevisions = new WeakMap();
 
 function renderTasks(id, tasks, emptyText) {
   const list = document.getElementById(id);
-  const showListLabel = Boolean(list.closest('#today, #all-tasks'));
   if (!tasks.length) {
     const empty = document.createElement('div');
     empty.className = 'empty';
@@ -623,12 +617,14 @@ function renderTasks(id, tasks, emptyText) {
       return cached;
     }
     function subtitle() {
-      const due = task.dueDate ? new Date(task.dueDate).toLocaleDateString()
-        : (task.startDate ? 'Starts ' + new Date(task.startDate).toLocaleDateString() : 'No deadline');
-      return due + (showListLabel || id === 'tickInbox' || !task._projectName ? '' : ' · ' + task._projectName);
+      if (task.dueDate) return new Date(task.dueDate).toLocaleDateString();
+      if (task.startDate) return 'Starts ' + new Date(task.startDate).toLocaleDateString();
+      return 'No deadline';
     }
-    const listLabel = showListLabel && (taskGroups.find(group => group.project.test(task._projectName))?.title || task._projectName || 'Unfiled');
-    const card = taskCard(task.title, subtitle(), task.dueDate, false, listLabel);
+    const group = taskGroups.find(group => group.project.test(task._projectName));
+    const inInbox = id === 'tickInbox' || task._projectName === 'Inbox' || /^inbox/i.test(task.projectId || '');
+    const listLabel = inInbox ? 'Inbox' : task._projectName;
+    const card = taskCard(task.title, subtitle(), task.dueDate, false, listLabel, group?.title);
     if (!task.id || !task.projectId) return card;
     if (revision) {
       card.dataset.tickTask = identity;
@@ -687,19 +683,17 @@ function renderTasks(id, tasks, emptyText) {
       }
     }
 
-    const canEditDate = id === 'tickInbox' || Boolean(list.closest('.task-overview'));
-    const { menu, picker } = taskFilingControls(list, task.dueDate && dateKey(task.dueDate), canEditDate, target => {
+    const { menu, picker } = taskFilingControls(task.dueDate && dateKey(task.dueDate), inInbox, target => {
       if (pendingTasks.has(identity)) return;
       placeTask(target);
       loadTickTick();
     }, (date, destination) => save({ action: 'date', ...inboxDueDate(task, date) }, 'Due date saved.', destination));
-    fields.append(menu);
-    if (picker) fields.append(picker);
+    if (menu) fields.append(menu);
 
     const done = illustratedListButton(doneList);
     done.classList.add('done-link');
     done.onclick = () => save({ action: 'complete' }, 'Marked done in TickTick.');
-    fields.append(done);
+    fields.append(picker, done);
     card.append(fields);
     return card;
   });

@@ -122,6 +122,8 @@
       card.className = 'task calendar-event';
       const start = new Date(event.start.date ? event.start.date + 'T12:00:00' : event.start.dateTime);
       card.dataset.weekday = start.getDay();
+      if (/\bwork\b/i.test(event.calendarName)) card.dataset.calendarGroup = 'Work';
+      else if (/\b(?:home|personal)\b/i.test(event.calendarName)) card.dataset.calendarGroup = 'Home';
       const title = document.createElement('strong');
       title.textContent = event.summary || 'Untitled event';
       const time = document.createElement('p');
