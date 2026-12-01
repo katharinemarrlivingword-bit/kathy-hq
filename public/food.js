@@ -803,10 +803,13 @@
     const groups = new Map();
     const missing = new Set();
     const days = state.weeks[selectedWeek]?.days || {};
-    const range = shoppingList === 'monday' ? [0, 4] : shoppingList === 'thursday' ? [4, 7] : [0, 0];
-    for (let day = range[0]; day < range[1]; day += 1) {
+    const nextWeek = dateKey(byDate(localDate(selectedWeek), 7));
+    const shoppingDays = shoppingList === 'monday' ? [days[1], days[2], days[3]]
+      : shoppingList === 'thursday' ? [days[4], days[5], days[6], state.weeks[nextWeek]?.days?.[0]]
+      : [];
+    for (const day of shoppingDays) {
       for (const meal of meals) {
-        const plan = days[day]?.[meal.id];
+        const plan = day?.[meal.id];
         if (!plan?.name || plan.where === 'out') continue;
         const recipe = recipeFor(plan);
         const lines = recipe?.ingredients?.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
