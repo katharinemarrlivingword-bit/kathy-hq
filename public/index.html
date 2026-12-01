@@ -81,7 +81,7 @@
 </section>
 <section class="screen" id="properties"><h2>Properties</h2><div class="empty">Property data will be imported from your old CRM next.</div></section><section class="screen" id="inspections"><h2>Inspections</h2><p class="note">From Google Calendar · Next 30 days</p><div class="tasklist" id="inspectionEvents" aria-live="polite"><div class="empty">Loading inspections…</div></div></section><section class="screen" id="changeovers"><h2>Changeovers</h2><p class="note">Changeover management to be confirmed.</p></section><section class="screen" id="contractors"><h2>Contractors</h2><p class="note">Old CRM import pending.</p></section><section class="screen" id="clients"><h2>Clients</h2><p class="note">Old CRM import pending.</p></section>
 <section class="screen plan" id="food">
-  <h2>Food</h2>
+  <header class="meal-plan-cover"><h2>Meal planner</h2></header>
   <div class="week-controls">
     <button id="foodPrev" type="button" aria-label="Previous meal plan week">Previous week</button>
     <strong id="foodWeekTitle"></strong>
@@ -105,6 +105,7 @@
       <button type="button" id="recipeImport">Import ingredients</button>
       <a class="action-button" id="recipeSourceLink" target="_blank" rel="noopener noreferrer" hidden>Open recipe website</a>
       <label>Meal name <input id="recipeTitle" required></label>
+      <label>Photo link (optional) <input id="recipePhoto" type="url" inputmode="url" maxlength="2048"></label>
       <label>Ingredients <textarea id="recipeIngredients" rows="5" placeholder="One ingredient per line"></textarea></label>
       <label>Instructions <textarea id="recipeMethod" rows="4"></textarea></label>
       <label>Restaurant name <input id="recipeRestaurant"></label>
