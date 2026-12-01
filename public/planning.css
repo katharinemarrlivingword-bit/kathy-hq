@@ -500,8 +500,8 @@ summary::-webkit-details-marker { display: none; }
   --event-ink: #fff;
 }
 .calendar-event[data-calendar-group="Work"] {
-  --event-fill: #174ca2;
-  --event-ink: #fff;
+  --event-fill: #a9d8f5;
+  --event-ink: #153449;
 }
 
 .local-tools { margin-top: 14px; }
