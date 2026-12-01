@@ -250,13 +250,10 @@ function renderTaskOverview(tasks = currentTasks) {
   const last = dateKey(finalDay);
   lastTaskDay = first;
   const all = remote.concat(local);
-  renderTasks('todayTasks', all.filter(task =>
-    (task.dueDate && dateKey(task.dueDate) === first) ||
-    (task.startDate && dateKey(task.startDate) === first)), 'No tasks scheduled for today.');
-  renderTasks('overdueTasks', all.filter(task => {
-    const date = task.dueDate && dateKey(task.dueDate);
-    return date && date < first;
-  }), 'Nothing overdue.');
+  renderTasks('todayTasks', all.filter(task => {
+    const due = task.dueDate && dateKey(task.dueDate);
+    return (due && due <= first) || (task.startDate && dateKey(task.startDate) === first);
+  }), 'Nothing due today or overdue.');
   renderTasks('upcomingTasks', all.filter(task => {
     const date = dateKey(task.dueDate || task.startDate);
     return date && date > first && date <= last;
@@ -300,11 +297,14 @@ function renderLocalInbox() {
   renderTaskOverview();
 }
 
+const compactTaskDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+
 function renderLocalTask(item, list) {
   const section = sectionId(item);
   const finished = section === 'done';
   const dueDate = item.dueDate ? new Date(item.dueDate + 'T12:00:00') : null;
-  const label = finished ? 'Completed' : dueDate ? dueDate.toLocaleDateString()
+  const label = finished ? 'Completed' : dueDate
+    ? (list.id === 'todayTasks' ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
   const currentList = hqLists.find(candidate => candidate.id === section) || { id: section };
@@ -595,8 +595,15 @@ function renderTasks(id, tasks, emptyText) {
     shadeOpenTasks(list);
     return;
   }
+  const isTodayList = id === 'todayTasks';
+  const today = dateKey(new Date());
+  const isOverdue = task => Boolean(task.dueDate && dateKey(task.dueDate) < today);
   const deadlineTime = task => Date.parse(task.dueDate);
   const ordered = [...tasks].sort((a, b) => {
+    if (isTodayList) {
+      const byStatus = Number(isOverdue(a)) - Number(isOverdue(b));
+      if (byStatus) return byStatus;
+    }
     const first = deadlineTime(a);
     const second = deadlineTime(b);
     return (Number.isFinite(first) ? first : Number.MAX_VALUE) -
@@ -617,6 +624,11 @@ function renderTasks(id, tasks, emptyText) {
       return cached;
     }
     function subtitle() {
+      if (isTodayList) {
+        const due = task.dueDate && dateKey(task.dueDate);
+        const scheduled = due && due <= today ? task.dueDate : task.startDate;
+        if (scheduled) return compactTaskDate.format(new Date(scheduled));
+      }
       if (task.dueDate) return new Date(task.dueDate).toLocaleDateString();
       if (task.startDate) return 'Starts ' + new Date(task.startDate).toLocaleDateString();
       return 'No deadline';
