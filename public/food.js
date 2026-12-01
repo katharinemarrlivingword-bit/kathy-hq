@@ -59,6 +59,10 @@
     return matches.length === 1 ? matches[0] : undefined;
   }
 
+  function mealSearchText(value) {
+    return (value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  }
+
   function addMeal(day, meal, plan) {
     const fields = document.createElement('fieldset');
     const legend = document.createElement('legend');
@@ -73,6 +77,7 @@
       ['ingredients', 'Ingredients', 5],
       ['method', 'Instructions', 4],
       ['restaurant', 'Restaurant name'],
+      ['location', 'Restaurant location'],
     ]) {
       const fieldLabel = document.createElement('label');
       fieldLabel.textContent = label;
@@ -123,11 +128,26 @@
 
     const recipeChoices = document.createElement('details');
     const recipeSummary = document.createElement('summary');
-    recipeSummary.textContent = 'Choose a saved meal';
-    recipeChoices.append(recipeSummary);
+    recipeSummary.textContent = 'Search saved meals';
+    const searchLabel = document.createElement('label');
+    searchLabel.textContent = 'Meal, restaurant, location or ingredient';
+    const search = document.createElement('input');
+    search.type = 'search';
+    searchLabel.append(search);
+    search.onkeydown = event => {
+      if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
+    };
+    const browse = document.createElement('button');
+    browse.type = 'button';
+    browse.className = 'browse-meals';
+    browse.textContent = 'All meals and restaurants';
+    browse.setAttribute('aria-pressed', 'false');
+    const searchStatus = document.createElement('p');
+    searchStatus.className = 'note task-action-message';
+    searchStatus.setAttribute('role', 'status');
     const recipeButtons = document.createElement('div');
     recipeButtons.className = 'choice-buttons';
-    recipeChoices.append(recipeButtons);
+    recipeChoices.append(recipeSummary, searchLabel, browse, searchStatus, recipeButtons);
 
     const where = document.createElement('input');
     where.type = 'hidden';
@@ -146,6 +166,7 @@
       inputs.ingredients.closest('label').hidden = eatingOut;
       inputs.method.closest('label').hidden = eatingOut;
       inputs.restaurant.closest('label').hidden = !eatingOut;
+      inputs.location.closest('label').hidden = !eatingOut;
       for (const choice of whereOptions.children) {
         choice.setAttribute('aria-pressed', String(choice.dataset.where === value));
       }
@@ -205,26 +226,50 @@
       },
     });
 
-    recipeChoices.ontoggle = () => {
-      if (!recipeChoices.open) return;
-      recipeButtons.replaceChildren(...state.recipes.map(recipe => {
+    function renderMealChoices() {
+      const query = mealSearchText(search.value.trim());
+      const showAll = browse.getAttribute('aria-pressed') === 'true';
+      const matches = showAll ? state.recipes : query ? state.recipes.filter(recipe =>
+        [recipe.title, recipe.restaurant, recipe.location, recipe.ingredients].some(value =>
+          mealSearchText(value).includes(query))) : [];
+      recipeButtons.replaceChildren(...matches.map(recipe => {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = recipe.title;
+        const venue = [recipe.restaurant === recipe.title ? '' : recipe.restaurant, recipe.location].filter(Boolean).join(' · ');
+        if (venue) {
+          const caption = document.createElement('small');
+          caption.textContent = venue;
+          button.append(caption);
+        }
         button.onclick = () => {
           loadMeal(recipe);
-          setWhere(recipe.restaurant ? 'out' : 'home');
+          setWhere(recipe.restaurant || recipe.location ? 'out' : 'home');
           recipeChoices.open = false;
           recipeSummary.focus();
         };
         return button;
       }));
-      if (!state.recipes.length) {
-        const note = document.createElement('p');
-        note.className = 'note';
-        note.textContent = 'Add a meal and save the plan to use it again.';
-        recipeButtons.append(note);
+      searchStatus.textContent = !state.recipes.length ? 'No meals or restaurants saved yet.'
+        : (query || showAll) && !matches.length ? 'No matching meals or restaurants.' : '';
+    }
+
+    search.oninput = () => {
+      browse.setAttribute('aria-pressed', 'false');
+      renderMealChoices();
+    };
+    browse.onclick = () => {
+      const showAll = browse.getAttribute('aria-pressed') !== 'true';
+      browse.setAttribute('aria-pressed', String(showAll));
+      search.value = '';
+      renderMealChoices();
+    };
+    recipeChoices.ontoggle = () => {
+      if (!recipeChoices.open) {
+        search.value = '';
+        browse.setAttribute('aria-pressed', 'false');
       }
+      renderMealChoices();
     };
 
     fields.append(legend, where, recipeChoices, enterMeal, whereOptions, locationStatus, editor);
@@ -339,6 +384,7 @@
       ingredients: element('recipeIngredients').value.trim(),
       method: element('recipeMethod').value.trim(),
       restaurant: element('recipeRestaurant').value.trim(),
+      location: element('recipeLocation').value.trim(),
     };
     const index = state.recipes.findIndex(item => item.id === recipe.id);
     if (index < 0) state.recipes.push(recipe);
@@ -385,6 +431,7 @@
     element('recipeIngredients').value = recipe?.ingredients || '';
     element('recipeMethod').value = recipe?.method || '';
     element('recipeRestaurant').value = recipe?.restaurant || '';
+    element('recipeLocation').value = recipe?.location || '';
     element('recipeStatus').textContent = '';
     updateRecipeLink();
     element(recipe ? 'recipeTitle' : 'recipeSource').focus();

@@ -369,6 +369,7 @@ summary::-webkit-details-marker { display: none; }
   color: #fff;
 }
 #recipeNew { width: calc(100% - 24px); }
+.plan .browse-meals,
 #recipeDelete {
   justify-self: end;
   min-height: 34px;
@@ -380,6 +381,15 @@ summary::-webkit-details-marker { display: none; }
   font-size: 12px;
   text-decoration: underline;
 }
+.plan .browse-meals { margin-top: 6px; }
+.plan .browse-meals[aria-pressed="true"] { background: var(--baby-pink); }
+.plan fieldset details .choice-buttons:empty { display: none; }
+.plan fieldset details .choice-buttons small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 500;
+}
+
 
 
 .task-heading {
