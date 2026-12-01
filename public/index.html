@@ -125,7 +125,12 @@
   <details class="panel">
     <summary>Meal backup and reset</summary>
     <div class="stack">
-      <button type="button" id="foodReset">Back up and clear this week and saved meals</button>
+      <button type="button" id="foodReset" aria-controls="foodResetConfirm" aria-expanded="false">Back up and clear this week and saved meals</button>
+      <div id="foodResetConfirm" class="stack" hidden>
+        <p class="note" id="foodResetScope"></p>
+        <button type="button" id="foodResetApply">Save backup and clear meals</button>
+        <button type="button" id="foodResetCancel">Cancel</button>
+      </div>
       <button type="button" id="foodBackupDownload" hidden>Download meal backup</button>
       <button type="button" id="foodRestore" hidden>Restore cleared meals</button>
       <p class="note" id="foodBackupStatus" role="status"></p>

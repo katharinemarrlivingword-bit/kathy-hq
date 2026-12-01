@@ -706,7 +706,24 @@
     updateBackupControls();
   }
 
+  const resetConfirm = element('foodResetConfirm');
+  function showResetConfirmation(show) {
+    resetConfirm.hidden = !show;
+    reset.setAttribute('aria-expanded', String(show));
+  }
+
   reset.onclick = () => {
+    const week = dateKey(startOfWeek(new Date()));
+    element('foodResetScope').textContent = 'Clear the plan for ' + weekLabel(week) + ' and all saved meals and restaurants after saving a backup.';
+    showResetConfirmation(true);
+    element('foodResetApply').focus();
+  };
+  element('foodResetCancel').onclick = () => {
+    showResetConfirmation(false);
+    reset.focus();
+  };
+  element('foodResetApply').onclick = () => {
+    showResetConfirmation(false);
     const week = dateKey(startOfWeek(new Date()));
     let current;
     try {
@@ -717,7 +734,6 @@
         element('foodBackupStatus').textContent = 'This week and your saved meal library are already empty.';
         return;
       }
-      if (!window.confirm('Back up and clear the meal plan for ' + weekLabel(week) + ' and all saved meals and restaurants?')) return;
       const backup = JSON.stringify({ savedAt: new Date().toISOString(), week, state: current });
       localStorage.setItem(backupKey, backup);
       if (localStorage.getItem(backupKey) !== backup) throw new Error('Backup could not be verified.');
