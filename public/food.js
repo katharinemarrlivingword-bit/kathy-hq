@@ -65,6 +65,42 @@
     return (value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   }
 
+  function importedIngredients(recipe) {
+    const portions = Number(element('foodPortions').value);
+    const factor = portions / recipe.servings;
+    if (!Number.isFinite(factor) || factor <= 0 || factor === 1) return recipe.ingredients.join('\n');
+
+    const fractions = { '¼': '1/4', '½': '1/2', '¾': '3/4', '⅓': '1/3', '⅔': '2/3', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
+    const amount = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)`;
+    const units = String.raw`(?:kg|g|mg|ml|l|oz|lb|cups?|tablespoons?|teaspoons?|tbsp|tsp)\b`;
+    const leading = new RegExp(String.raw`^(${amount})(?:\s*[-–]\s*(${amount}))?(?=\s|$|${units})`, 'i');
+    const conversion = new RegExp(String.raw`^(\s*${units}\.?\s*\()(${amount})(?=\s*${units})`, 'i');
+    function scale(value, decimal = false) {
+      const quantity = value.split(/\s+/).reduce((sum, part) => {
+        const [top, bottom] = part.split('/');
+        return sum + (bottom ? Number(top) / Number(bottom) : Number(top));
+      }, 0) * factor;
+      if (!Number.isFinite(quantity) || quantity <= 0) return value;
+      if (decimal) return String(Math.round(quantity * 100) / 100 || quantity);
+      const whole = Math.floor(quantity);
+      for (const denominator of [2, 3, 4, 8, 16]) {
+        const numerator = Math.round((quantity - whole) * denominator);
+        if (Math.abs(quantity - whole - numerator / denominator) > 0.00001) continue;
+        if (numerator === 0 || numerator === denominator) return String(Math.round(quantity));
+        return (whole ? whole + ' ' : '') + numerator + '/' + denominator;
+      }
+      return String(Math.round(quantity * 100) / 100 || quantity);
+    }
+    return recipe.ingredients.map(line => {
+      const normalized = line.replace(/[¼½¾⅓⅔⅛⅜⅝⅞]/g, fraction => ' ' + fractions[fraction]).trimStart();
+      const match = leading.exec(normalized);
+      if (!match) return line;
+      const rest = normalized.slice(match[0].length).replace(conversion, (_, prefix, quantity) => prefix + scale(quantity));
+      const metric = /^\s*(?:kg|g|mg|ml|l)\b/i.test(rest);
+      return scale(match[1], metric) + (match[2] ? '–' + scale(match[2], metric) : '') + rest;
+    }).join('\n');
+  }
+
   function addMeal(day, meal, plan, open = false) {
     const fields = document.createElement('fieldset');
     const legend = document.createElement('legend');
@@ -117,7 +153,13 @@
     recipeLink.textContent = 'Open recipe website';
     recipeLink.target = '_blank';
     recipeLink.rel = 'noopener noreferrer';
-    inputs.source.closest('label').after(recipeLink);
+    const importDetails = document.createElement('button');
+    importDetails.type = 'button';
+    importDetails.textContent = 'Import ingredients and instructions';
+    const importStatus = document.createElement('p');
+    importStatus.className = 'note task-action-message';
+    importStatus.setAttribute('role', 'status');
+    inputs.source.closest('label').after(importDetails, recipeLink, importStatus);
     const saveMeal = document.createElement('button');
     saveMeal.type = 'submit';
     saveMeal.textContent = 'Save meal plan';
@@ -194,13 +236,65 @@
       deleteRecipe(savedRecipeId, locationStatus);
       if (deleteMeal.hidden) preview.focus();
     };
+    let draftImport;
+    let draftTimer;
+    const previewValues = {};
+    function requestDraft(link) {
+      if (draftImport?.link === link) return draftImport.result;
+      const result = fetchRecipeLink(link).then(result => result.ok ? result.data : null, () => null);
+      draftImport = { link, result };
+      return result;
+    }
+    async function importIntoEditor(link) {
+      if (!fields.isConnected || where.value === 'out') return;
+      importStatus.textContent = 'Importing recipe details…';
+      const recipe = await requestDraft(link);
+      if (!fields.isConnected || secureUrl(inputs.source.value) !== link || where.value === 'out') return;
+      if (!recipe) {
+        draftImport = undefined;
+        importStatus.textContent = 'This link couldn’t be read. You can enter the recipe below.';
+        return;
+      }
+      for (const [field, value] of Object.entries({
+        title: recipe.title,
+        ingredients: importedIngredients(recipe),
+        method: (recipe.instructions || []).join('\n'),
+      })) {
+        if (!inputs[field].value.trim() || inputs[field].value === previewValues[field]) {
+          inputs[field].value = previewValues[field] = value;
+        }
+      }
+      updateMealLabel();
+      const parts = [recipe.ingredients.length && 'ingredients', recipe.instructions?.length && 'instructions'].filter(Boolean);
+      importStatus.textContent = parts.length ? 'Imported ' + parts.join(' and ') + '. Review before saving.'
+        : 'No ingredients or instructions were found. You can enter them below.';
+    }
+    importDetails.onclick = () => {
+      clearTimeout(draftTimer);
+      const link = secureUrl(inputs.source.value);
+      if (link) importIntoEditor(link);
+    };
     function updateMealLink() {
       const source = secureUrl(inputs.source.value);
-      recipeLink.hidden = where.value === 'out' || !source;
+      recipeLink.hidden = importDetails.hidden = where.value === 'out' || !source;
+      importStatus.hidden = where.value === 'out' || !source;
       if (source) recipeLink.href = source;
       else recipeLink.removeAttribute('href');
     }
-    inputs.source.oninput = updateMealLink;
+    inputs.source.oninput = () => {
+      updateMealLink();
+      clearTimeout(draftTimer);
+      importStatus.textContent = '';
+      const link = secureUrl(inputs.source.value);
+      if (draftImport?.link !== link) {
+        for (const field of Object.keys(previewValues)) {
+          if (inputs[field].value === previewValues[field]) inputs[field].value = '';
+          delete previewValues[field];
+        }
+        updateMealLabel();
+      }
+      if (link) draftTimer = setTimeout(() => importIntoEditor(link), 500);
+    };
     function setWhere(value) {
       where.value = value;
       const eatingOut = value === 'out';
@@ -241,6 +335,7 @@
       return Object.keys(details).some(field => details[field] !== initial[field]);
     }
     mealEditors.set(slot, {
+      requestDraft,
       validLink() {
         if (where.value === 'out' || !inputs.source.value.trim() || secureUrl(inputs.source.value)) return true;
         if (fields.hidden) preview.click();
@@ -258,7 +353,8 @@
         const source = secureUrl(details.source);
         if (imported) {
           details.title ||= imported.title;
-          details.ingredients ||= imported.ingredients.join('\n');
+          if (!details.ingredients || details.ingredients === previewValues.ingredients) details.ingredients = importedIngredients(imported);
+          details.method ||= (imported.instructions || []).join('\n');
         }
         const title = details.title || details.restaurant || (source ? new URL(source).hostname.replace(/^www\./, '') : '');
         if (!title) return { name: '', where: where.value };
@@ -438,18 +534,13 @@
       return;
     }
     const links = editors.map(([, editor]) => editor.linkToImport());
-    const recipes = new Map(links.filter(Boolean).map(link => [link, null]));
+    const recipes = new Map(links.flatMap((link, index) => link ? [[link, editors[index][1]]] : []));
     if (recipes.size) {
       savingPlan = true;
       element('foodPlanStatus').textContent = 'Importing recipe details…';
       try {
-        await Promise.all([...recipes.keys()].map(async link => {
-          try {
-            const result = await fetchRecipeLink(link);
-            if (result.ok) recipes.set(link, result.data);
-          } catch {
-            // The recipe link can still be saved with details entered by hand.
-          }
+        await Promise.all([...recipes].map(async ([link, editor]) => {
+          recipes.set(link, await editor.requestDraft(link));
         }));
       } finally {
         savingPlan = false;
@@ -472,7 +563,7 @@
     renderWeek(openMeals);
     renderRecipes();
     const missing = [...recipes.values()].some(recipe => !recipe?.ingredients.length);
-    save(missing ? 'Meal plan saved. Some recipe links need ingredients added by hand.' : 'Meal plan saved.', 'foodPlanStatus');
+    save(missing ? 'Meal plan saved. Some recipe links need details entered by hand.' : 'Meal plan saved.', 'foodPlanStatus');
     renderMealGroceries();
   };
 
@@ -507,7 +598,8 @@
       if (result.ok) {
         if (!photoField.value.trim()) photoField.value = secureUrl(result.data.photo);
         if (!titleField.value.trim()) titleField.value = result.data.title;
-        if (!ingredients.value.trim()) ingredients.value = result.data.ingredients.join('\n');
+        if (!ingredients.value.trim()) ingredients.value = importedIngredients(result.data);
+        if (!element('recipeMethod').value.trim()) element('recipeMethod').value = (result.data.instructions || []).join('\n');
       }
     }
     const photo = secureUrl(photoField.value);
@@ -660,7 +752,9 @@
     const photoField = element('recipePhoto');
     const originalTitle = title.value;
     const originalIngredients = ingredients.value;
-    const result = await readRecipeLink(source, 'Looking for ingredients and a photo…');
+    const method = element('recipeMethod');
+    const originalMethod = method.value;
+    const result = await readRecipeLink(source, 'Looking for ingredients, instructions and a photo…');
     if (!result) return;
     const { ok, data } = result;
     if (!ok) {
@@ -670,17 +764,17 @@
     photoCheckedFor = data.url;
     const photo = secureUrl(data.photo);
     if (photo && !photoField.value.trim()) photoField.value = photo;
-    if (title.value !== originalTitle || ingredients.value !== originalIngredients) {
-      status.textContent = 'Your edits were kept. Import again to replace the ingredient list.';
+    if (title.value !== originalTitle || ingredients.value !== originalIngredients || method.value !== originalMethod) {
+      status.textContent = 'Your edits were kept. Import again to replace the recipe details.';
       return;
     }
     if (!title.value.trim()) title.value = data.title;
-    if (data.ingredients.length) ingredients.value = data.ingredients.join('\n');
+    if (data.ingredients.length) ingredients.value = importedIngredients(data);
+    if (data.instructions?.length) method.value = data.instructions.join('\n');
     element('recipeSource').value = data.url;
     updateRecipeLink();
-    status.textContent = data.ingredients.length
-      ? (photo ? 'Ingredients and photo imported. Review them, then save.' : 'Ingredients imported. Review them, then save.')
-      : 'Photo imported. You can add the ingredients below.';
+    const parts = [data.ingredients.length && 'ingredients', data.instructions?.length && 'instructions', photo && 'photo'].filter(Boolean);
+    status.textContent = 'Imported ' + parts.join(', ') + '. Review before saving.';
   };
 
   element('cupboardItems').value = state.cupboard;

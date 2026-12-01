@@ -47,6 +47,34 @@ function plainText(value, maxLength) {
   }).replace(/\s+/g, ' ').trim().slice(0, maxLength);
 }
 
+function recipeInstructions(value) {
+  const lines = [];
+  function visit(item, depth) {
+    if (depth > 8 || lines.length >= 120 || !item) return;
+    if (Array.isArray(item)) {
+      for (const step of item.slice(0, 120)) visit(step, depth + 1);
+    } else if (typeof item === 'string') {
+      const text = plainText(item, 1800);
+      if (text) lines.push(text);
+    } else if (item.itemListElement) {
+      const name = plainText(item.name, 160);
+      if (name) lines.push(name);
+      visit(item.itemListElement, depth + 1);
+    } else {
+      visit(item.text || item.name, depth + 1);
+    }
+  }
+  visit(value, 0);
+  return lines;
+}
+
+function recipeServings(value) {
+  for (const entry of [value].flat()) {
+    if (typeof entry !== 'string' && typeof entry !== 'number') continue;
+    const match = /^(?:serves?\s+)?(\d+(?:\.\d+)?)\s*(?:servings?|portions?|people|persons?)?$/i.exec(String(entry).trim());
+    if (match && Number(match[1]) > 0) return Number(match[1]);
+  }
+}
 function recipeFromData(value, address, ownHost) {
   const pending = [value];
   let photoRecipe;
@@ -63,9 +91,11 @@ function recipeFromData(value, address, ownHost) {
       const photo = [node.image].flat().slice(0, 20).flatMap(image =>
         typeof image === 'string' ? [image] : [image?.contentUrl, image?.url])
         .map(url => publicRecipeUrl(url, ownHost, address)?.href).find(Boolean);
-      const recipe = { title: plainText(node.name, 240), ingredients, photo };
+      const instructions = recipeInstructions(node.recipeInstructions);
+      const servings = recipeServings(node.recipeYield);
+      const recipe = { title: plainText(node.name, 240), ingredients, instructions, servings, photo };
       if (ingredients.length) return recipe;
-      if (photo && !photoRecipe) photoRecipe = recipe;
+      if ((photo || instructions.length) && !photoRecipe) photoRecipe = recipe;
     }
     // Main entities and graph nodes take priority over incidental recipes elsewhere on the page.
     const children = Array.isArray(node) ? node : [node.mainEntity, node['@graph'], node.itemListElement, node.item];
@@ -108,7 +138,8 @@ function findRecipe(html, address, ownHost) {
     if (!photoRecipe && recipe) photoRecipe = recipe;
   }
   const photo = photoRecipe?.photo || pagePhoto(html, address, ownHost);
-  return photo ? { title: photoRecipe?.title || '', ingredients: [], photo } : null;
+  if (photoRecipe) return { ...photoRecipe, photo };
+  return photo ? { title: '', ingredients: [], instructions: [], photo } : null;
 }
 
 function reply(body, status = 200) {
@@ -150,7 +181,7 @@ export async function importRecipe(request, appUrl) {
       }
       const recipe = findRecipe(await readText(response.body, MAX_PAGE_BYTES), address, appUrl.hostname);
       if (recipe) return reply({ ...recipe, url: address.href });
-      return reply({ error: 'This page doesn’t provide a readable ingredient list. You can paste the ingredients below.' }, 422);
+      return reply({ error: 'This page doesn’t provide a readable recipe details. You can enter them below.' }, 422);
     }
   } catch {
     // The link can still be saved with ingredients entered by hand.
