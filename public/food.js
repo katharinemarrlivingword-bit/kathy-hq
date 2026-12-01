@@ -13,6 +13,7 @@
   const thisMonday = startOfWeek(today);
   const startWeek = today.getDay() === 0 ? byDate(thisMonday, 7) : thisMonday;
   let selectedWeek = dateKey(startWeek);
+  let savingPlan = false;
   let shoppingList = 'monday';
   let recipeId;
   let recipeRequest;
@@ -93,6 +94,7 @@
     editor.append(deleteMeal);
     const inputs = {};
     for (const [field, label, rows] of [
+      ['source', 'Online recipe link (optional)'],
       ['title', 'Meal name'],
       ['ingredients', 'Ingredients', 5],
       ['method', 'Instructions', 4],
@@ -104,11 +106,18 @@
       const input = document.createElement(rows ? 'textarea' : 'input');
       input.name = slot + '-' + (field === 'title' ? 'name' : field);
       if (rows) input.rows = rows;
+      if (field === 'source') input.inputMode = 'url';
       if (field === 'ingredients') input.placeholder = 'One ingredient per line';
       inputs[field] = input;
       fieldLabel.append(input);
       editor.append(fieldLabel);
     }
+    const recipeLink = document.createElement('a');
+    recipeLink.className = 'action-button';
+    recipeLink.textContent = 'Open recipe website';
+    recipeLink.target = '_blank';
+    recipeLink.rel = 'noopener noreferrer';
+    inputs.source.closest('label').after(recipeLink);
     const saveMeal = document.createElement('button');
     saveMeal.type = 'submit';
     saveMeal.textContent = 'Save meal plan';
@@ -185,13 +194,22 @@
       deleteRecipe(savedRecipeId, locationStatus);
       if (deleteMeal.hidden) preview.focus();
     };
+    function updateMealLink() {
+      const source = secureUrl(inputs.source.value);
+      recipeLink.hidden = where.value === 'out' || !source;
+      if (source) recipeLink.href = source;
+      else recipeLink.removeAttribute('href');
+    }
+    inputs.source.oninput = updateMealLink;
     function setWhere(value) {
       where.value = value;
       const eatingOut = value === 'out';
+      inputs.source.closest('label').hidden = eatingOut;
       inputs.ingredients.closest('label').hidden = eatingOut;
       inputs.method.closest('label').hidden = eatingOut;
       inputs.restaurant.closest('label').hidden = !eatingOut;
       inputs.location.closest('label').hidden = !eatingOut;
+      updateMealLink();
       for (const choice of whereOptions.children) {
         choice.setAttribute('aria-pressed', String(choice.dataset.where === value));
       }
@@ -223,10 +241,28 @@
       return Object.keys(details).some(field => details[field] !== initial[field]);
     }
     mealEditors.set(slot, {
-      save() {
+      validLink() {
+        if (where.value === 'out' || !inputs.source.value.trim() || secureUrl(inputs.source.value)) return true;
+        if (fields.hidden) preview.click();
+        setEditorOpen(true);
+        inputs.source.focus();
+        return false;
+      },
+      linkToImport() {
+        if (where.value === 'out' || inputs.source.value.trim() === initial.source) return '';
+        return secureUrl(inputs.source.value);
+      },
+      save(imported) {
         const details = readDetails();
-        const title = details.title || details.restaurant;
+        if (where.value === 'out') details.source = initial.source;
+        const source = secureUrl(details.source);
+        if (imported) {
+          details.title ||= imported.title;
+          details.ingredients ||= imported.ingredients.join('\n');
+        }
+        const title = details.title || details.restaurant || (source ? new URL(source).hostname.replace(/^www\./, '') : '');
         if (!title) return { name: '', where: where.value };
+        details.source = source;
 
         const recipe = savedRecipeId
           ? state.recipes.find(item => item.id === savedRecipeId)
@@ -235,13 +271,14 @@
           for (const [field, value] of Object.entries(details)) {
             if (value !== initial[field]) recipe[field] = field === 'title' ? title : value;
           }
+          if (imported?.photo) recipe.photo = imported.photo;
           return { name: recipe.title, where: where.value, recipeId: recipe.id };
         }
         if (savedRecipeId && !mealChanged(details)) {
           return { name: title, where: where.value, recipeId: savedRecipeId };
         }
         const id = crypto.randomUUID();
-        state.recipes.push({ ...details, title, id });
+        state.recipes.push({ ...details, title, id, photo: imported?.photo });
         return { name: title, where: where.value, recipeId: id };
       },
       renderPreview,
@@ -249,6 +286,7 @@
         if (recipe.id !== savedRecipeId) return;
         deleteMeal.hidden = true;
         if (!mealChanged(readDetails())) loadMeal(undefined, recipe.title, recipe.id);
+        updateMealLink();
       },
     });
 
@@ -390,19 +428,51 @@
   element('foodPrev').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), -7)));
   element('foodNext').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), 7)));
   element('foodShopping').onclick = () => { renderShopping(); show('shopping'); };
-  element('foodPlanForm').onsubmit = event => {
+  element('foodPlanForm').onsubmit = async event => {
     event.preventDefault();
+    if (savingPlan) return;
+    const week = selectedWeek;
+    const editors = [...mealEditors];
+    if (!editors.every(([, editor]) => editor.validLink())) {
+      element('foodPlanStatus').textContent = 'Enter a full HTTPS recipe link or leave it blank.';
+      return;
+    }
+    const links = editors.map(([, editor]) => editor.linkToImport());
+    const recipes = new Map(links.filter(Boolean).map(link => [link, null]));
+    if (recipes.size) {
+      savingPlan = true;
+      element('foodPlanStatus').textContent = 'Importing recipe details…';
+      try {
+        await Promise.all([...recipes.keys()].map(async link => {
+          try {
+            const result = await fetchRecipeLink(link);
+            if (result.ok) recipes.set(link, result.data);
+          } catch {
+            // The recipe link can still be saved with details entered by hand.
+          }
+        }));
+      } finally {
+        savingPlan = false;
+      }
+      if (editors.some(([slot, editor]) => mealEditors.get(slot) !== editor)) return;
+      if (editors.some(([, editor], index) => editor.linkToImport() !== links[index])) {
+        element('foodPlanStatus').textContent = 'A recipe link changed. Save the meal plan again.';
+        return;
+      }
+    }
     const openMeals = new Set([...element('foodDays').querySelectorAll('.meal-fields:not([hidden])')].map(fields => fields.id));
     const days = {};
     for (let day = 0; day < 7; day += 1) {
-      days[day] = Object.fromEntries(meals.map(({ id }) => [
-        id, mealEditors.get(day + '-' + id).save(),
-      ]));
+      days[day] = Object.fromEntries(meals.map(({ id }) => {
+        const editor = mealEditors.get(day + '-' + id);
+        return [id, editor.save(recipes.get(editor.linkToImport()))];
+      }));
     }
-    state.weeks[selectedWeek] = { days, portions: Number(element('foodPortions').value) };
+    state.weeks[week] = { days, portions: Number(element('foodPortions').value) };
     renderWeek(openMeals);
     renderRecipes();
-    save('Meal plan saved.', 'foodPlanStatus');
+    const missing = [...recipes.values()].some(recipe => !recipe?.ingredients.length);
+    save(missing ? 'Meal plan saved. Some recipe links need ingredients added by hand.' : 'Meal plan saved.', 'foodPlanStatus');
     renderMealGroceries();
   };
 
@@ -551,6 +621,16 @@
     updateRecipeLink();
     element('recipeStatus').textContent = '';
   };
+  async function fetchRecipeLink(source, signal) {
+    const response = await fetch('/api/recipe-import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: source }),
+      signal,
+    });
+    return { ok: response.ok, data: await response.json() };
+  }
+
   async function readRecipeLink(source, message) {
     const request = new AbortController();
     recipeRequest = request;
@@ -558,14 +638,8 @@
     element('foodRecipeForm').querySelector('[type=submit]').disabled = true;
     element('recipeStatus').textContent = message;
     try {
-      const response = await fetch('/api/recipe-import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: source }),
-        signal: request.signal,
-      });
-      const data = await response.json();
-      return recipeRequest === request ? { ok: response.ok, data } : null;
+      const result = await fetchRecipeLink(source, request.signal);
+      return recipeRequest === request ? result : null;
     } catch {
       return recipeRequest === request ? { ok: false } : null;
     } finally {
