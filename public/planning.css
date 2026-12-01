@@ -129,7 +129,7 @@ button:disabled { opacity: 0.65; cursor: default; }
 
 .bottom {
   bottom: env(safe-area-inset-bottom, 0px);
-  grid-template-columns: repeat(6, minmax(0, 1fr)) 56px;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 56px;
   gap: 6px;
   padding: 10px 7px 13px;
   background: var(--baby-pink);
@@ -337,7 +337,7 @@ summary::-webkit-details-marker { display: none; }
 #foodShopping { width: 100%; background: var(--button-teal); }
 
 @media (max-width: 420px) {
-  .bottom { grid-template-columns: minmax(0, 1fr) minmax(45px, 1fr) repeat(4, minmax(0, 1fr)) 50px; gap: 3px; padding-inline: 5px; }
+  .bottom { grid-template-columns: repeat(5, minmax(0, 1fr)) 50px; gap: 3px; padding-inline: 5px; }
   .bottom button { padding-inline: 1px; font-size: 11px; }
 }
 
@@ -507,10 +507,21 @@ button:is(.card, .tile, .connect, .back, .done-link),
   color: var(--button-text, #fff);
 }
 
-button:is(.done-link, .done-nav) {
+button.done-link {
   --button-fill: var(--status-finished);
   --button-text: var(--navy);
   border-color: #438880;
+}
+
+.bottom [data-screen="today"] { --button-fill: #06474f; }
+.bottom [data-screen="work"] { --button-fill: #12647a; }
+.bottom [data-screen="all-tasks"] {
+  --button-fill: #c79b24;
+  --button-text: #231a04;
+}
+.bottom .done-nav {
+  --button-fill: #4d5258;
+  border-color: #676d73;
 }
 
 .tile:not(.illustrated-tile) {

@@ -157,7 +157,7 @@
   </form>
 </section><section class="screen" id="wishlist"><h2>Wish List</h2><div class="empty">Your wish list will live here.</div></section><section class="screen" id="backburner"><h2>Back Burner</h2><div class="empty">Deliberately parked home things will live here.</div></section>
 <section class="screen" id="done"><h2>Done</h2></section>
-<nav class="bottom"><button class="active" data-screen="today">Today</button><button data-screen="calendar">Calendar</button><button class="inbox-nav" data-screen="inbox"><img src="/images/inbox-tray.png" alt="" width="360" height="276" draggable="false"><span>Inbox</span></button><button data-screen="work">Work</button><button data-screen="home">Home</button><button data-screen="all-tasks">All Tasks</button><button type="button" class="done-nav" data-screen="done"><img src="/images/done-check.png" alt="" width="256" height="229" draggable="false"><span>Finished Items</span></button></nav></div>
+<nav class="bottom"><button class="active" data-screen="today">Today</button><button data-screen="calendar" hidden>Calendar</button><button class="inbox-nav" data-screen="inbox"><img src="/images/inbox-tray.png" alt="" width="360" height="276" draggable="false"><span>Inbox</span></button><button data-screen="work">Work</button><button data-screen="home">Home</button><button data-screen="all-tasks">All Tasks</button><button type="button" class="done-nav" data-screen="done"><img src="/images/done-check.png" alt="" width="256" height="229" draggable="false"><span>Finished Items</span></button></nav></div>
 <script>
 const screens = new Map([...document.querySelectorAll('.screen')].map(screen => [screen.id, screen]));
 const nav = document.querySelectorAll('.bottom button');
