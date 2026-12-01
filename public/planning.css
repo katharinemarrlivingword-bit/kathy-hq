@@ -394,6 +394,8 @@ summary::-webkit-details-marker { display: none; }
   background: #efdecd url('/images/meal-plan-table.jpg') 61% 100% / 300% auto no-repeat;
 }
 [data-meal="dinner"] .meal-preview-photo { background-position: 100% 0; }
+.meal-preview-photo.taverna-icon { background: transparent; border-radius: 0; }
+.meal-preview-photo.taverna-icon img { object-fit: contain; }
 .meal-preview-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .meal-preview-type { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 650; }
 .meal-preview strong { display: block; font-size: 14px; line-height: 1.15; }
