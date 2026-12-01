@@ -95,17 +95,18 @@
   </form>
   <button type="button" id="foodShopping">Shopping lists</button>
   <details class="panel">
-    <summary>Recipes</summary>
-    <p id="recipeEmpty" class="note">No recipes saved yet.</p>
+    <summary>Saved meals and recipes</summary>
+    <p id="recipeEmpty" class="note">No meals saved yet.</p>
     <div class="stack" id="foodRecipes"></div>
-    <button type="button" id="recipeNew">Add a recipe or link</button>
+    <button type="button" id="recipeNew">Add a meal, recipe or link</button>
     <form class="stack" id="foodRecipeForm" hidden>
       <label>Online recipe link <input id="recipeSource" type="url" inputmode="url" maxlength="2048" placeholder="https://"></label>
       <button type="button" id="recipeImport">Import ingredients</button>
       <a class="action-button" id="recipeSourceLink" target="_blank" rel="noopener noreferrer" hidden>Open recipe website</a>
-      <label>Recipe name <input id="recipeTitle" required></label>
+      <label>Meal name <input id="recipeTitle" required></label>
       <label>Ingredients <textarea id="recipeIngredients" rows="5" placeholder="One ingredient per line"></textarea></label>
-      <label>Method <textarea id="recipeMethod" rows="3"></textarea></label>
+      <label>Instructions <textarea id="recipeMethod" rows="4"></textarea></label>
+      <label>Restaurant name <input id="recipeRestaurant"></label>
       <button type="submit">Save recipe</button>
     </form>
     <p id="recipeStatus" class="note" role="status"></p>

@@ -304,10 +304,28 @@ summary::-webkit-details-marker { display: none; }
 }
 .plan .week-controls strong { grid-column: 1 / -1; grid-row: 1; font-size: 18px; }
 .plan .week-controls button, .portion-controls button { background: var(--button-lagoon); }
+#food .week-controls {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  margin: 10px 0;
+}
+#food .week-controls strong { grid-area: auto; font-size: 15px; }
+#food .week-controls button {
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #faeaf2;
+  color: var(--navy);
+  box-shadow: none;
+  font-size: 12px;
+}
+
 .portion-controls { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; text-align: center; gap: 10px; }
 .portion-controls button { padding: 8px; font-size: 24px; }
 .portion-controls output { font-weight: 800; }
 .plan .stack { margin: 14px 0; }
+.plan .meal-editor { margin: 0; gap: 10px; }
 .plan label { display: grid; gap: 6px; }
 .plan fieldset {
   display: grid;
@@ -386,25 +404,23 @@ summary::-webkit-details-marker { display: none; }
 .event-location strong { color: var(--navy); }
 .calendar-event > strong { overflow-wrap: anywhere; }
 
-#diaryEvents { --event-fill: #fffafb; }
-:is(#diaryEvents, #weekCalendar, #calendarEvents) .calendar-event {
-  background: var(--event-fill);
+.calendar-event {
+  background: var(--event-fill, #fffafb);
   color: var(--event-ink, var(--navy));
   border-color: transparent;
 }
-:is(#diaryEvents, #weekCalendar, #calendarEvents) .calendar-event :is(.event-time, .event-location strong, small) { color: inherit; }
-:is(#weekCalendar, #calendarEvents) .calendar-event {
+.calendar-event :is(.event-time, .event-location strong, small) { color: inherit; }
+:where(#weekCalendar, #calendarEvents) .calendar-event {
   --event-fill: var(--pink-fill);
   --event-ink: var(--pink-ink, #241022);
 }
-
-#today .calendar-event[data-calendar-group="Home"] {
-  --event-fill: var(--home-card);
-  --event-ink: var(--navy);
+.calendar-event[data-calendar-group="Home"] {
+  --event-fill: #87264e;
+  --event-ink: #fff;
 }
-#today .calendar-event[data-calendar-group="Work"] {
-  --event-fill: var(--work-card);
-  --event-ink: var(--navy);
+.calendar-event[data-calendar-group="Work"] {
+  --event-fill: #174ca2;
+  --event-ink: #fff;
 }
 
 .local-tools { margin-top: 14px; }

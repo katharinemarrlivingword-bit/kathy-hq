@@ -16,6 +16,7 @@
   let shoppingList = 'monday';
   let recipeId;
   let recipeRequest;
+  const mealEditors = new Map();
   let state;
 
   try {
@@ -58,33 +59,59 @@
     const fields = document.createElement('fieldset');
     const legend = document.createElement('legend');
     legend.textContent = meal.label;
-    const nameLabel = document.createElement('label');
-    nameLabel.textContent = 'Meal';
-    const name = document.createElement('input');
-    name.name = day + '-' + meal.id + '-name';
-    name.value = recipeFor(plan)?.title || plan?.name || '';
-    const recipeField = document.createElement('input');
-    recipeField.type = 'hidden';
-    recipeField.name = day + '-' + meal.id + '-recipe';
-    recipeField.value = plan?.recipeId || '';
-    nameLabel.append(name);
-    nameLabel.hidden = true;
+    const slot = day + '-' + meal.id;
+    const editor = document.createElement('div');
+    editor.className = 'stack meal-editor';
+    editor.hidden = true;
+    const inputs = {};
+    for (const [field, label, rows] of [
+      ['title', 'Meal name'],
+      ['ingredients', 'Ingredients', 5],
+      ['method', 'Instructions', 4],
+      ['restaurant', 'Restaurant name'],
+    ]) {
+      const fieldLabel = document.createElement('label');
+      fieldLabel.textContent = label;
+      const input = document.createElement(rows ? 'textarea' : 'input');
+      input.name = slot + '-' + (field === 'title' ? 'name' : field);
+      if (rows) input.rows = rows;
+      if (field === 'ingredients') input.placeholder = 'One ingredient per line';
+      inputs[field] = input;
+      fieldLabel.append(input);
+      editor.append(fieldLabel);
+    }
+    const saveMeal = document.createElement('button');
+    saveMeal.type = 'submit';
+    saveMeal.textContent = 'Save meal plan';
+    editor.append(saveMeal);
+
     const enterMeal = document.createElement('button');
     enterMeal.type = 'button';
     const updateMealLabel = () => {
-      enterMeal.textContent = name.value.trim() ? 'Edit meal · ' + name.value.trim() : 'Type a meal';
+      const title = inputs.title.value.trim() || inputs.restaurant.value.trim();
+      enterMeal.textContent = title ? 'Edit meal · ' + title : 'Add a meal';
     };
     enterMeal.setAttribute('aria-expanded', 'false');
     enterMeal.onclick = () => {
-      nameLabel.hidden = !nameLabel.hidden;
-      enterMeal.setAttribute('aria-expanded', String(!nameLabel.hidden));
-      if (!nameLabel.hidden) name.focus();
+      editor.hidden = !editor.hidden;
+      enterMeal.setAttribute('aria-expanded', String(!editor.hidden));
+      if (!editor.hidden) inputs.title.focus();
     };
-    name.oninput = () => {
-      recipeField.value = '';
+    inputs.title.oninput = updateMealLabel;
+    inputs.restaurant.oninput = updateMealLabel;
+
+    let savedMeal;
+    let initial;
+    const readDetails = () => Object.fromEntries(Object.entries(inputs).map(([field, input]) => [field, input.value.trim()]));
+    function loadMeal(recipe, name = '') {
+      savedMeal = recipe;
+      for (const [field, input] of Object.entries(inputs)) {
+        input.value = recipe?.[field] || (field === 'title' ? name : '');
+      }
+      initial = readDetails();
       updateMealLabel();
-    };
-    updateMealLabel();
+    }
+    loadMeal(recipeFor(plan), plan?.name);
 
     const recipeChoices = document.createElement('details');
     const recipeSummary = document.createElement('summary');
@@ -96,25 +123,46 @@
 
     const where = document.createElement('input');
     where.type = 'hidden';
-    where.name = day + '-' + meal.id + '-where';
+    where.name = slot + '-where';
     where.value = plan?.where || 'home';
     const whereOptions = document.createElement('div');
     whereOptions.className = 'food-where';
     whereOptions.setAttribute('role', 'group');
     whereOptions.setAttribute('aria-label', 'Where to eat ' + meal.label.split(' · ')[0].toLowerCase());
+    function setWhere(value) {
+      where.value = value;
+      for (const choice of whereOptions.children) {
+        choice.setAttribute('aria-pressed', String(choice.dataset.where === value));
+      }
+    }
     for (const [value, label] of [['home', 'At home'], ['out', 'Eating out']]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
-      button.setAttribute('aria-pressed', String(where.value === value));
-      button.onclick = () => {
-        where.value = value;
-        for (const choice of whereOptions.children) {
-          choice.setAttribute('aria-pressed', String(choice === button));
-        }
-      };
+      button.dataset.where = value;
+      button.onclick = () => setWhere(value);
       whereOptions.append(button);
     }
+    setWhere(where.value);
+
+    mealEditors.set(slot, () => {
+      const details = readDetails();
+      const title = details.title || details.restaurant;
+      if (!title) return { name: '', where: where.value };
+
+      const recipe = savedMeal
+        ? state.recipes.find(item => item.id === savedMeal.id)
+        : recipeFor({ name: title });
+      if (recipe) {
+        for (const [field, value] of Object.entries(details)) {
+          if (value !== initial[field]) recipe[field] = field === 'title' ? title : value;
+        }
+        return { name: recipe.title, where: where.value, recipeId: recipe.id };
+      }
+      const id = crypto.randomUUID();
+      state.recipes.push({ ...details, title, id });
+      return { name: title, where: where.value, recipeId: id };
+    });
 
     recipeChoices.ontoggle = () => {
       if (!recipeChoices.open) return;
@@ -123,9 +171,8 @@
         button.type = 'button';
         button.textContent = recipe.title;
         button.onclick = () => {
-          name.value = recipe.title;
-          recipeField.value = recipe.id;
-          updateMealLabel();
+          loadMeal(recipe);
+          setWhere(recipe.restaurant ? 'out' : 'home');
           recipeChoices.open = false;
           recipeSummary.focus();
         };
@@ -134,12 +181,12 @@
       if (!state.recipes.length) {
         const note = document.createElement('p');
         note.className = 'note';
-        note.textContent = 'Save a recipe below to choose it here.';
+        note.textContent = 'Add a meal and save the plan to use it again.';
         recipeButtons.append(note);
       }
     };
 
-    fields.append(legend, where, recipeField, recipeChoices, enterMeal, nameLabel, whereOptions);
+    fields.append(legend, where, recipeChoices, enterMeal, editor, whereOptions);
     return fields;
   }
 
@@ -159,7 +206,8 @@
     element('foodArchiveEmpty').hidden = Boolean(entries.length);
   }
 
-  function renderWeek() {
+  function renderWeek(openDays) {
+    mealEditors.clear();
     const week = state.weeks[selectedWeek] || { portions: 3, days: {} };
     const monday = localDate(selectedWeek);
     element('foodWeekTitle').textContent = weekLabel(selectedWeek);
@@ -170,7 +218,7 @@
       const tile = document.createElement('details');
       tile.className = 'panel plan-day';
       tile.dataset.weekday = date.getDay();
-      tile.open = selectedWeek === dateKey(thisMonday) ? dateKey(date) === dateKey(today) : day === 0;
+      tile.open = openDays ? openDays[day] : selectedWeek === dateKey(thisMonday) ? dateKey(date) === dateKey(today) : day === 0;
       const header = document.createElement('summary');
       header.textContent = date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
       const saved = week.days[day] || {};
@@ -202,19 +250,16 @@
   element('foodShopping').onclick = () => { renderShopping(); show('shopping'); };
   element('foodPlanForm').onsubmit = event => {
     event.preventDefault();
-    const fields = new FormData(event.currentTarget);
+    const openDays = [...element('foodDays').children].map(tile => tile.open);
     const days = {};
     for (let day = 0; day < 7; day += 1) {
       days[day] = Object.fromEntries(meals.map(({ id }) => [
-        id, {
-          name: fields.get(day + '-' + id + '-name').trim(),
-          where: fields.get(day + '-' + id + '-where'),
-          recipeId: fields.get(day + '-' + id + '-recipe') || undefined,
-        },
+        id, mealEditors.get(day + '-' + id)(),
       ]));
     }
-    state.weeks[selectedWeek] = { days, portions: Number(fields.get('portions')) };
-    renderWeek();
+    state.weeks[selectedWeek] = { days, portions: Number(element('foodPortions').value) };
+    renderWeek(openDays);
+    renderRecipes();
     save('Meal plan saved.', 'foodPlanStatus');
     renderMealGroceries();
   };
@@ -247,6 +292,7 @@
       id: recipeId || crypto.randomUUID(), title,
       ingredients: element('recipeIngredients').value.trim(),
       method: element('recipeMethod').value.trim(),
+      restaurant: element('recipeRestaurant').value.trim(),
     };
     const index = state.recipes.findIndex(item => item.id === recipe.id);
     if (index < 0) state.recipes.push(recipe);
@@ -291,6 +337,7 @@
     element('recipeTitle').value = recipe?.title || '';
     element('recipeIngredients').value = recipe?.ingredients || '';
     element('recipeMethod').value = recipe?.method || '';
+    element('recipeRestaurant').value = recipe?.restaurant || '';
     element('recipeStatus').textContent = '';
     updateRecipeLink();
     element(recipe ? 'recipeTitle' : 'recipeSource').focus();
