@@ -124,7 +124,7 @@
     const replaceMeal = document.createElement('button');
     replaceMeal.type = 'button';
     replaceMeal.className = 'meal-replace';
-    replaceMeal.hidden = !plan?.name;
+    replaceMeal.hidden = !plan?.name && plan?.where !== 'out';
     replaceMeal.textContent = 'Replace meal';
     replaceMeal.setAttribute('aria-controls', fields.id);
     replaceMeal.onclick = () => {
@@ -224,7 +224,7 @@
 
     const recipeChoices = document.createElement('details');
     const recipeSummary = document.createElement('summary');
-    recipeSummary.textContent = 'Search saved meals';
+    recipeSummary.textContent = 'Choose a meal';
     const searchLabel = document.createElement('label');
     searchLabel.textContent = 'Meal, restaurant, location or ingredient';
     const search = document.createElement('input');
@@ -249,10 +249,6 @@
     where.type = 'hidden';
     where.name = slot + '-where';
     where.value = plan?.where || 'home';
-    const whereOptions = document.createElement('div');
-    whereOptions.className = 'food-where';
-    whereOptions.setAttribute('role', 'group');
-    whereOptions.setAttribute('aria-label', 'Where to eat ' + meal.label.split(' · ')[0].toLowerCase());
     const locationStatus = document.createElement('p');
     locationStatus.className = 'note task-action-message';
     locationStatus.setAttribute('role', 'status');
@@ -328,31 +324,21 @@
       inputs.restaurant.closest('label').hidden = !eatingOut;
       inputs.location.closest('label').hidden = !eatingOut;
       updateMealLink();
-      for (const choice of whereOptions.children) {
-        choice.setAttribute('aria-pressed', String(choice.dataset.where === value));
-      }
     }
-    for (const [value, label] of [['home', 'At home'], ['out', 'Eating out']]) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = label;
-      button.dataset.where = value;
-      button.onclick = () => {
-        const week = state.weeks[selectedWeek] || { portions: Number(element('foodPortions').value), days: {} };
-        const dayMeals = week.days[day] || {};
-        if (!replacing && value !== (dayMeals[meal.id]?.where || 'home')) {
-          const nextDay = { ...dayMeals, [meal.id]: { name: '', ...dayMeals[meal.id], where: value } };
-          const nextWeek = { ...week, days: { ...week.days, [day]: nextDay } };
-          const nextState = { ...state, weeks: { ...state.weeks, [selectedWeek]: nextWeek } };
-          if (!save(label + ' saved.', locationStatus, nextState)) return;
-          renderPreview(nextDay[meal.id]);
-          renderMealGroceries();
-        }
-        setWhere(value);
-        setEditorOpen(true);
-      };
-      whereOptions.append(button);
-    }
+    const eatingOutChoice = document.createElement('button');
+    eatingOutChoice.type = 'button';
+    eatingOutChoice.className = 'recipe-row';
+    eatingOutChoice.textContent = 'Eating out';
+    eatingOutChoice.onclick = () => {
+      clearTimeout(draftTimer);
+      if (where.value !== 'out') loadMeal(undefined);
+      setWhere('out');
+      renderPreview({ where: 'out', name: inputs.title.value });
+      recipeChoices.open = false;
+      setEditorOpen(true);
+      inputs.restaurant.focus();
+    };
+    recipeChoices.append(eatingOutChoice);
     setWhere(where.value);
 
     function mealChanged(details) {
@@ -381,7 +367,7 @@
           details.method ||= (imported.instructions || []).join('\n');
         }
         const title = details.title || details.restaurant || (source ? new URL(source).hostname.replace(/^www\./, '') : '');
-        if (!title && replacing) return plan;
+        if (!title && replacing && where.value !== 'out') return plan;
         if (!title) return { name: '', where: where.value };
         details.source = source;
 
@@ -482,7 +468,7 @@
       preview.replaceChildren(photo, text);
     }
     renderPreview(plan);
-    fields.append(legend, where, recipeChoices, enterMeal, whereOptions, locationStatus, editor);
+    fields.append(legend, where, recipeChoices, enterMeal, locationStatus, editor);
     const card = document.createElement('div');
     card.className = 'meal-slot';
     card.append(preview, replaceMeal);
