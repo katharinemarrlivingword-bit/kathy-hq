@@ -142,6 +142,10 @@
     locationStatus.setAttribute('role', 'status');
     function setWhere(value) {
       where.value = value;
+      const eatingOut = value === 'out';
+      inputs.ingredients.closest('label').hidden = eatingOut;
+      inputs.method.closest('label').hidden = eatingOut;
+      inputs.restaurant.closest('label').hidden = !eatingOut;
       for (const choice of whereOptions.children) {
         choice.setAttribute('aria-pressed', String(choice.dataset.where === value));
       }
@@ -163,7 +167,7 @@
           renderMealGroceries();
         }
         setWhere(value);
-        if (value === 'out') setEditorOpen(true);
+        setEditorOpen(true);
       };
       whereOptions.append(button);
     }
