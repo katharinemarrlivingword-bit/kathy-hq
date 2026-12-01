@@ -120,6 +120,30 @@
       preview.setAttribute('aria-expanded', String(!fields.hidden));
       if (!fields.hidden) setEditorOpen(true);
     };
+    let replacing = false;
+    const replaceMeal = document.createElement('button');
+    replaceMeal.type = 'button';
+    replaceMeal.className = 'meal-replace';
+    replaceMeal.hidden = !plan?.name;
+    replaceMeal.textContent = 'Replace meal';
+    replaceMeal.setAttribute('aria-controls', fields.id);
+    replaceMeal.onclick = () => {
+      replacing = !replacing;
+      clearTimeout(draftTimer);
+      draftImport = undefined;
+      Object.keys(previewValues).forEach(field => delete previewValues[field]);
+      importStatus.textContent = '';
+      loadMeal(replacing ? undefined : recipeFor(plan), replacing ? '' : plan.name, replacing ? undefined : plan.recipeId);
+      setWhere(replacing ? 'home' : plan.where || 'home');
+      replaceMeal.textContent = replacing ? 'Cancel replacement' : 'Replace meal';
+      fields.hidden = false;
+      preview.setAttribute('aria-expanded', 'true');
+      setEditorOpen(true);
+      recipeChoices.open = replacing;
+      renderPreview(plan);
+      if (replacing) search.focus();
+      else replaceMeal.focus();
+    };
     const editor = document.createElement('div');
     editor.className = 'stack meal-editor';
     editor.hidden = !open;
@@ -316,7 +340,7 @@
       button.onclick = () => {
         const week = state.weeks[selectedWeek] || { portions: Number(element('foodPortions').value), days: {} };
         const dayMeals = week.days[day] || {};
-        if (value !== (dayMeals[meal.id]?.where || 'home')) {
+        if (!replacing && value !== (dayMeals[meal.id]?.where || 'home')) {
           const nextDay = { ...dayMeals, [meal.id]: { name: '', ...dayMeals[meal.id], where: value } };
           const nextWeek = { ...week, days: { ...week.days, [day]: nextDay } };
           const nextState = { ...state, weeks: { ...state.weeks, [selectedWeek]: nextWeek } };
@@ -357,12 +381,13 @@
           details.method ||= (imported.instructions || []).join('\n');
         }
         const title = details.title || details.restaurant || (source ? new URL(source).hostname.replace(/^www\./, '') : '');
+        if (!title && replacing) return plan;
         if (!title) return { name: '', where: where.value };
         details.source = source;
 
         const recipe = savedRecipeId
           ? state.recipes.find(item => item.id === savedRecipeId)
-          : recipeFor({ name: title });
+          : (replacing ? undefined : recipeFor({ name: title }));
         if (recipe) {
           for (const [field, value] of Object.entries(details)) {
             if (value !== initial[field]) recipe[field] = field === 'title' ? title : value;
@@ -458,7 +483,10 @@
     }
     renderPreview(plan);
     fields.append(legend, where, recipeChoices, enterMeal, whereOptions, locationStatus, editor);
-    return { preview, fields };
+    const card = document.createElement('div');
+    card.className = 'meal-slot';
+    card.append(preview, replaceMeal);
+    return { card, fields };
   }
 
   function renderArchive() {
@@ -504,7 +532,7 @@
       const slots = meals.map(meal => addMeal(day, meal, saved[meal.id], openMeals?.has('meal-' + day + '-' + meal.id)));
       const previews = document.createElement('div');
       previews.className = 'meal-previews';
-      previews.append(...slots.map(slot => slot.preview));
+      previews.append(...slots.map(slot => slot.card));
       tile.append(heading, previews, ...slots.map(slot => slot.fields));
       return tile;
     });

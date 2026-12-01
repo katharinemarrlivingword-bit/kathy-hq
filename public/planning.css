@@ -371,6 +371,7 @@ summary::-webkit-details-marker { display: none; }
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+.meal-slot { display: grid; align-content: start; min-width: 0; }
 .plan .meal-preview {
   display: grid;
   grid-template-columns: clamp(42px, 12vw, 68px) minmax(0, 1fr);
@@ -425,6 +426,7 @@ summary::-webkit-details-marker { display: none; }
 #recipeNew { width: calc(100% - 24px); }
 .plan .browse-meals,
 .plan .meal-delete,
+.plan .meal-replace,
 #recipeDelete {
   justify-self: end;
   min-height: 34px;
