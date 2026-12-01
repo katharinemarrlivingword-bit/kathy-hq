@@ -129,7 +129,7 @@ button:disabled { opacity: 0.65; cursor: default; }
 
 .bottom {
   bottom: env(safe-area-inset-bottom, 0px);
-  grid-template-columns: repeat(5, minmax(0, 1fr)) 56px;
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr) repeat(4, minmax(0, 1fr)) 56px;
   gap: 6px;
   padding: 10px 7px 13px;
   background: var(--baby-pink);
@@ -172,7 +172,7 @@ button:disabled { opacity: 0.65; cursor: default; }
   margin-top: 4px;
 }
 .compact-tasks .task-metadata small { margin: 0; }
-#todayTasks .task-heading small { font-size: 10px; white-space: nowrap; }
+:is(#todayTasks, #tomorrowTasks) .task-heading small { font-size: 10px; white-space: nowrap; }
 .task-list-label {
   padding: 2px 6px;
   border-radius: 999px;
@@ -409,7 +409,7 @@ summary::-webkit-details-marker { display: none; }
 #foodShopping { width: 100%; background: var(--button-teal); }
 
 @media (max-width: 420px) {
-  .bottom { grid-template-columns: repeat(5, minmax(0, 1fr)) 50px; gap: 3px; padding-inline: 5px; }
+  .bottom { grid-template-columns: minmax(0, 1fr) max-content repeat(4, minmax(0, 1fr)) 50px; gap: 3px; padding-inline: 5px; }
   .bottom button { padding-inline: 1px; font-size: 11px; }
 }
 
@@ -607,6 +607,7 @@ button.done-link {
 }
 
 .bottom [data-screen="today"] { --button-fill: #06474f; }
+.bottom [data-screen="tomorrow"] { --button-fill: #2f6271; }
 .bottom [data-screen="work"] { --button-fill: #12647a; }
 .bottom [data-screen="all-tasks"] {
   --button-fill: #c79b24;

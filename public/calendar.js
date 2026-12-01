@@ -7,10 +7,11 @@
   const note = document.getElementById('calendarNote');
   const list = document.getElementById('calendarEvents');
   const diary = document.getElementById('diaryEvents');
+  const tomorrowDiary = document.getElementById('tomorrowEvents');
   const weekList = document.getElementById('weekCalendar');
   const inspections = document.getElementById('inspectionEvents');
   const inspectionScreen = document.getElementById('inspections');
-  const notices = ['calendarMonthNotice', 'diaryNotice', 'weekCalendarNotice']
+  const notices = ['calendarMonthNotice', 'diaryNotice', 'tomorrowNotice', 'weekCalendarNotice']
     .map(id => document.getElementById(id));
   const manage = document.getElementById('calendarManage');
   let firstView = true;
@@ -225,6 +226,9 @@
       return true;
     });
     renderEvents(diary, eventsBetween(remaining, today, midnight), 'No more events today.');
+    const followingMidnight = new Date(midnight);
+    followingMidnight.setDate(midnight.getDate() + 1);
+    renderEvents(tomorrowDiary, eventsBetween(remaining, midnight, followingMidnight), 'No events tomorrow.');
     renderEvents(weekList, remaining, 'No remaining calendar events for today or the next 7 days.', true);
     agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(0, nextRefresh - Date.now()));
   }
@@ -277,6 +281,7 @@
         const todayMessage = loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see today’s events.';
         renderEvents(list, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see the month ahead.');
         renderEvents(diary, [], todayMessage);
+        renderEvents(tomorrowDiary, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see tomorrow’s events.');
         renderEvents(weekList, [], loaded.length
           ? 'Your calendars could not load.'
           : 'Connect Google Calendar to see the week ahead.');
@@ -286,7 +291,7 @@
       }
     } catch {
       if (load === latestLoad) {
-        for (const target of [list, diary, weekList]) {
+        for (const target of [list, diary, tomorrowDiary, weekList]) {
           renderEvents(target, [], 'Calendar events could not load. Refresh and try again.');
         }
         for (const notice of notices) notice.hidden = true;

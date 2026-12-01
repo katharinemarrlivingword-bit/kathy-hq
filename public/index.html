@@ -42,6 +42,30 @@
     </section>
   </div>
 </section>
+<section class="screen" id="tomorrow">
+  <div class="stack today-sections">
+    <section class="today-panel" aria-labelledby="tomorrowDiaryTitle">
+      <header class="hero">
+        <h2 id="tomorrowDiaryTitle">Tomorrow’s Diary</h2>
+        <div class="hero-art week-art">
+          <div class="diary-calendar">
+            <img src="/images/week-calendar.png" width="256" height="256" alt="" draggable="false">
+            <time id="tomorrowIconDate"></time>
+          </div>
+        </div>
+      </header>
+      <p id="tomorrowNotice" class="note" role="status" hidden></p>
+      <div class="tasklist" id="tomorrowEvents"><div class="empty">Loading tomorrow’s diary…</div></div>
+    </section>
+    <section class="today-panel compact-tasks" aria-labelledby="tomorrowTasksTitle">
+      <header class="hero">
+        <h2 id="tomorrowTasksTitle">Tomorrow’s Tasks</h2>
+        <div class="hero-art"><img src="/images/today-checklist.png" width="256" height="248" alt="" draggable="false"></div>
+      </header>
+      <div class="tasklist" id="tomorrowTasks"></div>
+    </section>
+  </div>
+</section>
 <section class="screen" id="calendar"><h2>Calendar</h2>
 <h3>Next 30 days</h3>
 <p id="calendarMonthRange" class="note"></p>
@@ -160,7 +184,7 @@
   </form>
 </section><section class="screen" id="wishlist"><h2>Wish List</h2><div class="empty">Your wish list will live here.</div></section><section class="screen" id="backburner"><h2>Back Burner</h2><div class="empty">Deliberately parked home things will live here.</div></section>
 <section class="screen" id="done"><h2>Done</h2></section>
-<nav class="bottom"><button class="active" data-screen="today">Today</button><button data-screen="calendar" hidden>Calendar</button><button class="inbox-nav" data-screen="inbox"><img src="/images/inbox-tray.png" alt="" width="360" height="276" draggable="false"><span>Inbox</span></button><button data-screen="work">Work</button><button data-screen="home">Home</button><button data-screen="all-tasks">All Tasks</button><button type="button" class="done-nav" data-screen="done"><img src="/images/done-check.png" alt="" width="256" height="229" draggable="false"><span>Finished Items</span></button></nav></div>
+<nav class="bottom"><button class="active" data-screen="today">Today</button><button data-screen="tomorrow">Tomorrow</button><button data-screen="calendar" hidden>Calendar</button><button class="inbox-nav" data-screen="inbox"><img src="/images/inbox-tray.png" alt="" width="360" height="276" draggable="false"><span>Inbox</span></button><button data-screen="work">Work</button><button data-screen="home">Home</button><button data-screen="all-tasks">All Tasks</button><button type="button" class="done-nav" data-screen="done"><img src="/images/done-check.png" alt="" width="256" height="229" draggable="false"><span>Finished Items</span></button></nav></div>
 <script>
 const screens = new Map([...document.querySelectorAll('.screen')].map(screen => [screen.id, screen]));
 const nav = document.querySelectorAll('.bottom button');
@@ -206,8 +230,11 @@ function updateDiaryIconDate() {
 
   const nextMidnight = new Date(now);
   nextMidnight.setHours(24, 0, 0, 0);
+  const tomorrowIcon = document.getElementById('tomorrowIconDate');
+  tomorrowIcon.dateTime = dateKey(nextMidnight);
+  tomorrowIcon.textContent = diaryIconDateFormat.format(nextMidnight);
   clearTimeout(diaryIconDateTimer);
-  diaryIconDateTimer = setTimeout(updateDiaryIconDate, nextMidnight - now);
+  diaryIconDateTimer = setTimeout(() => { updateDiaryIconDate(); renderTaskOverview(); }, nextMidnight - now);
 }
 updateDiaryIconDate();
 window.addEventListener('pageshow', updateDiaryIconDate);

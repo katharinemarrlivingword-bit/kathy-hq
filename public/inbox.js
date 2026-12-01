@@ -254,6 +254,12 @@ function renderTaskOverview(tasks = currentTasks) {
     const due = task.dueDate && dateKey(task.dueDate);
     return (due && due <= first) || (task.startDate && dateKey(task.startDate) === first);
   }), 'Nothing due today or overdue.');
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  const next = dateKey(tomorrow);
+  renderTasks('tomorrowTasks', all.filter(task =>
+    dateKey(task.dueDate) === next || dateKey(task.startDate) === next
+  ), 'No tasks scheduled for tomorrow.', tomorrow);
   renderTasks('upcomingTasks', all.filter(task => {
     const date = dateKey(task.dueDate || task.startDate);
     return date && date > first && date <= last;
@@ -304,7 +310,7 @@ function renderLocalTask(item, list) {
   const finished = section === 'done';
   const dueDate = item.dueDate ? new Date(item.dueDate + 'T12:00:00') : null;
   const label = finished ? 'Completed' : dueDate
-    ? (list.id === 'todayTasks' ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
+    ? (['todayTasks', 'tomorrowTasks'].includes(list.id) ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
   const currentList = hqLists.find(candidate => candidate.id === section) || { id: section };
@@ -585,7 +591,7 @@ function dateChoices(label, choose) {
 
 const inboxCardRevisions = new WeakMap();
 
-function renderTasks(id, tasks, emptyText) {
+function renderTasks(id, tasks, emptyText, scheduledDay) {
   const list = document.getElementById(id);
   if (!tasks.length) {
     const empty = document.createElement('div');
@@ -624,6 +630,7 @@ function renderTasks(id, tasks, emptyText) {
       return cached;
     }
     function subtitle() {
+      if (scheduledDay) return compactTaskDate.format(scheduledDay);
       if (isTodayList) {
         const due = task.dueDate && dateKey(task.dueDate);
         const scheduled = due && due <= today ? task.dueDate : task.startDate;
