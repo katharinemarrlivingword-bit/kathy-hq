@@ -1,7 +1,6 @@
-const addInboxItemToShoppingList = (() => {
+(() => {
   const key = 'kathy_food_planning_v1';
   const meals = [{ id: 'brunch', label: 'Brunch' }, { id: 'dinner', label: 'Dinner' }];
-  const groceries = { monday: 'Monday Groceries', thursday: 'Thursday Groceries', other: 'Other Shopping' };
   const element = id => document.getElementById(id);
   const byDate = (date, days) => {
     const next = new Date(date);
@@ -14,7 +13,6 @@ const addInboxItemToShoppingList = (() => {
   const startWeek = today.getDay() === 0 ? byDate(thisMonday, 7) : thisMonday;
   let selectedWeek = dateKey(startWeek);
   let savingPlan = false;
-  let shoppingList = 'monday';
   let recipeId;
   let recipeRequest;
   let photoCheckedFor;
@@ -51,7 +49,6 @@ const addInboxItemToShoppingList = (() => {
     selectedWeek = date;
     element('foodPlanStatus').textContent = '';
     renderWeek();
-    renderShopping();
   }
 
   function recipeFor(plan) {
@@ -445,7 +442,7 @@ const addInboxItemToShoppingList = (() => {
       fields.replaceWith(compact.fields);
       if (returnFocus) compact.card.querySelector('.meal-preview').focus();
       renderRecipes();
-      renderMealGroceries();
+      renderGroceries();
       return true;
     }
 
@@ -595,7 +592,7 @@ const addInboxItemToShoppingList = (() => {
   element('foodMore').onclick = () => setPortions(Number(element('foodPortions').value) + 1);
   element('foodPrev').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), -7)));
   element('foodNext').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), 7)));
-  element('foodShopping').onclick = () => { renderShopping(); show('shopping'); };
+  element('foodShopping').onclick = () => show('shopping');
   element('foodPlanForm').onsubmit = async event => {
     event.preventDefault();
     if (savingPlan) return;
@@ -624,6 +621,8 @@ const addInboxItemToShoppingList = (() => {
       }
     }
     const submittedSlot = event.submitter?.closest('.meal-fields')?.id;
+    const previousRecipes = state.recipes;
+    state.recipes = previousRecipes.map(recipe => ({ ...recipe }));
     const days = {};
     for (let day = 0; day < 7; day += 1) {
       days[day] = Object.fromEntries(meals.map(({ id }) => {
@@ -631,13 +630,18 @@ const addInboxItemToShoppingList = (() => {
         return [id, editor.save(recipes.get(editor.linkToImport()))];
       }));
     }
-    state.weeks[week] = { days, portions: Number(element('foodPortions').value) };
+    const updatedWeek = { ...state.weeks[week], days, portions: Number(element('foodPortions').value) };
+    const next = { ...state, weeks: { ...state.weeks, [week]: updatedWeek } };
     const missing = [...recipes.values()].some(recipe => !recipe?.ingredients.length);
-    if (!save(missing ? 'Meal plan saved. Some recipe links need details entered by hand.' : 'Meal plan saved.', 'foodPlanStatus')) return;
+    const message = missing ? 'Meal plan saved. Some recipe links need details entered by hand.' : 'Meal plan saved.';
+    if (!save(message, 'foodPlanStatus', next)) {
+      state.recipes = previousRecipes;
+      return;
+    }
     renderWeek();
     renderRecipes();
     if (submittedSlot) element('foodDays').querySelector('[aria-controls="' + submittedSlot + '"]').focus();
-    renderMealGroceries();
+    renderGroceries();
   };
 
   function renderRecipes() {
@@ -696,15 +700,16 @@ const addInboxItemToShoppingList = (() => {
       location: element('recipeLocation').value.trim(),
     };
     const index = state.recipes.findIndex(item => item.id === recipe.id);
-    if (index < 0) state.recipes.push(recipe);
-    else state.recipes[index] = recipe;
+    const recipes = [...state.recipes];
+    if (index < 0) recipes.push(recipe);
+    else recipes[index] = recipe;
+    if (!save('Recipe saved.', 'recipeStatus', { ...state, recipes })) return;
     recipeId = undefined;
     form.reset();
     form.hidden = true;
     renderRecipes();
-    save('Recipe saved.', 'recipeStatus');
     refreshMealPreviews();
-    renderMealGroceries();
+    renderGroceries();
   };
   function cancelRecipeImport() {
     recipeRequest?.abort();
@@ -773,7 +778,7 @@ const addInboxItemToShoppingList = (() => {
     renderRecipes();
     for (const editor of mealEditors.values()) editor.removeRecipe(recipe);
     refreshMealPreviews();
-    renderMealGroceries();
+    renderGroceries();
     return true;
   }
   element('recipeDelete').onclick = () => {
@@ -857,104 +862,71 @@ const addInboxItemToShoppingList = (() => {
     save('Cupboard staples saved.', 'cupboardStatus');
   };
 
-  const shoppingKey = () => selectedWeek + '/' + shoppingList;
-
-  function addInboxItem(destination, identity, title) {
-    const stored = JSON.parse(localStorage.getItem(key) || '{}');
-    const previousMove = stored.shoppingInboxMoves?.[identity];
-    if (previousMove) {
-      const [week, list] = previousMove.split('/');
-      return { destination: list, week: weekLabel(week) };
-    }
-
-    const current = { ...state, ...stored };
-    const targetKey = selectedWeek + '/' + destination;
-    const item = title.replace(/\s*\r?\n\s*/g, ' ').trim();
-    const append = existing => existing ? existing + '\n' + item : item;
-    const items = element('shoppingItems');
-    const draft = items.value;
-    const savedItems = state.shopping[targetKey] || '';
-    const nextState = {
-      ...current,
-      shopping: { ...current.shopping, [targetKey]: append(current.shopping[targetKey]) },
-      // Save the move with the list so retrying Inbox filing cannot append twice.
-      shoppingInboxMoves: { ...current.shoppingInboxMoves, [identity]: targetKey },
-    };
-
-    if (!save('', 'shoppingStatus', nextState)) throw new Error('Could not save the shopping list.');
-    if (targetKey === shoppingKey()) {
-      items.value = draft !== savedItems ? append(draft) : nextState.shopping[targetKey];
-    }
-    return { destination, week: weekLabel(selectedWeek) };
-  }
-
-  function renderMealGroceries() {
-    const groups = new Map();
+  function renderGroceries() {
+    const lines = [...tickTickGroceries.items];
     const missing = new Set();
-    const days = state.weeks[selectedWeek]?.days || {};
-    const nextWeek = dateKey(byDate(localDate(selectedWeek), 7));
-    const shoppingDays = shoppingList === 'monday' ? [days[1], days[2], days[3]]
-      : shoppingList === 'thursday' ? [days[4], days[5], days[6], state.weeks[nextWeek]?.days?.[0]]
-      : [];
-    for (const day of shoppingDays) {
-      for (const meal of meals) {
-        const plan = day?.[meal.id];
-        if (!plan?.name || plan.where === 'out') continue;
-        const recipe = recipeFor(plan);
-        const lines = recipe?.ingredients?.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-        if (!lines?.length) {
-          missing.add(plan.name);
-          continue;
+    const currentDay = todayKey();
+    for (const [week, plan] of Object.entries(state.weeks)) {
+      for (const [day, slots] of Object.entries(plan.days || {})) {
+        const date = dateKey(byDate(localDate(week), Number(day)));
+        if (!date || date < currentDay) continue;
+        for (const meal of meals) {
+          const entry = slots?.[meal.id];
+          if (!entry?.name || entry.where === 'out' || entry.name.trim().toLowerCase() === 'none') continue;
+          const ingredients = recipeFor(entry)?.ingredients;
+          const parts = (Array.isArray(ingredients) ? ingredients : (ingredients || '').split(/\r?\n/))
+            .filter(line => line.trim());
+          if (parts.length) lines.push(...parts);
+          else missing.add(entry.name);
         }
-        const group = groups.get(recipe.id);
-        if (group) group.count += 1;
-        else groups.set(recipe.id, { name: recipe.title, lines, count: 1 });
       }
     }
 
-    const list = element('mealGroceriesList');
-    list.replaceChildren(...Array.from(groups.values(), group => {
-      const section = document.createElement('section');
-      const heading = document.createElement('h4');
-      heading.textContent = group.name + (group.count > 1 ? ' · ' + group.count + ' meals, quantities per meal' : '');
-      const items = document.createElement('ul');
-      items.replaceChildren(...group.lines.map(line => {
-        const item = document.createElement('li');
-        item.textContent = line;
-        return item;
-      }));
-      section.append(heading, items);
-      return section;
+    const groceries = mergeGroceries(lines);
+    element('groceriesItems').replaceChildren(...groceries.map(line => {
+      const item = document.createElement('li');
+      item.textContent = line;
+      return item;
     }));
+    element('groceriesEmpty').hidden = groceries.length > 0;
     element('mealGroceriesNote').textContent = missing.size
       ? 'Recipe ingredients needed for ' + Array.from(missing).join(', ') + '.'
       : '';
-    element('mealGroceries').hidden = !groups.size && !missing.size;
+    element('groceriesStatus').textContent = {
+      loading: 'Loading TickTick Groceries…',
+      disconnected: 'Connect TickTick from the Inbox to see its Groceries items here.',
+      missing: 'No list named Groceries was found in TickTick.',
+      unavailable: tickTickGroceries.items.length
+        ? 'TickTick is unavailable. Showing its last loaded groceries.'
+        : 'Could not load TickTick Groceries. Open this page again to retry.',
+    }[tickTickGroceries.status] || '';
   }
 
-  function renderShopping() {
-    element('shoppingWeek').textContent = weekLabel(selectedWeek);
-    element('shoppingLabel').textContent = groceries[shoppingList];
-    element('shoppingItems').value = state.shopping[shoppingKey()] || '';
-    element('shoppingStatus').textContent = '';
-    renderMealGroceries();
-    document.querySelectorAll('[data-shopping]').forEach(button =>
-      button.setAttribute('aria-pressed', String(button.dataset.shopping === shoppingList)));
+  function renderShoppingArchive() {
+    const names = { monday: 'Monday Groceries', thursday: 'Thursday Groceries', other: 'Other Shopping' };
+    const notes = Object.entries(state.shopping).filter(([, items]) => items?.trim()).sort(([a], [b]) => b.localeCompare(a));
+    element('shoppingArchive').hidden = !notes.length;
+    element('shoppingArchiveItems').replaceChildren(...notes.map(([key, items]) => {
+      const [week, list] = key.split('/');
+      const note = document.createElement('section');
+      const heading = document.createElement('h3');
+      heading.textContent = weekLabel(week) + ' ' + localDate(week).getFullYear() + ' · ' + names[list];
+      const text = document.createElement('p');
+      text.className = 'shopping-note';
+      text.textContent = items;
+      note.append(heading, text);
+      return note;
+    }));
   }
 
-  document.querySelectorAll('[data-shopping]').forEach(button => {
-    button.onclick = () => { shoppingList = button.dataset.shopping; renderShopping(); };
+  document.addEventListener('ticktick-groceries', renderGroceries);
+  element('shopping').addEventListener('screen-shown', () => {
+    renderGroceries();
+    loadTickTick();
   });
-  element('shoppingPrev').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), -7)));
-  element('shoppingNext').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), 7)));
-  element('shoppingForm').onsubmit = event => {
-    event.preventDefault();
-    state.shopping[shoppingKey()] = element('shoppingItems').value.trim();
-    save('Shopping list saved.', 'shoppingStatus');
-  };
 
   renderRecipes();
   renderWeek();
-  renderShopping();
-  return addInboxItem;
+  renderShoppingArchive();
+  renderGroceries();
 })();

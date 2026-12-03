@@ -107,7 +107,7 @@ function taskFilingControls(dueDate, canFile, file, saveDate, includeShopping) {
   if (!canFile) return { menu: null, picker };
 
   const summary = picker.querySelector('summary');
-  const menu = listChoices(includeShopping ? [...taskLists, ...shoppingLists] : taskLists, target => {
+  const menu = listChoices(includeShopping ? [...taskLists, groceriesList] : taskLists, target => {
     if (target.deadline && !dueDate) {
       destination = target;
       summary.textContent = 'Choose a date to file in ' + target.name;
@@ -174,11 +174,9 @@ const taskLists = [
   { id: 'work-dated', name: 'Work With Deadline', deadline: true, picture: 'dated-calendar.png' },
   { id: 'work-undated', name: 'Work No Deadline', deadline: false, picture: 'undated-tray.png' },
 ];
-const shoppingLists = [
-  { id: 'monday', name: 'Mon Grocery List' },
-  { id: 'thursday', name: 'Thurs Groceries' },
-  { id: 'other', name: 'Other Shopping' },
-].map(list => ({ ...list, shopping: true, picture: 'shopping-basket.png' }));
+const groceriesList = { id: 'groceries', name: 'Groceries', picture: 'shopping-basket.png' };
+const shoppingSections = new Set([groceriesList.id, 'monday', 'thursday', 'other']);
+const pendingGroceryFiling = new Set();
 const filingLists = [
   ...taskLists,
   { id: 'wishlist', name: 'Wish List' },
@@ -226,15 +224,12 @@ function confirmFiling(sourceList, target) {
   taskMessage(list).textContent = 'Filed in ' + target.name + '.';
 }
 
-function moveInboxItemToShopping(list, target, identity, title, file) {
+function groceryDestination(list) {
+  if (tickTickGroceries.projectId) return tickTickGroceries.projectId;
   const message = taskMessage(list);
-  try {
-    const { destination, week } = addInboxItemToShoppingList(target.id, identity, title);
-    const savedList = shoppingLists.find(entry => entry.id === destination);
-    if (file(savedList)) message.textContent = 'Moved to ' + savedList.name + ' (' + week + ').';
-  } catch {
-    message.textContent = 'Could not finish moving this item. Try again.';
-  }
+  message.textContent = tickTickGroceries.status === 'missing'
+    ? 'Create a list named Groceries in TickTick first.'
+    : 'Open Groceries to refresh the TickTick connection, then try again.';
 }
 
 function fileLocally(item, target, dueDate) {
@@ -257,7 +252,7 @@ function renderTaskOverview(tasks = currentTasks) {
   const remote = currentTasks.filter(task => !filed.has(task.id));
   const local = entries.filter(item => {
     const section = sectionId(item);
-    return section !== 'done' && !shoppingLists.some(list => list.id === section);
+    return section !== 'done' && !shoppingSections.has(section);
   }).map(item => ({
     dueDate: item.dueDate ? item.dueDate + 'T12:00:00' : undefined,
     localItem: item,
@@ -360,11 +355,34 @@ function renderLocalTask(item, list) {
     return true;
   }
 
-  function file(target) {
+  async function file(target) {
     if (pendingTasks.has(identity)) return;
-    if (target.shopping) {
+    if (target === groceriesList) {
       if (!readCapturedInbox().some(entry => isSame(entry) && sectionId(entry) === 'inbox')) return;
-      moveInboxItemToShopping(list, target, 'local:' + identity, item.title, saved => updateFile(saved, item.dueDate));
+      const destination = groceryDestination(list);
+      if (!destination) return;
+      const message = taskMessage(list);
+      pendingTasks.add(identity);
+      fields.disabled = true;
+      message.textContent = 'Saving to TickTick…';
+      try {
+        if (!pendingGroceryFiling.has(identity)) {
+          const action = item.source
+            ? { action: 'move', taskId: item.source.id, projectId: item.source.projectId, destination }
+            : { action: 'create', title: item.title, destination };
+          await changeTickTickTask(action);
+          pendingGroceryFiling.add(identity);
+        }
+        if (updateFile(target, item.dueDate)) message.textContent = 'Moved to Groceries.';
+        pendingGroceryFiling.delete(identity);
+      } catch (error) {
+        message.textContent = pendingGroceryFiling.has(identity)
+          ? 'Saved to Groceries. Try again to finish filing this Inbox item.'
+          : error.message || 'Could not move this item to Groceries.';
+      } finally {
+        pendingTasks.delete(identity);
+        fields.disabled = false;
+      }
       return;
     }
     if (updateFile(target, item.dueDate)) confirmFiling(list, target);
@@ -717,24 +735,23 @@ function renderTasks(id, tasks, emptyText, scheduledDay) {
         id: 'ticktick:' + task.id, title: task.title, created: Date.now(),
         source: { id: task.id, projectId: task.projectId },
       }, target, task.dueDate && dateKey(task.dueDate));
-      if (!target.shopping) confirmFiling(list, target);
+      confirmFiling(list, target);
       card.remove();
       if (id === 'tickInbox' && !list.children.length) {
         renderTasks('tickInbox', [], 'No open TickTick Inbox tasks.');
       } else {
         shadeOpenTasks(list);
       }
-      return true;
     }
 
     const { menu, picker } = taskFilingControls(task.dueDate && dateKey(task.dueDate), inInbox, target => {
       if (pendingTasks.has(identity)) return;
-      if (target.shopping) {
-        if (classifiedTaskIds().has(task.id)) return;
-        moveInboxItemToShopping(list, target, 'ticktick:' + task.id, task.title, placeTask);
-      } else {
-        placeTask(target);
+      if (target === groceriesList) {
+        const destination = groceryDestination(list);
+        if (destination) save({ action: 'move', destination }, 'Moved to Groceries.');
+        return;
       }
+      placeTask(target);
       loadTickTick();
     }, (date, destination) => save({ action: 'date', ...inboxDueDate(task, date) }, 'Due date saved.', destination), id === 'tickInbox');
     if (menu) fields.append(menu);
@@ -753,8 +770,10 @@ function renderTasks(id, tasks, emptyText, scheduledDay) {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || lastTaskDay === todayKey()) return;
-  renderTaskOverview();
+  if (document.hidden) return;
+  const dayChanged = lastTaskDay !== todayKey();
+  if (!dayChanged && !document.getElementById('shopping').classList.contains('active')) return;
+  if (dayChanged) renderTaskOverview();
   loadTickTick();
 });
 

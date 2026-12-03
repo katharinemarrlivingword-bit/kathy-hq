@@ -116,7 +116,7 @@
     <button type="submit">Save meal plan</button>
     <p id="foodPlanStatus" class="note" role="status"></p>
   </form>
-  <button type="button" id="foodShopping">Shopping lists</button>
+  <button type="button" id="foodShopping">Groceries</button>
   <details class="panel">
     <summary>Saved meals and recipes</summary>
     <p id="recipeEmpty" class="note">No meals saved yet.</p>
@@ -161,27 +161,15 @@
   <section class="undated-tasks"><h3>No deadline</h3><div class="tasklist" id="allTasksUndated"></div></section>
 </section>
 <section class="screen plan" id="shopping">
-  <h2>Shopping</h2>
-  <div class="week-controls">
-    <button id="shoppingPrev" type="button" aria-label="Previous shopping week">Previous week</button>
-    <strong id="shoppingWeek"></strong>
-    <button id="shoppingNext" type="button" aria-label="Next shopping week">Next week</button>
-  </div>
-  <div class="plan-menu">
-    <button type="button" data-shopping="monday">Monday Groceries</button>
-    <button type="button" data-shopping="thursday">Thursday Groceries</button>
-    <button type="button" data-shopping="other">Other Shopping</button>
-  </div>
-  <section class="panel" id="mealGroceries" hidden>
-    <h3>From your meal plan</h3>
-    <div id="mealGroceriesList"></div>
-    <p id="mealGroceriesNote" class="note"></p>
-  </section>
-  <form id="shoppingForm" class="stack">
-    <label><span>Extra items for <span id="shoppingLabel"></span></span><textarea id="shoppingItems" rows="8" placeholder="One item per line"></textarea></label>
-    <button type="submit">Save shopping list</button>
-    <p id="shoppingStatus" class="note" role="status"></p>
-  </form>
+  <h2>Groceries</h2>
+  <p id="groceriesStatus" class="note" role="status"></p>
+  <ul id="groceriesItems" class="groceries-items"></ul>
+  <p id="groceriesEmpty" class="empty" hidden>No groceries on the list yet.</p>
+  <p id="mealGroceriesNote" class="note" role="status"></p>
+  <details id="shoppingArchive" class="panel" hidden>
+    <summary>Previously saved shopping notes</summary>
+    <div id="shoppingArchiveItems" class="stack"></div>
+  </details>
 </section><section class="screen" id="wishlist"><h2>Wish List</h2><div class="empty">Your wish list will live here.</div></section><section class="screen" id="backburner"><h2>Back Burner</h2><div class="empty">Deliberately parked home things will live here.</div></section>
 <section class="screen" id="done"><h2>Done</h2></section>
 <nav class="bottom"><button class="active" data-screen="today">Today</button><button data-screen="tomorrow">Tomorrow</button><button data-screen="calendar" hidden>Calendar</button><button class="inbox-nav" data-screen="inbox"><img src="/images/inbox-tray.png" alt="" width="360" height="276" draggable="false"><span>Inbox</span></button><button data-screen="work">Work</button><button data-screen="home">Home</button><button data-screen="all-tasks">All Tasks</button><button type="button" class="done-nav" data-screen="done"><img src="/images/done-check.png" alt="" width="256" height="229" draggable="false"><span>Finished Items</span></button></nav></div>
@@ -298,6 +286,13 @@ async function loadInboxTasks() {
 }
 
 let latestTickTickLoad = 0;
+let tickTickGroceries = { status: 'loading', projectId: undefined, items: [] };
+
+function showTickTickGroceries(status, projectId, items = tickTickGroceries.items) {
+  tickTickGroceries = { status, projectId, items };
+  document.dispatchEvent(new Event('ticktick-groceries'));
+}
+
 async function loadTickTick() {
   const load = ++latestTickTickLoad;
   const status = document.getElementById('tickStatus');
@@ -319,7 +314,7 @@ async function loadTickTick() {
           return (data.tasks || []).map(task => ({ ...task, projectId: task.projectId || project.id, _projectName: project.name || '' }));
         } catch (error) {
           if (error.status === 401) throw error;
-          return [];
+          return null;
         }
       })),
       loadInboxTasks().catch(error => {
@@ -329,17 +324,27 @@ async function loadTickTick() {
     ]);
 
     if (load !== latestTickTickLoad) return;
-    rememberTickTickTasks(detailed.flat().concat(inbox || []));
+    const groceryIndex = projects.findIndex(project => project.name?.trim().toLowerCase() === 'groceries');
+    const groceryTasks = detailed[groceryIndex];
+    if (groceryIndex === -1) showTickTickGroceries('missing', undefined, []);
+    else if (!groceryTasks) showTickTickGroceries('unavailable');
+    else showTickTickGroceries('ready', projects[groceryIndex].id,
+      groceryTasks.filter(task => task.status !== 2).map(task => task.title).filter(Boolean));
+
+    const detailedTasks = detailed.filter(Boolean).flat();
+    rememberTickTickTasks(detailedTasks.concat(inbox || []));
     const filed = classifiedTaskIds();
     const inboxTasks = (inbox || []).filter(task => task.status !== 2 && !filed.has(task.id))
       .map(task => ({ ...task, _projectName: 'Inbox' }));
-    const projectTasks = detailed.flat().filter(task => task.status !== 2 && !filed.has(task.id));
+    const projectTasks = detailedTasks.filter(task => task.status !== 2 && !filed.has(task.id));
     const inboxIds = new Set(inboxTasks.map(task => task.id));
     const all = projectTasks.filter(task => !inboxIds.has(task.id)).concat(inboxTasks);
     renderTaskOverview(all);
     renderTasks('tickInbox', inboxTasks, inbox ? 'No open TickTick Inbox tasks.' : 'Could not load TickTick Inbox tasks.');
   } catch (error) {
     if (load !== latestTickTickLoad) return;
+    if (error.status === 401) showTickTickGroceries('disconnected', undefined, []);
+    else showTickTickGroceries('unavailable');
     if (error.status === 401 && !hadToken && signInResult !== 'connected' && status.textContent !== 'Connected') return;
     note.textContent = 'TickTick needs reconnecting.';
     status.textContent = 'Needs reconnect';
@@ -350,4 +355,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/inbox.js" defer></script><script src="/calendar.js" defer></script><script src="/food.js" defer></script></body></html>
+</script><script src="/inbox.js" defer></script><script src="/calendar.js" defer></script><script src="/groceries.js" defer></script><script src="/food.js" defer></script></body></html>
