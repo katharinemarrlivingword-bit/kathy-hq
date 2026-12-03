@@ -162,6 +162,7 @@
 </section>
 <section class="screen plan" id="shopping">
   <h2>Groceries</h2>
+  <button class="action-button" id="otherShoppingLink" type="button" data-go="other-shopping">Other Shopping</button>
   <p id="groceriesStatus" class="note" role="status"></p>
   <ul id="groceriesItems" class="groceries-items"></ul>
   <p id="groceriesEmpty" class="empty" hidden>No groceries on the list yet.</p>
@@ -170,6 +171,19 @@
     <summary>Previously saved shopping notes</summary>
     <div id="shoppingArchiveItems" class="stack"></div>
   </details>
+</section>
+<section class="screen plan" id="other-shopping">
+  <h2>Other Shopping</h2>
+  <div class="week-controls">
+    <button id="otherShoppingPrev" type="button" aria-label="Previous shopping week">Previous week</button>
+    <strong id="otherShoppingWeek"></strong>
+    <button id="otherShoppingNext" type="button" aria-label="Next shopping week">Next week</button>
+  </div>
+  <form id="otherShoppingForm" class="stack">
+    <label>Extra items for Other Shopping <textarea id="otherShoppingItems" rows="8" placeholder="One item per line"></textarea></label>
+    <button type="submit">Save shopping list</button>
+    <p id="otherShoppingStatus" class="note" role="status"></p>
+  </form>
 </section><section class="screen" id="wishlist"><h2>Wish List</h2><div class="empty">Your wish list will live here.</div></section><section class="screen" id="backburner"><h2>Back Burner</h2><div class="empty">Deliberately parked home things will live here.</div></section>
 <section class="screen" id="done"><h2>Done</h2></section>
 <nav class="bottom"><button class="active" data-screen="today">Today</button><button data-screen="tomorrow">Tomorrow</button><button data-screen="calendar" hidden>Calendar</button><button class="inbox-nav" data-screen="inbox"><img src="/images/inbox-tray.png" alt="" width="360" height="276" draggable="false"><span>Inbox</span></button><button data-screen="work">Work</button><button data-screen="home">Home</button><button data-screen="all-tasks">All Tasks</button><button type="button" class="done-nav" data-screen="done"><img src="/images/done-check.png" alt="" width="256" height="229" draggable="false"><span>Finished Items</span></button></nav></div>

@@ -592,7 +592,7 @@ summary::-webkit-details-marker { display: none; }
 :is([data-go="wishlist"], [data-tone="wishlist"], [data-go="contractors"], [data-go="inbox"], [data-screen="inbox"], .connect.tick) { --button-fill: var(--button-rose); }
 :is([data-go="backburner"], [data-tone="backburner"]) { --button-fill: var(--button-berry); }
 :is([data-go="calendar"], [data-screen="calendar"], [data-go="inspections"], [data-go="all-work-tasks"], [data-tone="work-undated"], .connect.cal) { --button-fill: var(--button-aqua); }
-:is([data-go="changeovers"], [data-go="clients"], [data-go="work"], [data-screen="work"], [data-go="shopping"], [data-tone="groceries"]) { --button-fill: var(--button-teal); }
+:is([data-go="changeovers"], [data-go="clients"], [data-go="work"], [data-screen="work"], [data-go="shopping"], [data-tone="groceries"], [data-tone="other"]) { --button-fill: var(--button-teal); }
 :is([data-screen="all-tasks"], [data-tone="home-dated"]) { --button-fill: var(--button-teal); }
 :is([data-go="home"], [data-screen="home"], [data-go="all-home-tasks"], [data-tone="home-tasks"]) { --button-fill: var(--button-pine); }
 :is([data-go="today"], [data-screen="today"]) { --button-fill: var(--button-lagoon); }
@@ -651,6 +651,7 @@ button.done-link {
 }
 .groceries-items li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .shopping-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+#otherShoppingLink { margin-top: 12px; background: var(--button-teal); }
 #mealGroceriesNote:empty, #groceriesStatus:empty, .groceries-items:empty { display: none; }
 
 .task-add-list button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff; }

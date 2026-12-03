@@ -107,7 +107,7 @@ function taskFilingControls(dueDate, canFile, file, saveDate, includeShopping) {
   if (!canFile) return { menu: null, picker };
 
   const summary = picker.querySelector('summary');
-  const menu = listChoices(includeShopping ? [...taskLists, groceriesList] : taskLists, target => {
+  const menu = listChoices(includeShopping ? [...taskLists, groceriesList, otherShoppingList] : taskLists, target => {
     if (target.deadline && !dueDate) {
       destination = target;
       summary.textContent = 'Choose a date to file in ' + target.name;
@@ -175,7 +175,8 @@ const taskLists = [
   { id: 'work-undated', name: 'Work No Deadline', deadline: false, picture: 'undated-tray.png' },
 ];
 const groceriesList = { id: 'groceries', name: 'Groceries', picture: 'shopping-basket.png' };
-const shoppingSections = new Set([groceriesList.id, 'monday', 'thursday', 'other']);
+const otherShoppingList = { id: 'other', name: 'Other Shopping', picture: 'shopping-basket.png' };
+const shoppingSections = new Set([groceriesList.id, otherShoppingList.id, 'monday', 'thursday']);
 const pendingGroceryFiling = new Set();
 const filingLists = [
   ...taskLists,
@@ -230,6 +231,17 @@ function groceryDestination(list) {
   message.textContent = tickTickGroceries.status === 'missing'
     ? 'Create a list named Groceries in TickTick first.'
     : 'Open Groceries to refresh the TickTick connection, then try again.';
+}
+
+function moveToOtherShopping(list, identity, title, file) {
+  const message = taskMessage(list);
+  try {
+    const week = addInboxItemToOtherShopping(identity, title);
+    file();
+    message.textContent = 'Moved to Other Shopping (' + week + ').';
+  } catch {
+    message.textContent = 'Could not finish moving this item. Try again.';
+  }
 }
 
 function fileLocally(item, target, dueDate) {
@@ -357,6 +369,11 @@ function renderLocalTask(item, list) {
 
   async function file(target) {
     if (pendingTasks.has(identity)) return;
+    if (target === otherShoppingList) {
+      if (!readCapturedInbox().some(entry => isSame(entry) && sectionId(entry) === 'inbox')) return;
+      moveToOtherShopping(list, 'local:' + identity, item.title, () => updateFile(target, item.dueDate));
+      return;
+    }
     if (target === groceriesList) {
       if (!readCapturedInbox().some(entry => isSame(entry) && sectionId(entry) === 'inbox')) return;
       const destination = groceryDestination(list);
@@ -746,6 +763,12 @@ function renderTasks(id, tasks, emptyText, scheduledDay) {
 
     const { menu, picker } = taskFilingControls(task.dueDate && dateKey(task.dueDate), inInbox, target => {
       if (pendingTasks.has(identity)) return;
+      if (target === otherShoppingList) {
+        if (classifiedTaskIds().has(task.id)) return;
+        moveToOtherShopping(list, 'ticktick:' + task.id, task.title, () => placeTask(target));
+        loadTickTick();
+        return;
+      }
       if (target === groceriesList) {
         const destination = groceryDestination(list);
         if (destination) save({ action: 'move', destination }, 'Moved to Groceries.');

@@ -1,4 +1,4 @@
-(() => {
+const addInboxItemToOtherShopping = (() => {
   const key = 'kathy_food_planning_v1';
   const meals = [{ id: 'brunch', label: 'Brunch' }, { id: 'dinner', label: 'Dinner' }];
   const element = id => document.getElementById(id);
@@ -49,6 +49,7 @@
     selectedWeek = date;
     element('foodPlanStatus').textContent = '';
     renderWeek();
+    renderOtherShopping();
   }
 
   function recipeFor(plan) {
@@ -903,8 +904,9 @@
   }
 
   function renderShoppingArchive() {
-    const names = { monday: 'Monday Groceries', thursday: 'Thursday Groceries', other: 'Other Shopping' };
-    const notes = Object.entries(state.shopping).filter(([, items]) => items?.trim()).sort(([a], [b]) => b.localeCompare(a));
+    const names = { monday: 'Monday Groceries', thursday: 'Thursday Groceries' };
+    const notes = Object.entries(state.shopping).filter(([key, items]) =>
+      Object.hasOwn(names, key.split('/')[1]) && items?.trim()).sort(([a], [b]) => b.localeCompare(a));
     element('shoppingArchive').hidden = !notes.length;
     element('shoppingArchiveItems').replaceChildren(...notes.map(([key, items]) => {
       const [week, list] = key.split('/');
@@ -919,6 +921,46 @@
     }));
   }
 
+  const otherShoppingKey = () => selectedWeek + '/other';
+  const otherShoppingItems = element('otherShoppingItems');
+
+  function renderOtherShopping() {
+    element('otherShoppingWeek').textContent = weekLabel(selectedWeek);
+    otherShoppingItems.value = state.shopping[otherShoppingKey()] || '';
+    element('otherShoppingStatus').textContent = '';
+  }
+
+  element('otherShoppingPrev').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), -7)));
+  element('otherShoppingNext').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), 7)));
+  element('otherShoppingForm').onsubmit = event => {
+    event.preventDefault();
+    const stored = JSON.parse(localStorage.getItem(key) || '{}');
+    const current = { ...state, ...stored };
+    const shopping = { ...current.shopping, [otherShoppingKey()]: otherShoppingItems.value.trim() };
+    save('Shopping list saved.', 'otherShoppingStatus', { ...current, shopping });
+  };
+
+  function addInboxItem(identity, title) {
+    const stored = JSON.parse(localStorage.getItem(key) || '{}');
+    const previousMove = stored.shoppingInboxMoves?.[identity];
+    if (previousMove?.endsWith('/other')) return weekLabel(previousMove.split('/')[0]);
+
+    const current = { ...state, ...stored };
+    const listKey = otherShoppingKey();
+    const item = title.replace(/\s*\r?\n\s*/g, ' ').trim();
+    const append = existing => existing ? existing + '\n' + item : item;
+    const draft = otherShoppingItems.value;
+    const wasEdited = draft !== (state.shopping[listKey] || '');
+    const shopping = { ...current.shopping, [listKey]: append(current.shopping[listKey]) };
+    const shoppingInboxMoves = { ...current.shoppingInboxMoves, [identity]: listKey };
+
+    if (!save('', 'otherShoppingStatus', { ...current, shopping, shoppingInboxMoves })) {
+      throw new Error('Could not save Other Shopping.');
+    }
+    otherShoppingItems.value = wasEdited ? append(draft) : shopping[listKey];
+    return weekLabel(selectedWeek);
+  }
+
   document.addEventListener('ticktick-groceries', renderGroceries);
   element('shopping').addEventListener('screen-shown', () => {
     renderGroceries();
@@ -927,6 +969,8 @@
 
   renderRecipes();
   renderWeek();
+  renderOtherShopping();
   renderShoppingArchive();
   renderGroceries();
+  return addInboxItem;
 })();
