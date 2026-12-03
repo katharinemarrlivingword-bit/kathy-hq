@@ -62,7 +62,7 @@
       const label = document.createElement('span');
       label.textContent = calendar.name + (calendar.loaded ? '' : ' (could not load)');
       const remove = document.createElement('button');
-      remove.className = 'back calendar-disconnect';
+      remove.className = 'calendar-disconnect';
       remove.type = 'button';
       remove.textContent = 'Disconnect';
       remove.setAttribute('aria-label', 'Disconnect ' + calendar.name);

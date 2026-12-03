@@ -100,7 +100,18 @@ const addInboxItemToOtherShopping = (() => {
     }).join('\n');
   }
 
-  function addMeal(day, meal, plan) {
+  function mealDisplayName(entry, recipe) {
+    return (entry?.where === 'out' && recipe?.restaurant) || recipe?.title || entry?.name;
+  }
+
+  function isBlankMeal(entry, name) {
+    return Boolean(entry?.blank) || name?.trim().toLowerCase() === 'none' || (!name && entry?.where !== 'out');
+  }
+
+  function addMeal(day, meal, savedPlan) {
+    const savedRecipe = recipeFor(savedPlan);
+    const plan = isBlankMeal(savedPlan, mealDisplayName(savedPlan, savedRecipe))
+      ? { name: '', where: 'home', blank: true } : savedPlan;
     const fields = document.createElement('fieldset');
     const legend = document.createElement('legend');
     legend.textContent = meal.label;
@@ -495,8 +506,8 @@ const addInboxItemToOtherShopping = (() => {
     function renderPreview(entry) {
       const recipe = recipeFor(entry);
       const eatingOut = entry?.where === 'out';
-      const name = (eatingOut && recipe?.restaurant) || recipe?.title || entry?.name;
-      const blank = Boolean(entry?.blank) || name?.trim().toLowerCase() === 'none';
+      const name = mealDisplayName(entry, recipe);
+      const blank = isBlankMeal(entry, name);
       preview.classList.toggle('meal-preview-empty', blank);
       if (blank) {
         preview.textContent = meal.label;
@@ -520,7 +531,7 @@ const addInboxItemToOtherShopping = (() => {
       type.className = 'meal-preview-type';
       type.textContent = meal.label;
       const title = document.createElement('strong');
-      title.textContent = name || (eatingOut ? 'Eating out' : 'Add a meal');
+      title.textContent = name || 'Eating out';
       text.append(type, title);
       preview.replaceChildren(photo, text);
     }

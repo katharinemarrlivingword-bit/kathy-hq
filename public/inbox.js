@@ -494,6 +494,16 @@ function setupTaskSections() {
     const screen = sharedList?.closest('.screen') || document.getElementById(section.id);
     const heading = screen.querySelector('h2');
     const listName = sharedList ? heading.textContent : section.name;
+    if (section.id === 'inbox') {
+      const tools = document.createElement('div');
+      tools.className = 'local-tools inbox-tools';
+      const done = illustratedListButton(doneList);
+      done.classList.add('done-link');
+      done.onclick = () => show('done');
+      tools.append(done);
+      heading.after(tools);
+      continue;
+    }
     if (section.id === 'inspections') {
       const list = document.createElement('div');
       list.className = 'tasklist';
@@ -534,13 +544,6 @@ function setupTaskSections() {
       heading.after(tools);
     }
     tools.append(add);
-    if (section.id === 'inbox') {
-      const done = illustratedListButton(doneList);
-      done.classList.add('done-link');
-      done.onclick = () => show('done');
-      tools.classList.add('inbox-tools');
-      tools.append(done);
-    }
     tools.append(editor);
     function saveTask(target, date) {
       const title = input.value.trim();
@@ -579,9 +582,23 @@ function setupTaskSections() {
   }
 
   const capture = document.getElementById('capture');
+  const thought = document.getElementById('thoughtButton');
   const input = document.getElementById('captureText');
   const status = document.getElementById('captureStatus');
   const inbox = hqLists.find(section => section.id === 'inbox');
+  function showCapture(visible) {
+    capture.hidden = !visible;
+    thought.setAttribute('aria-expanded', String(visible));
+    if (visible) input.focus();
+    else thought.focus();
+  }
+  thought.onclick = () => {
+    status.textContent = '';
+    showCapture(capture.hidden);
+  };
+  capture.onkeydown = event => {
+    if (event.key === 'Escape') showCapture(false);
+  };
   input.oninput = () => { status.textContent = ''; };
   capture.onsubmit = event => {
     event.preventDefault();
@@ -590,8 +607,14 @@ function setupTaskSections() {
       input.focus();
       return;
     }
-    fileLocally({ title, created: Date.now() }, inbox);
+    try {
+      fileLocally({ title, created: Date.now() }, inbox);
+    } catch {
+      status.textContent = 'Could not save your thought. Try again.';
+      return;
+    }
     capture.reset();
+    showCapture(false);
     status.textContent = 'Saved to Inbox.';
   };
 }
