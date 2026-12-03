@@ -348,6 +348,15 @@ const addInboxItemToShoppingList = (() => {
       inputs.restaurant.focus();
     };
     recipeChoices.append(eatingOutChoice);
+    const leaveBlank = document.createElement('button');
+    leaveBlank.type = 'button';
+    leaveBlank.textContent = 'Leave blank';
+    leaveBlank.hidden = Boolean(plan?.blank);
+    leaveBlank.onclick = () => {
+      if (savingPlan) return;
+      clearTimeout(draftTimer);
+      saveMealSlot({ name: '', where: 'home', blank: true }, 'Meal left blank.');
+    };
     setWhere(where.value);
 
     function mealChanged(details) {
@@ -376,6 +385,7 @@ const addInboxItemToShoppingList = (() => {
           details.method ||= (imported.instructions || []).join('\n');
         }
         const title = details.title || details.restaurant || (source ? new URL(source).hostname.replace(/^www\./, '') : '');
+        if (!title && plan?.blank && where.value === 'home') return plan;
         if (!title && replacing && where.value !== 'out') return plan;
         if (!title) return { name: '', where: where.value };
         details.source = source;
@@ -417,17 +427,18 @@ const addInboxItemToShoppingList = (() => {
       const link = current.linkToImport();
       if (link && !imported) imported = await requestDraft(link);
       if (mealEditors.get(slot) !== current || current.linkToImport() !== link || savingPlan) return;
-      const week = state.weeks[selectedWeek] || { days: {} };
       const previousRecipes = state.recipes;
       state.recipes = previousRecipes.map(recipe => ({ ...recipe }));
       const entry = current.save(imported);
+      if (!saveMealSlot(entry, 'Meal saved.')) state.recipes = previousRecipes;
+    }
+
+    function saveMealSlot(entry, message) {
+      const week = state.weeks[selectedWeek] || { days: {} };
       const days = { ...week.days, [day]: { ...week.days[day], [meal.id]: entry } };
       const updatedWeek = { days, portions: Number(element('foodPortions').value) };
       const next = { ...state, weeks: { ...state.weeks, [selectedWeek]: updatedWeek } };
-      if (!save('Meal saved.', 'foodPlanStatus', next)) {
-        state.recipes = previousRecipes;
-        return;
-      }
+      if (!save(message, 'foodPlanStatus', next)) return false;
       const returnFocus = fields.contains(document.activeElement);
       const compact = addMeal(day, meal, entry);
       card.replaceWith(compact.card);
@@ -435,6 +446,7 @@ const addInboxItemToShoppingList = (() => {
       if (returnFocus) compact.card.querySelector('.meal-preview').focus();
       renderRecipes();
       renderMealGroceries();
+      return true;
     }
 
     function renderMealChoices() {
@@ -483,6 +495,11 @@ const addInboxItemToShoppingList = (() => {
     };
 
     function renderPreview(entry) {
+      preview.classList.toggle('meal-preview-empty', Boolean(entry?.blank));
+      if (entry?.blank) {
+        preview.textContent = meal.label.split(' · ')[0];
+        return;
+      }
       const recipe = recipeFor(entry);
       const photo = document.createElement('span');
       photo.className = 'meal-preview-photo';
@@ -508,7 +525,7 @@ const addInboxItemToShoppingList = (() => {
       preview.replaceChildren(photo, text);
     }
     renderPreview(plan);
-    fields.append(legend, where, recipeChoices, enterMeal, locationStatus, editor);
+    fields.append(legend, where, recipeChoices, enterMeal, leaveBlank, locationStatus, editor);
     const card = document.createElement('div');
     card.className = 'meal-slot';
     card.append(preview, replaceMeal);

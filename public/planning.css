@@ -386,6 +386,11 @@ summary::-webkit-details-marker { display: none; }
   text-align: left;
 }
 .plan .meal-preview[data-meal="dinner"] { background: #edf9f7; border-color: #c8e5e0; }
+.plan .meal-preview-empty {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: calc(clamp(42px, 12vw, 68px) + 14px);
+  padding-inline: 12px;
+}
 .plan .meal-preview[aria-expanded="true"] { border-color: var(--button-rose); }
 .meal-preview-photo {
   aspect-ratio: 1;
