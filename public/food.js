@@ -495,15 +495,17 @@ const addInboxItemToShoppingList = (() => {
     };
 
     function renderPreview(entry) {
-      preview.classList.toggle('meal-preview-empty', Boolean(entry?.blank));
-      if (entry?.blank) {
+      const recipe = recipeFor(entry);
+      const eatingOut = entry?.where === 'out';
+      const name = (eatingOut && recipe?.restaurant) || recipe?.title || entry?.name;
+      const blank = Boolean(entry?.blank) || name?.trim().toLowerCase() === 'none';
+      preview.classList.toggle('meal-preview-empty', blank);
+      if (blank) {
         preview.textContent = meal.label.split(' · ')[0];
         return;
       }
-      const recipe = recipeFor(entry);
       const photo = document.createElement('span');
       photo.className = 'meal-preview-photo';
-      const eatingOut = entry?.where === 'out';
       photo.classList.toggle('taverna-icon', eatingOut);
       const source = eatingOut ? '/images/greek-taverna.png' : secureUrl(recipe?.photo);
       if (source) {
@@ -520,7 +522,7 @@ const addInboxItemToShoppingList = (() => {
       type.className = 'meal-preview-type';
       type.textContent = meal.label;
       const title = document.createElement('strong');
-      title.textContent = (eatingOut && recipe?.restaurant) || recipe?.title || entry?.name || (entry?.where === 'out' ? 'Eating out' : 'Add a meal');
+      title.textContent = name || (eatingOut ? 'Eating out' : 'Add a meal');
       text.append(type, title);
       preview.replaceChildren(photo, text);
     }
