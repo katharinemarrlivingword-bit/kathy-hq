@@ -1,6 +1,6 @@
 const addInboxItemToShoppingList = (() => {
   const key = 'kathy_food_planning_v1';
-  const meals = [{ id: 'brunch', label: 'Brunch · 12 noon' }, { id: 'dinner', label: 'Dinner · 6 pm' }];
+  const meals = [{ id: 'brunch', label: 'Brunch' }, { id: 'dinner', label: 'Dinner' }];
   const groceries = { monday: 'Monday Groceries', thursday: 'Thursday Groceries', other: 'Other Shopping' };
   const element = id => document.getElementById(id);
   const byDate = (date, days) => {
@@ -501,7 +501,7 @@ const addInboxItemToShoppingList = (() => {
       const blank = Boolean(entry?.blank) || name?.trim().toLowerCase() === 'none';
       preview.classList.toggle('meal-preview-empty', blank);
       if (blank) {
-        preview.textContent = meal.label.split(' · ')[0];
+        preview.textContent = meal.label;
         return;
       }
       const photo = document.createElement('span');
