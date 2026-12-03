@@ -143,6 +143,16 @@ button:disabled { opacity: 0.65; cursor: default; }
 .work-tiles :is([data-go="inspections"], [data-go="changeovers"]) { grid-column: span 3; }
 .work-tiles :is([data-go="clients"], [data-go="properties"], [data-go="contractors"]) { font-size: clamp(13px, 3.8vw, 18px); }
 .work-tiles .tile img { max-width: 100%; }
+.work-tiles .tile small { color: inherit; font-size: 12px; font-weight: 650; }
+.backup-link { margin-top: 16px; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.backup-actions > *, .backup-link, #backupRestore, #backupReload, .saved-data-warning button {
+  --button-fill: var(--button-teal);
+}
+.backup-actions .secondary-action, .action-button.secondary-action { --button-fill: var(--button-aqua); }
+.backup-actions button, .calendar-recovery button { min-height: 44px; padding: 8px 12px; font-size: 14px; }
+.saved-data-warning { margin-bottom: 12px; background: var(--baby-pink); }
+.saved-data-warning button, #backupReload { margin-top: 8px; }
 
 .bottom {
   bottom: env(safe-area-inset-bottom, 0px);
@@ -164,6 +174,44 @@ button:disabled { opacity: 0.65; cursor: default; }
 .app { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
 
 .today-sections { gap: 18px; }
+.today-focus { background: var(--work-card); }
+#todayFocus { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#todayFocus h3 { margin: 0 0 3px; font-size: 14px; }
+#todayFocusName { font-size: 19px; font-weight: 800; overflow-wrap: anywhere; }
+#todayFocusOpen { --button-fill: var(--button-teal); }
+.today-later > summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--baby-pink);
+  font-weight: 800;
+}
+.today-later[open] > summary { margin-bottom: 12px; }
+.calendar-recovery .note:empty { display: none; }
+.calendar-recovery.needs-attention {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--baby-pink);
+}
+.calendar-recovery.needs-attention .note { margin: 0; color: var(--navy); font-weight: 750; }
+.overdue-label { display: none; }
+[data-task-status="overdue"] .overdue-label {
+  display: inline-block;
+  width: fit-content;
+  padding: 3px 7px;
+  border-radius: 10px;
+  color: var(--navy);
+  background: var(--status-overdue);
+  font-size: 12px;
+  font-weight: 800;
+}
+.screen h2:focus-visible, #todayLater article:focus-visible, .grocery-check input:focus-visible {
+  outline: 3px solid var(--button-lagoon);
+  outline-offset: 3px;
+}
 .today-panel > .tasklist { margin-top: 8px; }
 .today-panel > .tasklist > .empty { margin-top: 0; }
 .upcoming-tasks { margin-top: 18px; }
@@ -663,12 +711,18 @@ button.done-link {
 
 .groceries-items {
   margin: 12px 0;
-  padding-inline-start: 24px;
+  padding: 0;
+  list-style: none;
   overflow-wrap: anywhere;
 }
-.groceries-items li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.groceries-items li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.grocery-check { display: flex; align-items: center; gap: 10px; flex: 1; min-height: 44px; cursor: pointer; }
+.plan .grocery-check input[type="checkbox"] { width: 23px; height: 23px; min-width: 23px; margin: 0; accent-color: var(--button-teal); }
+.grocery-check small { display: block; color: var(--muted); font-weight: 600; }
+.groceries-items .bought .grocery-name { text-decoration: line-through; }
+.groceries-items .action-button { min-height: 44px; padding: 8px 12px; font-size: 13px; }
 .shopping-note { white-space: pre-wrap; overflow-wrap: anywhere; }
-#mealGroceriesNote:empty, #groceriesStatus:empty, .groceries-items:empty { display: none; }
+#mealGroceriesNote:empty, #groceriesStatus:empty, #groceriesProgress:empty, .groceries-items:empty { display: none; }
 
 .task-add-list button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff; }
 .task-add-date .date-grid .action-button { min-height: 54px; }

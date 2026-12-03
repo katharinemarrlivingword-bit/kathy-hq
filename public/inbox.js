@@ -151,7 +151,10 @@ function taskCard(title, subtitle, dueDate, finished, listLabel, taskGroup) {
   name.textContent = title;
   const note = document.createElement('small');
   note.textContent = subtitle;
-  heading.append(name);
+  const overdue = document.createElement('span');
+  overdue.className = 'overdue-label';
+  overdue.textContent = 'Overdue';
+  heading.append(name, overdue);
   if (listLabel) {
     const metadata = document.createElement('div');
     metadata.className = 'task-metadata';
@@ -276,10 +279,14 @@ function renderTaskOverview(tasks = currentTasks) {
   const last = dateKey(finalDay);
   lastTaskDay = first;
   const all = remote.concat(local);
+  const overdue = all.filter(task => taskStatus(task.dueDate) === 'overdue');
+  document.getElementById('overduePanel').hidden = !overdue.length;
+  renderTasks('todayOverdue', overdue, 'No overdue tasks.');
   renderTasks('todayTasks', all.filter(task => {
     const due = task.dueDate && dateKey(task.dueDate);
-    return (due && due <= first) || (task.startDate && dateKey(task.startDate) === first);
-  }), 'Nothing due today or overdue.');
+    return taskStatus(task.dueDate) !== 'overdue' && (due === first || dateKey(task.startDate) === first);
+  }), 'Nothing due today.');
+  renderTodayFocus();
   const tomorrow = new Date(today);
   tomorrow.setDate(today.getDate() + 1);
   const next = dateKey(tomorrow);
@@ -336,7 +343,7 @@ function renderLocalTask(item, list) {
   const finished = section === 'done';
   const dueDate = item.dueDate ? new Date(item.dueDate + 'T12:00:00') : null;
   const label = finished ? 'Completed' : dueDate
-    ? (['todayTasks', 'tomorrowTasks'].includes(list.id) ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
+    ? (['todayTasks', 'todayOverdue', 'tomorrowTasks'].includes(list.id) ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
   const currentList = hqLists.find(candidate => candidate.id === section) || { id: section };
@@ -683,7 +690,7 @@ function renderTasks(id, tasks, emptyText, scheduledDay) {
     shadeOpenTasks(list);
     return;
   }
-  const isTodayList = id === 'todayTasks';
+  const isTodayList = id === 'todayTasks' || id === 'todayOverdue';
   const today = dateKey(new Date());
   const isOverdue = task => Boolean(task.dueDate && dateKey(task.dueDate) < today);
   const deadlineTime = task => Date.parse(task.dueDate);
@@ -726,6 +733,10 @@ function renderTasks(id, tasks, emptyText, scheduledDay) {
     const inInbox = id === 'tickInbox' || task._projectName === 'Inbox' || /^inbox/i.test(task.projectId || '');
     const listLabel = inInbox ? 'Inbox' : task._projectName;
     const card = taskCard(task.title, subtitle(), task.dueDate, false, listLabel, group?.title);
+    if (id === 'todayTasks' && !task.isAllDay) {
+      const time = [task.startDate, task.dueDate].find(value => dateKey(value) === today && Date.parse(value) >= Date.now());
+      if (time) card.dataset.nextTime = Date.parse(time);
+    }
     if (!task.id || !task.projectId) return card;
     if (revision) {
       card.dataset.tickTask = identity;
@@ -826,3 +837,7 @@ document.addEventListener('visibilitychange', () => {
 setupTaskSections();
 renderLocalInbox();
 loadTickTick();
+window.addEventListener('storage', event => {
+  if (event.key === 'kathy_local_inbox') renderLocalInbox();
+});
+document.addEventListener('kathy-data-restored', renderLocalInbox);

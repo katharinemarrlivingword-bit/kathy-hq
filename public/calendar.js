@@ -11,7 +11,7 @@
   const weekList = document.getElementById('weekCalendar');
   const inspections = document.getElementById('inspectionEvents');
   const inspectionScreen = document.getElementById('inspections');
-  const notices = ['calendarMonthNotice', 'diaryNotice', 'tomorrowNotice', 'weekCalendarNotice']
+  const notices = ['calendarMonthNotice', 'weekCalendarNotice']
     .map(id => document.getElementById(id));
   const manage = document.getElementById('calendarManage');
   let firstView = true;
@@ -20,6 +20,52 @@
   let latestInspectionLoad = 0;
   let agendaEvents;
   let agendaRefreshTimer;
+
+  const recovery = ['todayCalendarRecovery', 'tomorrowCalendarRecovery', 'inspectionCalendarRecovery'].map(id => {
+    const region = document.getElementById(id);
+    const message = document.createElement('p');
+    message.className = 'note';
+    message.setAttribute('role', 'status');
+    const actions = document.createElement('div');
+    actions.className = 'backup-actions';
+    const settings = document.createElement('button');
+    settings.type = 'button';
+    settings.className = 'action-button';
+    settings.textContent = 'Manage calendars';
+    settings.onclick = () => {
+      show('calendar');
+      manage.open = true;
+      manage.querySelector('summary').focus();
+    };
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'action-button secondary-action';
+    retry.textContent = 'Try again';
+    retry.hidden = true;
+    retry.onclick = async () => {
+      retry.disabled = true;
+      message.textContent = 'Checking Google Calendar…';
+      try {
+        await Promise.all(id === 'inspectionCalendarRecovery' ? [loadCalendar(), loadInspections()] : [loadCalendar()]);
+      } finally {
+        retry.disabled = false;
+        if (retry.hidden && region.closest('.screen').classList.contains('active')) settings.focus();
+      }
+    };
+    actions.append(settings, retry);
+    region.append(message, actions);
+    return { region, message, retry };
+  });
+
+  function showRecovery(target, calendars) {
+    const failed = calendars?.filter(calendar => !calendar.loaded) || [];
+    const message = !calendars ? 'Google Calendar could not load.' : !calendars.length
+      ? 'Connect Google Calendar to see your events.'
+      : failed.length ? 'Could not load: ' + failed.map(calendar => calendar.name).join(', ') + '.' : '';
+    target.region.classList.toggle('needs-attention', Boolean(message));
+    target.message.textContent = message;
+    target.retry.hidden = !message;
+  }
 
   button.onclick = () => {
     form.hidden = false;
@@ -125,6 +171,10 @@
       card.className = 'task calendar-event';
       const start = new Date(event.start.date ? event.start.date + 'T12:00:00' : event.start.dateTime);
       card.dataset.weekday = start.getDay();
+      if (!event.start.date) {
+        card.dataset.nextTime = +start;
+        card.dataset.endTime = Date.parse(event.end.dateTime);
+      }
       if (/\b(?:work|inspections)\b|^SAP (?:provisional )?bookings$/i.test(event.calendarName)) card.dataset.calendarGroup = 'Work';
       else if (/\b(?:home|personal)\b/i.test(event.calendarName)) card.dataset.calendarGroup = 'Home';
       const title = document.createElement('strong');
@@ -188,20 +238,18 @@
     try {
       const calendars = await loadCalendars(today, end);
       if (load !== latestInspectionLoad) return;
+      showRecovery(recovery[2], calendars);
       const connected = calendars.filter(calendar => calendar.loaded).length;
       const events = eventsBetween(calendarEvents(calendars), today, end).filter(isInspection);
       const empty = !calendars.length ? 'Connect Google Calendar to see inspections.' :
         !connected ? 'Your calendars could not load.' : 'No inspection events in the next 30 days.';
       renderEvents(inspections, events, empty, true);
 
-      if (connected && connected < calendars.length) {
-        const warning = document.createElement('p');
-        warning.className = 'note';
-        warning.textContent = 'Some connected calendars could not load.';
-        inspections.prepend(warning);
-      }
     } catch {
-      if (load === latestInspectionLoad) renderEvents(inspections, [], 'Inspections could not load. Try opening this page again.');
+      if (load === latestInspectionLoad) {
+        showRecovery(recovery[2]);
+        renderEvents(inspections, [], 'Inspections could not load.');
+      }
     }
   }
 
@@ -226,6 +274,7 @@
       return true;
     });
     renderEvents(diary, eventsBetween(remaining, today, midnight), 'No more events today.');
+    renderTodayFocus();
     const followingMidnight = new Date(midnight);
     followingMidnight.setDate(midnight.getDate() + 1);
     renderEvents(tomorrowDiary, eventsBetween(remaining, midnight, followingMidnight), 'No events tomorrow.');
@@ -255,6 +304,7 @@
     try {
       const loaded = await loadCalendars(today, monthEnd);
       if (load !== latestLoad) return;
+      for (const target of recovery.slice(0, 2)) showRecovery(target, loaded);
       const events = calendarEvents(loaded);
       const connected = loaded.filter(calendar => calendar.loaded).length;
       renderSources(loaded);
@@ -266,7 +316,8 @@
         notice.hidden = connected === 0 || connected === loaded.length;
         notice.textContent = 'Some connected calendars could not load.';
       }
-      status.textContent = connected ? 'Connected' : (loaded.length ? 'Needs reconnect' : 'Not connected');
+      status.textContent = connected ? (connected === loaded.length ? 'Connected' : 'Partly connected')
+        : (loaded.length ? 'Needs reconnect' : 'Not connected');
       status.classList.toggle('on', Boolean(connected));
       button.textContent = loaded.length ? 'Add another calendar' : 'Connect Google Calendar';
 
@@ -281,6 +332,7 @@
         const todayMessage = loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see today’s events.';
         renderEvents(list, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see the month ahead.');
         renderEvents(diary, [], todayMessage);
+        renderTodayFocus();
         renderEvents(tomorrowDiary, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see tomorrow’s events.');
         renderEvents(weekList, [], loaded.length
           ? 'Your calendars could not load.'
@@ -291,10 +343,15 @@
       }
     } catch {
       if (load === latestLoad) {
+        for (const target of recovery.slice(0, 2)) showRecovery(target);
+        status.textContent = 'Unavailable';
+        status.classList.remove('on');
+        note.textContent = 'Calendar events could not load. Try again from the diary.';
         for (const target of [list, diary, tomorrowDiary, weekList]) {
           renderEvents(target, [], 'Calendar events could not load. Refresh and try again.');
         }
         for (const notice of notices) notice.hidden = true;
+        renderTodayFocus();
       }
     }
   }

@@ -18,18 +18,34 @@ const addInboxItemToOtherShopping = (() => {
   let photoCheckedFor;
   const mealEditors = new Map();
   let state;
+  let savedData;
+  let storageReadFailed = false;
 
   try {
-    state = JSON.parse(localStorage.getItem(key) || '{}');
+    savedData = localStorage.getItem(key);
+    state = JSON.parse(savedData || '{}');
+    if (!state || typeof state !== 'object' || Array.isArray(state)) throw new Error('Invalid food data.');
   } catch {
     state = {};
+    storageReadFailed = true;
   }
   state = { weeks: {}, recipes: [], cupboard: '', shopping: {}, ...state };
 
   function save(message, target, nextState = state) {
     const status = typeof target === 'string' ? element(target) : target;
     try {
-      localStorage.setItem(key, JSON.stringify(nextState));
+      if (storageReadFailed) {
+        status.textContent = 'Saved food data could not be read. Your existing data was kept.';
+        return false;
+      }
+      if (localStorage.getItem(key) !== savedData) {
+        status.textContent = 'Newer saved changes were found. Review the saved data before saving again.';
+        showNewerFoodData();
+        return false;
+      }
+      const snapshot = JSON.stringify(nextState);
+      localStorage.setItem(key, snapshot);
+      savedData = snapshot;
       state = nextState;
       status.textContent = message;
       return true;
@@ -38,6 +54,29 @@ const addInboxItemToOtherShopping = (() => {
       return false;
     }
   }
+
+  function showNewerFoodData() {
+    element('savedDataWarning').hidden = false;
+    element('backupNewer').hidden = false;
+    const categories = { weeks: 'meal plans', recipes: 'saved recipes', cupboard: 'cupboard staples',
+      shopping: 'shopping lists', groceryChecks: 'grocery checkmarks' };
+    try {
+      const previous = JSON.parse(savedData || '{}');
+      const latest = JSON.parse(localStorage.getItem(key) || '{}');
+      const changed = Object.entries(categories).filter(([field]) =>
+        JSON.stringify(previous[field]) !== JSON.stringify(latest[field])).map(([, label]) => label);
+      element('backupNewerSummary').textContent = changed.length ? 'Saved changes in ' + changed.join(', ') + '.' : '';
+    } catch {
+      element('backupNewerSummary').textContent = '';
+    }
+  }
+
+  window.addEventListener('storage', event => {
+    if ((event.key === key || event.key === null) && localStorage.getItem(key) !== savedData) showNewerFoodData();
+  });
+  document.addEventListener('kathy-data-restored', () => {
+    if (localStorage.getItem(key) !== savedData) showNewerFoodData();
+  });
 
   function weekLabel(date) {
     const format = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
@@ -870,12 +909,11 @@ const addInboxItemToOtherShopping = (() => {
   element('cupboardItems').value = state.cupboard;
   element('foodCupboardForm').onsubmit = event => {
     event.preventDefault();
-    state.cupboard = element('cupboardItems').value.trim();
-    save('Cupboard staples saved.', 'cupboardStatus');
+    save('Cupboard staples saved.', 'cupboardStatus', { ...state, cupboard: element('cupboardItems').value.trim() });
   };
 
   function renderGroceries() {
-    const lines = [...tickTickGroceries.items];
+    const lines = tickTickGroceries.items.map(line => ({ line, source: 'ticktick' }));
     const missing = new Set();
     const currentDay = todayKey();
     for (const [week, plan] of Object.entries(state.weeks)) {
@@ -888,18 +926,23 @@ const addInboxItemToOtherShopping = (() => {
           const ingredients = recipeFor(entry)?.ingredients;
           const parts = (Array.isArray(ingredients) ? ingredients : (ingredients || '').split(/\r?\n/))
             .filter(line => line.trim());
-          if (parts.length) lines.push(...parts);
+          if (parts.length) lines.push(...parts.map(line => ({ line, source: 'meal' })));
           else missing.add(entry.name);
         }
       }
     }
 
-    const groceries = mergeGroceries(lines);
-    element('groceriesItems').replaceChildren(...groceries.map(line => {
-      const item = document.createElement('li');
-      item.textContent = line;
-      return item;
-    }));
+    const week = dateKey(startOfWeek(new Date()));
+    const checks = state.groceryChecks?.[week] || {};
+    const groceries = mergeGroceries(lines).map(item => ({
+      ...item, bought: checks[item.key] !== undefined && checks[item.key] >= item.quantity - 1e-9,
+    })).sort((a, b) => Number(a.bought) - Number(b.bought));
+    const list = element('groceriesItems');
+    const activeKey = document.activeElement?.closest('#groceriesItems li')?.dataset.groceryKey;
+    list.replaceChildren(...groceries.map(item => renderGrocery(item, week, checks)));
+    if (activeKey) [...list.children].find(row => row.dataset.groceryKey === activeKey)?.querySelector('input').focus();
+    const left = groceries.filter(item => !item.bought).length;
+    element('groceriesProgress').textContent = groceries.length ? (left ? left + ' left to buy' : 'All items checked off.') : '';
     element('groceriesEmpty').hidden = groceries.length > 0;
     element('mealGroceriesNote').textContent = missing.size
       ? 'Recipe ingredients needed for ' + Array.from(missing).join(', ') + '.'
@@ -912,6 +955,50 @@ const addInboxItemToOtherShopping = (() => {
         ? 'TickTick is unavailable. Showing its last loaded groceries.'
         : 'Could not load TickTick Groceries. Open this page again to retry.',
     }[tickTickGroceries.status] || '';
+  }
+
+  function renderGrocery(item, week, checks) {
+    const row = document.createElement('li');
+    row.dataset.groceryKey = item.key;
+    row.classList.toggle('bought', item.bought);
+    const label = document.createElement('label');
+    label.className = 'grocery-check';
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.checked = item.bought;
+    const words = document.createElement('span');
+    const name = document.createElement('strong');
+    name.className = 'grocery-name';
+    name.textContent = item.line;
+    words.append(name);
+    if (item.breakdown) {
+      const source = document.createElement('small');
+      source.textContent = item.breakdown;
+      words.append(source);
+    }
+    label.append(check, words);
+    row.append(label);
+
+    function update(bought) {
+      const updated = { ...checks };
+      if (bought) updated[item.key] = item.quantity;
+      else delete updated[item.key];
+      const groceryChecks = { ...state.groceryChecks, [week]: updated };
+      if (save(item.line + (bought ? ' marked bought.' : ' returned to the list.'), 'groceriesCheckStatus', { ...state, groceryChecks })) {
+        renderGroceries();
+      } else check.checked = item.bought;
+    }
+    check.onchange = () => update(check.checked);
+    if (item.bought) {
+      const undo = document.createElement('button');
+      undo.type = 'button';
+      undo.className = 'action-button secondary-action';
+      undo.textContent = 'Undo';
+      undo.setAttribute('aria-label', 'Undo bought for ' + item.line);
+      undo.onclick = () => update(false);
+      row.append(undo);
+    }
+    return row;
   }
 
   function renderShoppingArchive() {
@@ -945,27 +1032,23 @@ const addInboxItemToOtherShopping = (() => {
   element('otherShoppingNext').onclick = () => selectWeek(dateKey(byDate(localDate(selectedWeek), 7)));
   element('otherShoppingForm').onsubmit = event => {
     event.preventDefault();
-    const stored = JSON.parse(localStorage.getItem(key) || '{}');
-    const current = { ...state, ...stored };
-    const shopping = { ...current.shopping, [otherShoppingKey()]: otherShoppingItems.value.trim() };
-    save('Shopping list saved.', 'otherShoppingStatus', { ...current, shopping });
+    const shopping = { ...state.shopping, [otherShoppingKey()]: otherShoppingItems.value.trim() };
+    save('Shopping list saved.', 'otherShoppingStatus', { ...state, shopping });
   };
 
   function addInboxItem(identity, title) {
-    const stored = JSON.parse(localStorage.getItem(key) || '{}');
-    const previousMove = stored.shoppingInboxMoves?.[identity];
+    const previousMove = state.shoppingInboxMoves?.[identity];
     if (previousMove?.endsWith('/other')) return weekLabel(previousMove.split('/')[0]);
 
-    const current = { ...state, ...stored };
     const listKey = otherShoppingKey();
     const item = title.replace(/\s*\r?\n\s*/g, ' ').trim();
     const append = existing => existing ? existing + '\n' + item : item;
     const draft = otherShoppingItems.value;
     const wasEdited = draft !== (state.shopping[listKey] || '');
-    const shopping = { ...current.shopping, [listKey]: append(current.shopping[listKey]) };
-    const shoppingInboxMoves = { ...current.shoppingInboxMoves, [identity]: listKey };
+    const shopping = { ...state.shopping, [listKey]: append(state.shopping[listKey]) };
+    const shoppingInboxMoves = { ...state.shoppingInboxMoves, [identity]: listKey };
 
-    if (!save('', 'otherShoppingStatus', { ...current, shopping, shoppingInboxMoves })) {
+    if (!save('', 'otherShoppingStatus', { ...state, shopping, shoppingInboxMoves })) {
       throw new Error('Could not save Other Shopping.');
     }
     otherShoppingItems.value = wasEdited ? append(draft) : shopping[listKey];

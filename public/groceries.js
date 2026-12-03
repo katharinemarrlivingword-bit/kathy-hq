@@ -50,20 +50,32 @@ const mergeGroceries = (() => {
   }
 
   const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3, useGrouping: false });
+  const sourceNames = { ticktick: 'TickTick', meal: 'Meal Plans' };
   return lines => {
     const items = new Map();
-    for (const raw of lines) {
+    for (const { line: raw, source } of lines) {
       const line = raw.trim();
       if (!line) continue;
       const item = parseLine(line);
       const existing = items.get(item.key);
-      if (!existing) items.set(item.key, item);
+      if (!existing) items.set(item.key, { ...item, sources: { [source]: item.quantity } });
       else if (item.quantity !== undefined) {
         existing.quantity += item.quantity;
+        existing.sources[source] = (existing.sources[source] || 0) + item.quantity;
         const unit = existing.quantity === 1 ? existing.unit?.single : existing.unit?.plural;
         existing.line = [format.format(existing.quantity), unit, existing.name].filter(Boolean).join(' ');
+      } else {
+        existing.sources[source] = undefined;
       }
     }
-    return Array.from(items.values(), item => item.line);
+    return Array.from(items.values(), item => {
+      const portions = Object.entries(item.sources);
+      const breakdown = portions.length > 1 ? portions.map(([source, quantity]) => {
+        if (quantity === undefined) return sourceNames[source];
+        const unit = quantity === 1 ? item.unit?.single : item.unit?.plural;
+        return [format.format(quantity), unit, 'from', sourceNames[source]].filter(Boolean).join(' ');
+      }).join(' + ') : '';
+      return { key: item.key, line: item.line, quantity: item.quantity ?? 1, breakdown };
+    });
   };
 })();
