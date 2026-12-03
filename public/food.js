@@ -1,4 +1,4 @@
-(() => {
+const addInboxItemToShoppingList = (() => {
   const key = 'kathy_food_planning_v1';
   const meals = [{ id: 'brunch', label: 'Brunch · 12 noon' }, { id: 'dinner', label: 'Dinner · 6 pm' }];
   const groceries = { monday: 'Monday Groceries', thursday: 'Thursday Groceries', other: 'Other Shopping' };
@@ -839,6 +839,36 @@
   };
 
   const shoppingKey = () => selectedWeek + '/' + shoppingList;
+
+  function addInboxItem(destination, identity, title) {
+    const stored = JSON.parse(localStorage.getItem(key) || '{}');
+    const previousMove = stored.shoppingInboxMoves?.[identity];
+    if (previousMove) {
+      const [week, list] = previousMove.split('/');
+      return { destination: list, week: weekLabel(week) };
+    }
+
+    const current = { ...state, ...stored };
+    const targetKey = selectedWeek + '/' + destination;
+    const item = title.replace(/\s*\r?\n\s*/g, ' ').trim();
+    const append = existing => existing ? existing + '\n' + item : item;
+    const items = element('shoppingItems');
+    const draft = items.value;
+    const savedItems = state.shopping[targetKey] || '';
+    const nextState = {
+      ...current,
+      shopping: { ...current.shopping, [targetKey]: append(current.shopping[targetKey]) },
+      // Save the move with the list so retrying Inbox filing cannot append twice.
+      shoppingInboxMoves: { ...current.shoppingInboxMoves, [identity]: targetKey },
+    };
+
+    if (!save('', 'shoppingStatus', nextState)) throw new Error('Could not save the shopping list.');
+    if (targetKey === shoppingKey()) {
+      items.value = draft !== savedItems ? append(draft) : nextState.shopping[targetKey];
+    }
+    return { destination, week: weekLabel(selectedWeek) };
+  }
+
   function renderMealGroceries() {
     const groups = new Map();
     const missing = new Set();
@@ -907,4 +937,5 @@
   renderRecipes();
   renderWeek();
   renderShopping();
+  return addInboxItem;
 })();

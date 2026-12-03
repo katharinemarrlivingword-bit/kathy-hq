@@ -100,14 +100,14 @@ function listChoices(targets, onChoose) {
   return menu;
 }
 
-function taskFilingControls(dueDate, canFile, file, saveDate) {
+function taskFilingControls(dueDate, canFile, file, saveDate, includeShopping) {
   let destination;
   const dateLabel = dueDate ? 'Change date' : 'Set due date';
   const picker = dateChoices(dateLabel, date => saveDate(date, destination));
   if (!canFile) return { menu: null, picker };
 
   const summary = picker.querySelector('summary');
-  const menu = listChoices(taskLists, target => {
+  const menu = listChoices(includeShopping ? [...taskLists, ...shoppingLists] : taskLists, target => {
     if (target.deadline && !dueDate) {
       destination = target;
       summary.textContent = 'Choose a date to file in ' + target.name;
@@ -174,6 +174,11 @@ const taskLists = [
   { id: 'work-dated', name: 'Work With Deadline', deadline: true, picture: 'dated-calendar.png' },
   { id: 'work-undated', name: 'Work No Deadline', deadline: false, picture: 'undated-tray.png' },
 ];
+const shoppingLists = [
+  { id: 'monday', name: 'Mon Grocery List' },
+  { id: 'thursday', name: 'Thurs Groceries' },
+  { id: 'other', name: 'Other Shopping' },
+].map(list => ({ ...list, shopping: true, picture: 'shopping-basket.png' }));
 const filingLists = [
   ...taskLists,
   { id: 'wishlist', name: 'Wish List' },
@@ -221,6 +226,17 @@ function confirmFiling(sourceList, target) {
   taskMessage(list).textContent = 'Filed in ' + target.name + '.';
 }
 
+function moveInboxItemToShopping(list, target, identity, title, file) {
+  const message = taskMessage(list);
+  try {
+    const { destination, week } = addInboxItemToShoppingList(target.id, identity, title);
+    const savedList = shoppingLists.find(entry => entry.id === destination);
+    if (file(savedList)) message.textContent = 'Moved to ' + savedList.name + ' (' + week + ').';
+  } catch {
+    message.textContent = 'Could not finish moving this item. Try again.';
+  }
+}
+
 function fileLocally(item, target, dueDate) {
   const items = readCapturedInbox();
   const index = item.id ? items.findIndex(entry => entry.id === item.id) : -1;
@@ -239,7 +255,10 @@ function renderTaskOverview(tasks = currentTasks) {
   const entries = readCapturedInbox();
   const filed = classifiedTaskIds(entries);
   const remote = currentTasks.filter(task => !filed.has(task.id));
-  const local = entries.filter(item => sectionId(item) !== 'done').map(item => ({
+  const local = entries.filter(item => {
+    const section = sectionId(item);
+    return section !== 'done' && !shoppingLists.some(list => list.id === section);
+  }).map(item => ({
     dueDate: item.dueDate ? item.dueDate + 'T12:00:00' : undefined,
     localItem: item,
   }));
@@ -343,6 +362,11 @@ function renderLocalTask(item, list) {
 
   function file(target) {
     if (pendingTasks.has(identity)) return;
+    if (target.shopping) {
+      if (!readCapturedInbox().some(entry => isSame(entry) && sectionId(entry) === 'inbox')) return;
+      moveInboxItemToShopping(list, target, 'local:' + identity, item.title, saved => updateFile(saved, item.dueDate));
+      return;
+    }
     if (updateFile(target, item.dueDate)) confirmFiling(list, target);
   }
 
@@ -379,7 +403,7 @@ function renderLocalTask(item, list) {
     }
   }
 
-  const { menu, picker } = taskFilingControls(dateKey(dueDate || NaN), section === 'inbox', file, saveDateOrDone);
+  const { menu, picker } = taskFilingControls(dateKey(dueDate || NaN), section === 'inbox', file, saveDateOrDone, Boolean(list.closest('#inbox')));
   if (menu) fields.append(menu);
   const done = illustratedListButton(doneList);
   done.classList.add('done-link');
@@ -693,20 +717,26 @@ function renderTasks(id, tasks, emptyText, scheduledDay) {
         id: 'ticktick:' + task.id, title: task.title, created: Date.now(),
         source: { id: task.id, projectId: task.projectId },
       }, target, task.dueDate && dateKey(task.dueDate));
-      confirmFiling(list, target);
+      if (!target.shopping) confirmFiling(list, target);
       card.remove();
       if (id === 'tickInbox' && !list.children.length) {
         renderTasks('tickInbox', [], 'No open TickTick Inbox tasks.');
       } else {
         shadeOpenTasks(list);
       }
+      return true;
     }
 
     const { menu, picker } = taskFilingControls(task.dueDate && dateKey(task.dueDate), inInbox, target => {
       if (pendingTasks.has(identity)) return;
-      placeTask(target);
+      if (target.shopping) {
+        if (classifiedTaskIds().has(task.id)) return;
+        moveInboxItemToShopping(list, target, 'ticktick:' + task.id, task.title, placeTask);
+      } else {
+        placeTask(target);
+      }
       loadTickTick();
-    }, (date, destination) => save({ action: 'date', ...inboxDueDate(task, date) }, 'Due date saved.', destination));
+    }, (date, destination) => save({ action: 'date', ...inboxDueDate(task, date) }, 'Due date saved.', destination), id === 'tickInbox');
     if (menu) fields.append(menu);
 
     const done = illustratedListButton(doneList);

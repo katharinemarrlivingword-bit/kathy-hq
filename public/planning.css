@@ -588,7 +588,7 @@ summary::-webkit-details-marker { display: none; }
 :is([data-go="wishlist"], [data-tone="wishlist"], [data-go="contractors"], [data-go="inbox"], [data-screen="inbox"], .connect.tick) { --button-fill: var(--button-rose); }
 :is([data-go="backburner"], [data-tone="backburner"]) { --button-fill: var(--button-berry); }
 :is([data-go="calendar"], [data-screen="calendar"], [data-go="inspections"], [data-go="all-work-tasks"], [data-tone="work-undated"], .connect.cal) { --button-fill: var(--button-aqua); }
-:is([data-go="changeovers"], [data-go="clients"], [data-go="work"], [data-screen="work"], [data-go="shopping"]) { --button-fill: var(--button-teal); }
+:is([data-go="changeovers"], [data-go="clients"], [data-go="work"], [data-screen="work"], [data-go="shopping"], [data-tone="monday"], [data-tone="thursday"], [data-tone="other"]) { --button-fill: var(--button-teal); }
 :is([data-screen="all-tasks"], [data-tone="home-dated"]) { --button-fill: var(--button-teal); }
 :is([data-go="home"], [data-screen="home"], [data-go="all-home-tasks"], [data-tone="home-tasks"]) { --button-fill: var(--button-pine); }
 :is([data-go="today"], [data-screen="today"]) { --button-fill: var(--button-lagoon); }
