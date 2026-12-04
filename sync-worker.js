@@ -83,7 +83,9 @@ export async function handlePrivateSync(request, env, origin) {
   if (action === 'join') {
     try { data = await boundedJSON(request, 1024); } catch { return reply({ error: 'This pairing link is invalid.' }, 400); }
     if (!idPattern.test(data?.space) || !secretPattern.test(data?.code)) return reply({ error: 'This pairing link is invalid.' }, 400);
-    if (session && session.space !== data.space) return reply({ error: 'This browser is already linked to a different Kathy HQ space.' }, 409);
+    if (session && session.space !== data.space && session.space !== data.previousSpace) {
+      return reply({ error: 'This browser is already linked to a different Kathy HQ space. Confirm that you want to combine saved entries.' }, 409);
+    }
     space = data.space;
   } else if (action === 'start') {
     if (session) return reply({ error: 'This browser is already linked.' }, 409);

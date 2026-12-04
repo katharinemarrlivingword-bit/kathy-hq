@@ -213,12 +213,13 @@
   <h2>Sync devices</h2>
   <p class="panel today-focus">Use the same meals, recipes, local tasks, shopping lists and grocery checkmarks on your computer and iPhone.</p>
   <p class="note" id="syncStatus" role="status">Checking sync…</p>
+  <p class="note" id="syncSpaceLabel" hidden>Sync space <strong id="syncSpaceCode"></strong></p>
   <div class="backup-actions" id="syncStartActions" hidden>
     <button class="action-button" type="button" id="syncStart">Turn on sync</button>
   </div>
   <div class="panel" id="syncJoinPanel" hidden>
-    <h3>Link this device</h3>
-    <p class="note">Add this device’s saved entries to your private Kathy HQ space.</p>
+    <h3 id="syncJoinTitle">Link this device</h3>
+    <p class="note" id="syncJoinNote">Add this device’s saved entries to your private Kathy HQ space.</p>
     <button class="action-button backup-link" type="button" id="syncJoin">Link this device</button>
   </div>
   <div class="backup-actions" id="syncLinkedActions" hidden>
@@ -463,4 +464,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/inbox.js?v=sync" defer></script><script src="/calendar.js?v=workflows" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=sync" defer></script><script src="/backup.js" defer></script><script src="/sync.js" type="module"></script></body></html>
+</script><script src="/inbox.js?v=sync" defer></script><script src="/calendar.js?v=workflows" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=sync" defer></script><script src="/backup.js" defer></script><script src="/sync.js?v=pair" type="module"></script></body></html>

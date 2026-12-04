@@ -13,17 +13,27 @@ let running = false;
 let timer;
 let repeat = false;
 let inviteTimer;
-const ticket = ticketPattern.exec(location.hash);
-if (ticket) {
+function readPairingLink() {
+  const ticket = ticketPattern.exec(location.hash);
+  if (!ticket) return;
   pairing = { space: ticket[1], code: ticket[2] };
   history.replaceState(history.state, '', location.pathname + location.search);
   window.show('sync');
+  showControls();
 }
 
 function showControls() {
+  const switching = Boolean(pairing && linkedSpace && pairing.space !== linkedSpace);
   element('syncLinkedActions').hidden = !linked;
-  element('syncJoinPanel').hidden = !pairing || linked;
+  element('syncJoinPanel').hidden = !pairing || (linked && !switching);
   element('syncStartActions').hidden = linked || Boolean(pairing) || Boolean(linkedSpace);
+  element('syncJoinTitle').textContent = switching ? 'Combine saved entries' : 'Link this device';
+  element('syncJoinNote').textContent = switching
+    ? 'Join the space from your pairing link and bring this browser’s saved entries with you. If an entry has two versions, you can review both here.'
+    : 'Add this device’s saved entries to your private Kathy HQ space.';
+  element('syncJoin').textContent = switching ? 'Join and combine entries' : 'Link this device';
+  element('syncSpaceLabel').hidden = !linked;
+  element('syncSpaceCode').textContent = linked ? linkedSpace.slice(-8).toUpperCase() : '';
   if (!linked) element('syncInvitePanel').hidden = true;
 }
 
@@ -151,18 +161,23 @@ async function synchronize(choice) {
   const sync = async () => {
     const saved = await cache();
     linkedSpace = saved?.space || linkedSpace;
-    const head = await api('state' + (saved?.aligned ? '?since=' + saved.revision : ''));
-    if (linkedSpace && linkedSpace !== head.space) throw new Error('This browser was linked to a different Kathy HQ space. Its saved entries were kept here.');
+    const head = await api('state' + (saved?.aligned && !saved.switchTo ? '?since=' + saved.revision : ''));
+    const switching = saved?.switchTo === head.space && saved.space !== head.space;
+    if (linkedSpace && linkedSpace !== head.space && !switching) throw new Error('This browser was linked to a different Kathy HQ space. Its saved entries were kept here.');
     linked = true;
     linkedSpace = head.space;
     if (pairing?.space === head.space) pairing = undefined;
     showControls();
 
     const snapshot = readLocal();
-    const cloud = head.records ?? saved?.records ?? [];
-    const oldDifferences = head.differences ?? saved?.differences ?? [];
-    const baseline = saved?.records.filter(([key]) => JSON.parse(key)[0] === 'task' ? snapshot.inboxRaw !== null : snapshot.foodRaw !== null);
-    const merged = mergeSyncData(baseline, cloud, snapshot.records, oldDifferences);
+    const currentCache = saved?.space === head.space ? saved : undefined;
+    const cloud = head.records ?? currentCache?.records ?? [];
+    const oldDifferences = head.differences ?? currentCache?.differences ?? [];
+    const carriedDifferences = switching
+      ? (saved.differences ?? []).filter(item => !oldDifferences.some(existing => existing.id === item.id))
+      : [];
+    const baseline = currentCache?.records?.filter(([key]) => JSON.parse(key)[0] === 'task' ? snapshot.inboxRaw !== null : snapshot.foodRaw !== null);
+    const merged = mergeSyncData(baseline, cloud, snapshot.records, [...oldDifferences, ...carriedDifferences]);
     if (choice) {
       const difference = merged.differences.find(item => item.id === choice.id);
       if (!difference) throw new Error('That difference has already been resolved. Sync again to see the latest entries.');
@@ -269,14 +284,28 @@ startButton.onclick = () => act(startButton, async () => {
 const joinButton = element('syncJoin');
 joinButton.onclick = () => act(joinButton, async () => {
   if (!pairing) return;
-  await openCache();
-  readLocal();
-  status.textContent = 'Linking this device…';
-  const { space } = await api('join', 'POST', pairing);
-  linkedSpace = space;
-  linked = true;
+  const invite = pairing;
+  const shownSpace = linkedSpace;
+  const join = async () => {
+    const saved = await cache();
+    const previousSpace = saved?.space ?? shownSpace;
+    if (previousSpace && previousSpace !== invite.space && previousSpace !== shownSpace) {
+      linkedSpace = previousSpace;
+      showControls();
+      throw new Error('Review the updated link details before combining entries.');
+    }
+    readLocal();
+    status.textContent = 'Linking this device…';
+    const switching = previousSpace && previousSpace !== invite.space;
+    if (switching) await cache({ ...saved, space: previousSpace, switchTo: invite.space });
+    await api('join', 'POST', switching ? { ...invite, previousSpace } : invite);
+  };
+  if (navigator.locks) await navigator.locks.request(scope, join);
+  else {
+    if (running) throw new Error('Sync is finishing. Try linking again in a moment.');
+    await join();
+  }
   pairing = undefined;
-  showControls();
   await synchronize();
 });
 
@@ -302,8 +331,10 @@ window.addEventListener('storage', event => {
   if (linked && [foodStorageKey, inboxStorageKey].includes(event.key)) schedule();
 });
 window.addEventListener('online', () => { if (linked || linkedSpace) schedule(); });
+window.addEventListener('hashchange', readPairingLink);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (linked || linkedSpace)) schedule(); });
 element('sync').addEventListener('screen-shown', () => schedule());
 setInterval(() => { if (linked && !document.hidden) schedule(); }, 12000);
+readPairingLink();
 showControls();
 synchronize();
