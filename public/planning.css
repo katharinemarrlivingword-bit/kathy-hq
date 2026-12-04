@@ -179,16 +179,6 @@ button:disabled { opacity: 0.65; cursor: default; }
 #todayFocus h3 { margin: 0 0 3px; font-size: 14px; }
 #todayFocusName { font-size: 19px; font-weight: 800; overflow-wrap: anywhere; }
 #todayFocusOpen { --button-fill: var(--button-teal); }
-.today-later > summary {
-  cursor: pointer;
-  min-height: 44px;
-  padding: 11px 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--baby-pink);
-  font-weight: 800;
-}
-.today-later[open] > summary { margin-bottom: 12px; }
 .calendar-recovery .note:empty { display: none; }
 .calendar-recovery.needs-attention {
   padding: 9px 12px;
@@ -208,7 +198,7 @@ button:disabled { opacity: 0.65; cursor: default; }
   font-size: 12px;
   font-weight: 800;
 }
-.screen h2:focus-visible, #todayLater article:focus-visible, .grocery-check input:focus-visible {
+.screen h2:focus-visible, #today article:focus-visible, .grocery-check input:focus-visible {
   outline: 3px solid var(--button-lagoon);
   outline-offset: 3px;
 }
