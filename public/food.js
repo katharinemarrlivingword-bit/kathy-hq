@@ -48,6 +48,7 @@ const addInboxItemToOtherShopping = (() => {
       savedData = snapshot;
       state = nextState;
       status.textContent = message;
+      document.dispatchEvent(new Event('kathy-local-save'));
       return true;
     } catch {
       status.textContent = 'Storage is unavailable in this browser.';
@@ -76,6 +77,27 @@ const addInboxItemToOtherShopping = (() => {
   });
   document.addEventListener('kathy-data-restored', () => {
     if (localStorage.getItem(key) !== savedData) showNewerFoodData();
+  });
+
+  document.addEventListener('kathy-sync-apply', event => {
+    if (!event.detail.food) return;
+    if (savingPlan || recipeRequest || document.querySelector('#food .meal-fields:not([hidden]), #foodRecipeForm:not([hidden])') ||
+        element('cupboardItems').value.trim() !== String(state.cupboard ?? '').trim() ||
+        element('otherShoppingItems').value.trim() !== (state.shopping[otherShoppingKey()] || '').trim()) event.preventDefault();
+  });
+
+  document.addEventListener('kathy-sync-applied', () => {
+    const stored = localStorage.getItem(key);
+    if (stored === savedData) return;
+    state = { weeks: {}, recipes: [], cupboard: '', shopping: {}, ...JSON.parse(stored || '{}') };
+    savedData = stored;
+    storageReadFailed = false;
+    element('cupboardItems').value = state.cupboard;
+    renderRecipes();
+    renderWeek();
+    renderOtherShopping();
+    renderShoppingArchive();
+    renderGroceries();
   });
 
   function weekLabel(date) {

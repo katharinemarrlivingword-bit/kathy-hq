@@ -4,9 +4,14 @@
   "compatibility_date": "2026-11-28",
   "keep_vars": true,
   "compatibility_flags": ["global_fetch_strictly_public"],
+  "durable_objects": {
+    "bindings": [{ "name": "PRIVATE_SYNC", "class_name": "PrivateSync" }]
+  },
+  "migrations": [{ "tag": "private-sync-v1", "new_sqlite_classes": ["PrivateSync"] }],
+  "ratelimits": [{ "name": "SYNC_SETUP_LIMIT", "namespace_id": "49783", "simple": { "limit": 12, "period": 60 } }],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/.netlify/functions/*", "/api/google-calendar/*", "/api/recipe-import"]
+    "run_worker_first": ["/.netlify/functions/*", "/api/google-calendar/*", "/api/recipe-import", "/api/sync/*"]
   }
 }

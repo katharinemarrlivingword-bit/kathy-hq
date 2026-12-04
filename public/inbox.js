@@ -217,6 +217,7 @@ function sectionId(item) {
 
 function storeCaptured(items) {
   localStorage.setItem('kathy_local_inbox', JSON.stringify(items));
+  document.dispatchEvent(new Event('kathy-local-save'));
 }
 
 function confirmFiling(sourceList, target) {
@@ -841,3 +842,4 @@ window.addEventListener('storage', event => {
   if (event.key === 'kathy_local_inbox') renderLocalInbox();
 });
 document.addEventListener('kathy-data-restored', renderLocalInbox);
+document.addEventListener('kathy-sync-applied', renderLocalInbox);

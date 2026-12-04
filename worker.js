@@ -1,5 +1,7 @@
 import { createGoogleCalendar } from "./google-calendar.js";
 import { importRecipe } from "./recipe-import.js";
+import { handlePrivateSync } from "./sync-worker.js";
+export { PrivateSync } from "./sync-worker.js";
 
 const APP_ORIGIN = "https://kathy-hq.katharinemarrlivingword.workers.dev";
 const AUTH_PATH = "/.netlify/functions/ticktick-auth";
@@ -214,6 +216,7 @@ const handleGoogleCalendar = createGoogleCalendar({ origin: APP_ORIGIN, cookie, 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/sync/")) return handlePrivateSync(request, env, APP_ORIGIN);
     if (url.pathname === "/api/recipe-import") return importRecipe(request, url);
     if (url.pathname.startsWith("/api/google-calendar/")) {
       const response = await handleGoogleCalendar(request, url);

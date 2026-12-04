@@ -150,6 +150,16 @@ button:disabled { opacity: 0.65; cursor: default; }
   --button-fill: var(--button-teal);
 }
 .backup-actions .secondary-action, .action-button.secondary-action { --button-fill: var(--button-aqua); }
+#sync .action-button { --button-fill: var(--button-teal); }
+#sync .secondary-action { --button-fill: var(--button-aqua); }
+.sync-link label { display: block; margin-top: 12px; font-weight: 750; }
+.sync-link input {
+  width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 12px; font: inherit; color: var(--navy); background: #fff;
+}
+.sync-versions { display: grid; gap: 8px; margin-top: 10px; }
+.sync-versions > div { min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.sync-versions p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .backup-actions button, .calendar-recovery button { min-height: 44px; padding: 8px 12px; font-size: 14px; }
 .saved-data-warning { margin-bottom: 12px; background: var(--baby-pink); }
 .saved-data-warning button, #backupReload { margin-top: 8px; }
