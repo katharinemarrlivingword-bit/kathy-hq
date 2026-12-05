@@ -493,14 +493,15 @@ async function loadTickTick() {
     const detailedTasks = detailed.filter(Boolean).flat();
     rememberTickTickTasks(detailedTasks.concat(inbox || []));
     const filed = classifiedTaskIds();
-    const inboxTasks = (inbox || []).filter(task => task.status !== 2 && !filed.has(task.id))
+    // Notes copies the real TickTick Inbox, including tasks already filed in Kathy HQ.
+    tickTickInbox = (inbox || []).filter(task => task.status !== 2 && task.status !== -1);
+    const inboxTasks = tickTickInbox.filter(task => !filed.has(task.id))
       .map(task => ({ ...task, _projectName: 'Inbox' }));
     const projectTasks = detailedTasks.filter(task => task.status !== 2 && !filed.has(task.id));
     const inboxIds = new Set(inboxTasks.map(task => task.id));
     const all = projectTasks.filter(task => !inboxIds.has(task.id)).concat(inboxTasks);
     renderTaskOverview(all);
     renderTasks('tickInbox', inboxTasks, inbox ? 'No open TickTick Inbox tasks.' : 'Could not load TickTick Inbox tasks.');
-    tickTickInbox = inboxTasks;
     document.dispatchEvent(new Event('kathy-ticktick-inbox'));
   } catch (error) {
     if (load !== latestTickTickLoad) return;
@@ -516,4 +517,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/inbox.js?v=thought-notes" defer></script><script src="/calendar.js?v=week" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=notes" defer></script><script src="/backup.js" defer></script><script src="/notes.js?v=thought-notes" defer></script><script src="/crm.js" defer></script><script src="/sync.js?v=notes" type="module"></script></body></html>
+</script><script src="/inbox.js?v=thought-notes" defer></script><script src="/calendar.js?v=week" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=notes" defer></script><script src="/backup.js" defer></script><script src="/notes.js?v=ticktick-inbox" defer></script><script src="/crm.js" defer></script><script src="/sync.js?v=notes" type="module"></script></body></html>

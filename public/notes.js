@@ -33,15 +33,14 @@
     const notes = { ...saved };
     const seen = new Map();
     const localInbox = readCapturedInbox().filter(item => sectionId(item) === 'inbox');
-    const filed = classifiedTaskIds();
-    for (const [source, items] of [['local', localInbox], ['ticktick', tickTickInbox.filter(item => !filed.has(item.id))]]) {
+    for (const [source, items] of [['ticktick', tickTickInbox], ['local', localInbox]]) {
       for (const item of items) {
         if (typeof item.title !== 'string' || !item.title.trim()) continue;
         const remoteId = source === 'ticktick' ? item.id : item.source?.id;
         const identity = remoteId ? 'ticktick:' + remoteId
           : 'local:' + (item.id || JSON.stringify([item.title, item.created]));
-        const occurrence = seen.get(identity) || 0;
-        seen.set(identity, occurrence + 1);
+        const occurrence = remoteId ? 0 : (seen.get(identity) || 0);
+        if (!remoteId) seen.set(identity, occurrence + 1);
         const id = 'inbox:' + JSON.stringify([identity, occurrence]);
         if (Object.hasOwn(notes, id)) continue;
         const edited = Number(item.created) || Date.parse(item.createdTime) || 0;
