@@ -18,6 +18,16 @@
   --button-surface: inset 0 1px 0 #ffffff35, inset 0 -1px 0 #00000020;
   --button-sheen: linear-gradient(#ffffff12, transparent 52%, #00000009);
   --baby-pink: #fce5ef;
+  /* Spit & Polish CRM palette */
+  --sap-navy: #071d4d;
+  --sap-green: #214c3b;
+  --sap-cerise: #be0057;
+  --sap-gold: #c68a2d;
+  --sap-cream: #fbf3df;
+  --sap-cream-deep: #f3e7c8;
+  --sap-paper: #fffaf0;
+  --sap-line: #dbcfae;
+  --sap-pink-soft: #ffd7e8;
 }
 
 body { background: #f9dce9; color: var(--navy); }
@@ -266,7 +276,6 @@ button:disabled { opacity: 0.65; cursor: default; }
   overflow-wrap: anywhere;
 }
 .inbox-item[data-task-group="Home"] .task-list-label { background: #fff0f7; }
-.inbox-item[data-task-group="Work"] .task-list-label { background: #e0f6f3; }
 .compact-tasks .inbox-actions { gap: 4px; margin-top: 7px; padding: 0 8px 8px; }
 .compact-tasks .inbox-actions > button,
 .compact-tasks .inbox-actions > details > summary {
@@ -333,10 +342,6 @@ button:disabled { opacity: 0.65; cursor: default; }
 .inbox-item[data-task-status="overdue"] { --task-fill: var(--status-overdue); }
 .inbox-item[data-task-group="Home"] {
   --task-fill: var(--home-card);
-  --task-ink: var(--navy);
-}
-.inbox-item[data-task-group="Work"] {
-  --task-fill: var(--work-card);
   --task-ink: var(--navy);
 }
 .inbox-item[data-task-group][data-task-status="overdue"] {
@@ -585,10 +590,6 @@ summary::-webkit-details-marker { display: none; }
   --event-fill: #87264e;
   --event-ink: #fff;
 }
-.calendar-event[data-calendar-group="Work"] {
-  --event-fill: #a9d8f5;
-  --event-ink: #153449;
-}
 
 .local-tools { margin-top: 14px; }
 .local-tools > button { width: 100%; background: var(--button-rose); }
@@ -666,17 +667,15 @@ summary::-webkit-details-marker { display: none; }
 .inbox-actions .choice-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Keep each destination the same color in navigation and task filing. */
-:is([data-go="overdue"], [data-go="food"], [data-go="properties"], [data-tone="work-dated"]) { --button-fill: var(--button-pink); }
-:is([data-go="wishlist"], [data-tone="wishlist"], [data-go="contractors"], [data-go="inbox"], [data-screen="inbox"], .connect.tick) { --button-fill: var(--button-rose); }
+:is([data-go="overdue"], [data-go="food"]) { --button-fill: var(--button-pink); }
+:is([data-go="wishlist"], [data-tone="wishlist"], .connect.tick) { --button-fill: var(--button-rose); }
 :is([data-go="backburner"], [data-tone="backburner"]) { --button-fill: var(--button-berry); }
-:is([data-go="calendar"], [data-screen="calendar"], [data-go="inspections"], [data-go="all-work-tasks"], [data-tone="work-undated"], .connect.cal) { --button-fill: var(--button-aqua); }
-:is([data-go="changeovers"], [data-go="clients"], [data-go="work"], [data-screen="work"], [data-go="shopping"], [data-tone="groceries"]) { --button-fill: var(--button-teal); }
+:is([data-go="calendar"], [data-screen="calendar"], .connect.cal) { --button-fill: var(--button-aqua); }
+:is([data-go="shopping"], [data-tone="groceries"]) { --button-fill: var(--button-teal); }
 :is([data-go="other-shopping"], [data-tone="other"]) { --button-fill: var(--button-aqua); }
 :is([data-screen="all-tasks"], [data-tone="home-dated"]) { --button-fill: var(--button-teal); }
 :is([data-go="home"], [data-screen="home"], [data-go="all-home-tasks"], [data-tone="home-tasks"]) { --button-fill: var(--button-pine); }
 :is([data-go="today"], [data-screen="today"]) { --button-fill: var(--button-lagoon); }
-.undated-tasks [data-tone="work-dated"] { --button-fill: var(--button-teal); }
-.undated-tasks [data-tone="work-undated"] { --button-fill: var(--button-rose); }
 .undated-tasks [data-tone="home-dated"] { --button-fill: var(--button-pink); }
 .undated-tasks [data-tone="home-tasks"] { --button-fill: var(--button-berry); }
 .calendar-disconnect { --button-fill: var(--button-lagoon); }
@@ -695,7 +694,6 @@ button.done-link {
 
 .bottom [data-screen="today"] { --button-fill: #06474f; }
 .bottom [data-screen="this-week"] { --button-fill: #2f6271; }
-.bottom [data-screen="work"] { --button-fill: #12647a; }
 .bottom [data-screen="all-tasks"] {
   --button-fill: #c79b24;
   --button-text: #231a04;
@@ -806,3 +804,89 @@ button.done-link {
 .crm-card dt { font-weight: 750; }
 .crm-card dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .crm-card button { margin: 5px 5px 0 0; }
+
+body:has([data-work-page].active) { background: var(--sap-cream-deep); }
+.app:has([data-work-page].active) { background: var(--sap-cream); }
+.app:has([data-work-page].active) :is(.today-brand, [data-work-page] h2, [data-work-page] h3) { color: var(--sap-navy); }
+.app:has([data-work-page].active) .bottom { background: var(--sap-cream-deep); }
+
+:is([data-screen="work"], [data-go="work"], [data-go="all-work-tasks"], [data-go="inspections"],
+[data-go="changeovers"], [data-go="clients"], [data-go="properties"], [data-go="contractors"],
+[data-tone="work-dated"], [data-tone="work-undated"]) {
+  --button-fill: var(--sap-navy);
+  --button-text: #fff;
+}
+.note-destinations [data-note-destination="work-undated"] {
+  background: var(--sap-navy);
+  color: #fff;
+  border-color: var(--sap-navy);
+}
+[data-work-page] :is(.panel, .empty, .task:not(.inbox-item):not(.calendar-event)) {
+  background: var(--sap-paper);
+  color: var(--sap-navy);
+  border-color: var(--sap-line);
+}
+[data-work-page] .crm-card { border-inline-start: 4px solid var(--sap-gold); }
+[data-work-page] :is(.capture input, .crm-import input, .crm-directory input),
+.note-task-form[data-work-task] input {
+  background: var(--sap-paper);
+  color: var(--sap-navy);
+  border-color: var(--sap-line);
+}
+[data-work-page] :is(.local-tools > button, .capture button[type="submit"], .action-button:not(.secondary-action):not([data-tone]):not(.done-link)),
+.note-task-form[data-work-task] button[type="submit"] {
+  --button-fill: var(--sap-cerise);
+  background: var(--sap-cerise);
+  color: #fff;
+}
+[data-work-page] .secondary-action, .note-task-form[data-work-task] .secondary-action {
+  --button-fill: var(--sap-navy);
+  --button-text: #fff;
+}
+[data-work-page] :is(.empty, .note, .task-action-message) { color: var(--sap-green); }
+[data-work-page] :is(.crm-card, .crm-import) summary { color: var(--sap-navy); }
+[data-work-page] :is(.crm-card, .crm-import) summary:hover { color: var(--sap-cerise); }
+
+.inbox-item[data-task-group="Work"][data-task-status] {
+  --task-fill: var(--sap-paper);
+  --task-ink: var(--sap-navy);
+  --task-date-action: var(--sap-cerise);
+  --task-move-action: var(--sap-navy);
+}
+.calendar-event[data-calendar-group="Work"] {
+  --event-fill: var(--sap-paper);
+  --event-ink: var(--sap-navy);
+}
+.inbox-item[data-task-group="Work"], .calendar-event[data-calendar-group="Work"], #todayFocus[data-work-focus] {
+  border-color: var(--sap-line);
+  border-inline-start: 4px solid var(--sap-gold);
+}
+.inbox-item[data-task-group="Work"] :is(.task-list-label, .overdue-label) {
+  background: var(--sap-cream-deep);
+  color: var(--sap-navy);
+}
+.inbox-item[data-task-group="Work"][data-task-status="overdue"] {
+  border-color: var(--sap-gold);
+}
+.inbox-item[data-task-group="Work"] .done-link {
+  --button-fill: var(--sap-green);
+  --button-text: #fff;
+  border-color: var(--sap-green);
+}
+.inbox-item[data-task-group="Work"] .date-grid .action-button,
+[data-work-page] .date-grid .action-button {
+  background: var(--sap-cream-deep);
+  color: var(--sap-navy);
+  border-color: var(--sap-line);
+}
+.inbox-item[data-task-group="Work"] .choice-pair button { background: var(--sap-navy); }
+#todayFocus[data-work-focus] { background: var(--sap-paper); color: var(--sap-navy); }
+#todayFocus[data-work-focus] #todayFocusOpen { --button-fill: var(--sap-navy); }
+
+.note-task-form { background: var(--baby-pink); gap: 7px; }
+.note-task-form h3 { margin-top: 0; }
+.note-task-form[data-work-task] {
+  background: var(--sap-paper);
+  color: var(--sap-navy);
+  border-color: var(--sap-line);
+}

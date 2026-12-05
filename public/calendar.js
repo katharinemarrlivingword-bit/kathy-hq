@@ -174,8 +174,9 @@
         card.dataset.nextTime = +start;
         card.dataset.endTime = Date.parse(event.end.dateTime);
       }
-      if (/\b(?:work|inspections)\b|^SAP (?:provisional )?bookings$/i.test(event.calendarName)) card.dataset.calendarGroup = 'Work';
+      if (target === inspections || isWorkName(event.calendarName)) card.dataset.calendarGroup = 'Work';
       else if (/\b(?:home|personal)\b/i.test(event.calendarName)) card.dataset.calendarGroup = 'Home';
+      else if (isInspection(event) || /\bchangeovers?\b/i.test(event.summary)) card.dataset.calendarGroup = 'Work';
       const title = document.createElement('strong');
       title.textContent = event.summary || 'Untitled event';
       const time = document.createElement('p');

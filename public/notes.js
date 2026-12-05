@@ -10,6 +10,10 @@
   const bankButton = screen.querySelector('[data-note-destination="brain-bank"]');
   const share = element('noteShare');
   const shareStatus = element('noteShareStatus');
+  const taskForm = element('noteTaskForm');
+  const taskTitle = element('noteTaskTitle');
+  const taskDate = element('noteTaskDate');
+  let taskOrigin;
   const thoughtForm = element('capture');
   const thoughtInput = element('captureText');
   const thoughtStatus = element('captureStatus');
@@ -107,6 +111,7 @@
     due.textContent = due.hidden ? '' : 'Original Inbox due date · ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
     editor.hidden = Boolean(draft.deleted);
     share.hidden = true;
+    closeTaskForm();
     status.textContent = saved ? (saved.pinned ? 'Saved · Pinned' : 'Saved') : '';
     actionStatus.textContent = '';
     drawLines();
@@ -276,6 +281,51 @@
     };
   }
 
+  function closeTaskForm() {
+    taskForm.hidden = true;
+    taskForm.reset();
+    taskOrigin = undefined;
+    delete taskForm.dataset.workTask;
+  }
+
+  function openTaskForm(button, name) {
+    closeTaskForm();
+    taskOrigin = button;
+    const work = button.dataset.noteDestination === 'work-undated';
+    taskForm.toggleAttribute('data-work-task', work);
+    element('noteTaskHeading').textContent = work ? 'Add a Work task' : 'Add a Home task';
+    taskTitle.value = name;
+    actionStatus.textContent = '';
+    taskForm.hidden = false;
+    taskTitle.focus();
+    taskTitle.select();
+  }
+
+  taskForm.onsubmit = event => {
+    event.preventDefault();
+    const name = taskTitle.value.trim();
+    if (!name || !taskOrigin) { taskTitle.focus(); return; }
+    const due = taskDate.value;
+    const undated = taskOrigin.dataset.noteDestination;
+    const dated = undated === 'work-undated' ? 'work-dated' : 'home-dated';
+    const target = taskLists.find(list => list.id === (due ? dated : undated));
+    const origin = taskOrigin;
+    try {
+      fileLocally({ title: name, note: noteText(draft).trim(), created: Date.now() }, target, due || undefined);
+      closeTaskForm();
+      actionStatus.textContent = 'Added “' + name + '” to ' + target.name + '.';
+      origin.focus();
+    } catch {
+      actionStatus.textContent = 'Could not save your task. Try again.';
+    }
+  };
+
+  element('noteTaskCancel').onclick = () => {
+    const origin = taskOrigin;
+    closeTaskForm();
+    origin?.focus();
+  };
+
   async function addFromNote(button) {
     const destination = button.dataset.noteDestination;
     const linesWithText = draft.lines.filter(line => line.text.trim());
@@ -295,6 +345,10 @@
     if (!save()) return;
     const name = (draft.title.trim() || linesWithText[0]?.text.trim()).slice(0, 4000);
     const grocery = (linesWithText.find(line => line.style === 'check' && !line.checked)?.text.trim() || name).slice(0, 4000);
+    if (destination === 'home-tasks' || destination === 'work-undated') {
+      openTaskForm(button, name);
+      return;
+    }
     if (destination === 'share') {
       share.hidden = false;
       shareStatus.textContent = '';

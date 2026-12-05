@@ -197,12 +197,13 @@ const hqLists = [
   doneList,
 ];
 const taskGroups = [
-  { title: 'Work', project: /\bwork\b/i, dated: 'work-dated', undated: 'work-undated', datedList: 'datedWorkTasks', undatedList: 'undatedWorkTasks' },
-  { title: 'Home', project: /\b(?:personal|home)\b/i, dated: 'home-dated', undated: 'home-tasks', datedList: 'datedHomeTasks', undatedList: 'homeTaskList' },
+  { title: 'Work', matches: isWorkName, dated: 'work-dated', undated: 'work-undated', datedList: 'datedWorkTasks', undatedList: 'undatedWorkTasks' },
+  { title: 'Home', matches: name => /\b(?:personal|home)\b/i.test(name), dated: 'home-dated', undated: 'home-tasks', datedList: 'datedHomeTasks', undatedList: 'homeTaskList' },
 ];
 const projectListIds = new Map(taskGroups.flatMap(group => [
   [group.dated, group.datedList], [group.undated, group.undatedList],
 ]));
+const workSections = new Set(['properties', 'inspections', 'changeovers', 'contractors', 'clients']);
 const localViews = new Map([['inbox', document.getElementById('localInbox')], ['wishlist', document.getElementById('oldWishListItems')]]);
 
 function classifiedTaskIds(entries = readCapturedInbox()) {
@@ -296,7 +297,7 @@ function renderTaskOverview(tasks = currentTasks) {
   ), 'No tasks scheduled for this week.');
 
   const groupedTasks = taskGroups.flatMap(group => {
-    const projectTasks = remote.filter(task => group.project.test(task._projectName)).concat(
+    const projectTasks = remote.filter(task => group.matches(task._projectName)).concat(
       local.filter(task => [group.dated, group.undated].includes(sectionId(task.localItem))));
     renderProjectTasks(group, projectTasks);
     return projectTasks;
@@ -346,7 +347,8 @@ function renderLocalTask(item, list) {
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
   const currentList = hqLists.find(candidate => candidate.id === section) || { id: section };
   const listLabel = currentList.name;
-  const card = taskCard(item.title, label, dueDate, finished, finished ? undefined : listLabel, group?.title);
+  const taskGroup = group?.title || (workSections.has(section) ? 'Work' : (finished ? item.completedGroup : undefined));
+  const card = taskCard(item.title, label, dueDate, finished, finished ? undefined : listLabel, taskGroup);
   if (finished) return card;
   const fields = document.createElement('fieldset');
   fields.className = 'inbox-actions';
@@ -360,6 +362,7 @@ function renderLocalTask(item, list) {
     if (index === -1) return false;
     const moved = sectionId(items[index]) !== target.id;
     const updated = { ...items[index], section: target.id, dueDate: target.deadline === false ? undefined : dueDate };
+    if (target.id === 'done' && taskGroup) updated.completedGroup = taskGroup;
     if (moved) {
       items.splice(index, 1);
       items.unshift(updated);
@@ -679,7 +682,7 @@ function renderTasks(id, tasks, emptyText) {
       if (task.startDate) return 'Starts ' + new Date(task.startDate).toLocaleDateString();
       return 'No deadline';
     }
-    const group = taskGroups.find(group => group.project.test(task._projectName));
+    const group = taskGroups.find(group => group.matches(task._projectName));
     const inInbox = id === 'tickInbox' || task._projectName === 'Inbox' || /^inbox/i.test(task.projectId || '');
     const listLabel = inInbox ? 'Inbox' : task._projectName;
     const card = taskCard(task.title, subtitle(), task.dueDate, false, listLabel, group?.title);
