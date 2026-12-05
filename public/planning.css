@@ -787,7 +787,7 @@ button.done-link {
 .notes-share label { display: block; margin-top: 8px; }
 .notes-share #noteSaveNumbers { margin-top: 8px; }
 .note-index input, .crm-directory input { margin: 10px 0; }
-.note-link, .notes-link { padding: 8px 0; min-height: 44px; margin-top: 6px; color: #8e3157; background: none; border: 0; text-decoration: underline; font-weight: 750; }
+.notes-actions > #noteTrash { color: #8e3157; background: transparent; border-color: #e3c2d2; }
 .note-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .note-row[aria-current="true"] { border-color: #0e6065; }
 .note-preview {
