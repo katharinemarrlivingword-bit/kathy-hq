@@ -3,6 +3,14 @@ export const inboxStorageKey = 'kathy_local_inbox';
 
 const object = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const text = value => typeof value === 'string';
+export const crmGroups = ['clients', 'properties', 'contractors'];
+const noteValue = value => object(value) && text(value.title) && value.title.length <= 240 &&
+  Array.isArray(value.lines) && value.lines.length <= 1000 && value.lines.every(line =>
+    object(line) && text(line.text) && line.text.length <= 20000 &&
+    ['text', 'heading', 'check'].includes(line.style) && typeof line.checked === 'boolean') &&
+  typeof value.pinned === 'boolean' && Number.isFinite(value.edited) && (value.deleted == null || Number.isFinite(value.deleted));
+const crmValue = value => object(value) && text(value.name) && value.name.length <= 1000 && object(value.fields) &&
+  Object.values(value.fields).every(field => text(field) || typeof field === 'boolean' || Number.isFinite(field));
 const date = value => text(value) && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 const noteKey = value => text(value) && /^\d{4}-\d{2}-\d{2}\/(?:monday|thursday|other)$/.test(value) && date(value.split('/')[0]);
@@ -29,6 +37,8 @@ function validValue(key, value) {
   const [kind, first, second, third, ...rest] = pathFor(key);
   if (!kind || rest.length || !safeJSON(value)) return false;
   switch (kind) {
+    case 'note': return Boolean(first) && second === undefined && noteValue(value);
+    case 'crm': return crmGroups.includes(first) && Boolean(second) && third === undefined && crmValue(value);
     case 'recipe': return Boolean(first) && second !== undefined && third === undefined && object(value) && text(value.title) &&
       (value.id == null || text(value.id)) && ['restaurant', 'location', 'photo', 'source', 'method'].every(field => value[field] == null || text(value[field])) &&
       (value.ingredients == null || text(value.ingredients) || (Array.isArray(value.ingredients) && value.ingredients.every(text)));
@@ -79,6 +89,10 @@ export function packSyncData(food, inbox) {
       seen.set(id, index + 1);
     }
   }
+  for (const [id, note] of Object.entries(map(food.notes ?? {}, 'notes'))) add(['note', id], note);
+  for (const group of crmGroups) {
+    for (const [id, record] of Object.entries(map(food.crm?.[group] ?? {}, group))) add(['crm', group, id], record);
+  }
   addItems('recipe', food.recipes ?? [], item => item.id || 'title:' + item.title.trim().toLowerCase());
   addItems('task', inbox, item => item.id || 'thought:' + JSON.stringify([item.title, item.created]));
   for (const [week, plan] of Object.entries(map(food.weeks ?? {}, 'meal plans'))) {
@@ -103,10 +117,12 @@ export function packSyncData(food, inbox) {
 }
 
 export function unpackSyncData(records, existing) {
-  const food = { ...existing, weeks: {}, recipes: [], cupboard: '', shopping: {}, shoppingInboxMoves: {}, groceryChecks: {} };
+  const food = { ...existing, weeks: {}, recipes: [], cupboard: '', shopping: {}, shoppingInboxMoves: {}, groceryChecks: {}, notes: {}, crm: {} };
   const inbox = [];
   for (const [key, value] of records) {
     const [kind, first, second, third] = pathFor(key);
+    if (kind === 'note') food.notes[first] = value;
+    if (kind === 'crm') (food.crm[first] ||= {})[second] = value;
     if (kind === 'recipe') food.recipes.push(value);
     if (kind === 'task') inbox.push(value);
     if (kind === 'week') food.weeks[first] = { ...value, days: food.weeks[first]?.days || {} };
@@ -177,6 +193,8 @@ export function mergeSyncData(base, cloud, local, existingDifferences = []) {
 export function describeDifference(key, value) {
   if (value === null || value === undefined) return 'Removed';
   const [kind, first, second, third] = pathFor(key);
+  if (kind === 'note') return [value.title || 'Untitled note', ...value.lines.map(line => line.text)].filter(Boolean).join('\n');
+  if (kind === 'crm') return [value.name, ...Object.entries(value.fields).map(([field, detail]) => field + ' — ' + detail)].join('\n');
   if (kind === 'meal') return (emptyMeal(value) ? 'Empty' : value.name || 'Eating out') + ' · ' + third + ', day ' + (Number(second) + 1) + ' of ' + first;
   if (kind === 'recipe') return [value.title, Array.isArray(value.ingredients) ? value.ingredients.join('\n') : value.ingredients, value.method].filter(Boolean).join('\n');
   if (kind === 'task') return [value.title, value.section, value.dueDate].filter(Boolean).join(' · ');

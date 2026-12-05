@@ -102,7 +102,7 @@ export async function handlePrivateSync(request, env, origin) {
   const internal = new URL('https://sync.internal/' + action);
   const since = url.searchParams.get('since');
   if (since !== null) internal.searchParams.set('since', since);
-  const headers = { 'x-kathy-space': space };
+  const headers = { 'x-kathy-space': space, 'x-kathy-sync-version': request.headers.get('x-kathy-sync-version') || '1' };
   if (session) {
     headers['x-kathy-device'] = session.device;
     headers['x-kathy-secret'] = session.secret;
@@ -203,6 +203,13 @@ export class PrivateSync extends DurableObject {
     return this.storage.transactionSync(() => {
       const { revision } = this.metadata();
       if (data.revision !== revision) return reply({ error: 'Newer edits arrived. Retrying sync.' }, 409);
+      if (request.headers.get('x-kathy-sync-version') !== '2') {
+        const { records, differences } = this.readData();
+        const newEntry = key => key.startsWith('["note",') || key.startsWith('["crm",');
+        if (records.some(([key]) => newEntry(key)) || differences.some(({ key }) => newEntry(key))) {
+          return reply({ error: 'Refresh Kathy HQ before syncing your latest changes.' }, 426);
+        }
+      }
       this.sql.exec('DELETE FROM chunks');
       for (let offset = 0; offset < encoded.byteLength; offset += 256 * 1024) {
         const bytes = encoded.slice(offset, offset + 256 * 1024).buffer;

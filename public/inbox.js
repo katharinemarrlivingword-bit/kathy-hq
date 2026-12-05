@@ -183,7 +183,7 @@ const shoppingSections = new Set([groceriesList.id, otherShoppingList.id, 'monda
 const pendingGroceryFiling = new Set();
 const filingLists = [
   ...taskLists,
-  { id: 'wishlist', name: 'Wish List' },
+  { id: 'wishlist', name: 'Notes' },
   { id: 'backburner', name: 'Back Burner' },
 ];
 const hqLists = [
@@ -203,7 +203,7 @@ const taskGroups = [
 const projectListIds = new Map(taskGroups.flatMap(group => [
   [group.dated, group.datedList], [group.undated, group.undatedList],
 ]));
-const localViews = new Map([['inbox', document.getElementById('localInbox')]]);
+const localViews = new Map([['inbox', document.getElementById('localInbox')], ['wishlist', document.getElementById('oldWishListItems')]]);
 
 function classifiedTaskIds(entries = readCapturedInbox()) {
   return new Set(entries.filter(item => item.source).map(item => item.source.id));
@@ -264,6 +264,7 @@ let lastTaskDay;
 function renderTaskOverview(tasks = currentTasks) {
   currentTasks = tasks;
   const entries = readCapturedInbox();
+  document.getElementById('oldWishList').hidden = !entries.some(item => sectionId(item) === 'wishlist');
   const filed = classifiedTaskIds(entries);
   const remote = currentTasks.filter(task => !filed.has(task.id));
   const local = entries.filter(item => {
@@ -492,7 +493,7 @@ function projectTaskChoices(input, saveTask) {
 
 function setupTaskSections() {
   for (const section of hqLists) {
-    if (taskGroups.some(group => group.dated === section.id)) continue;
+    if (section.id === 'wishlist' || taskGroups.some(group => group.dated === section.id)) continue;
     const sharedList = document.getElementById(projectListIds.get(section.id));
     const screen = sharedList?.closest('.screen') || document.getElementById(section.id);
     const heading = screen.querySelector('h2');

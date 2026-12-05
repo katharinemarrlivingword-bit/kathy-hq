@@ -1,4 +1,4 @@
-import { foodStorageKey, inboxStorageKey, packSyncData, unpackSyncData, sameRecords, mergeSyncData, describeDifference } from './sync-data.js';
+import { foodStorageKey, inboxStorageKey, packSyncData, unpackSyncData, sameRecords, mergeSyncData, describeDifference } from './sync-data.js?v=notes';
 
 const element = id => document.getElementById(id);
 const status = element('syncStatus');
@@ -66,7 +66,8 @@ async function api(path, method = 'GET', body) {
   try {
     response = await fetch('/api/sync/' + path, {
       method, cache: 'no-store', credentials: 'same-origin', signal: controller.signal,
-      ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+      headers: { 'X-Kathy-Sync-Version': '2', ...(body && { 'Content-Type': 'application/json' }) },
+      ...(body && { body: JSON.stringify(body) }),
     });
   } catch {
     throw new Error('Can’t reach private sync. This device keeps your changes and will retry.');

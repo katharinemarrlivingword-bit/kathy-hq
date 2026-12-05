@@ -1,0 +1,171 @@
+(() => {
+  const groups = {
+    clients: { label: 'Clients', id: 'Client ID', name: 'Owner Name' },
+    properties: { label: 'Properties', id: 'Property ID', name: 'Property Name' },
+    contractors: { label: 'Contractors', id: 'Contractor ID', name: 'Company Name' },
+  };
+  const labels = { _notes: 'Additional notes', _score: 'Calculated score', _updatedAt: 'Recorded update time', _updatedBy: 'Recorded updated by' };
+  const safeKey = key => !['__proto__', 'constructor', 'prototype'].includes(key);
+  const input = document.getElementById('crmFile');
+  const status = document.getElementById('crmImportStatus');
+  const confirm = document.getElementById('crmImport');
+  const directories = new Map();
+  let pending;
+  let loadId = 0;
+
+  function extract(backup) {
+    if (backup?._spitPolishBackup !== true) throw new Error('Choose a backup from Spit & Polish CRM.');
+    return Object.fromEntries(Object.entries(groups).map(([group, definition]) => {
+      const rows = backup.data?.[group];
+      if (!Array.isArray(rows)) throw new Error('The backup is missing ' + definition.label + '.');
+      const imported = new Map();
+      for (const row of rows) {
+        const id = typeof row?.[definition.id] === 'string' ? row[definition.id].trim() : '';
+        if (!id || !safeKey(id) || imported.has(id)) throw new Error(definition.label + ' contains a missing or duplicate record ID.');
+        const fields = Object.fromEntries(Object.entries(row).filter(([field, value]) => safeKey(field) &&
+          (typeof value === 'string' ? Boolean(value.trim()) : typeof value === 'boolean' || Number.isFinite(value))));
+        const name = String(fields[definition.name] || (group === 'contractors' && fields['Contact Person']) || id).trim();
+        if (name.length > 1000) throw new Error('One record name is too long to import.');
+        imported.set(id, { name, fields });
+      }
+      return [group, Object.fromEntries(imported)];
+    }));
+  }
+
+  input.onchange = async () => {
+    const load = ++loadId;
+    pending = undefined;
+    confirm.hidden = true;
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error('Choose a CRM backup under 2 MB.');
+      const incoming = extract(JSON.parse(await file.text()));
+      if (load !== loadId) return;
+      pending = incoming;
+      const count = Object.entries(incoming).map(([group, rows]) => Object.keys(rows).length + ' ' + group);
+      status.textContent = count.join(' · ') + '. Populated details and record links are ready to import.';
+      confirm.hidden = false;
+    } catch (error) {
+      if (load === loadId) status.textContent = error instanceof SyntaxError ? 'The CRM backup is not readable.' : error.message;
+    }
+  };
+
+  confirm.onclick = () => {
+    if (!pending) return;
+    if (document.getElementById('syncLinkedActions').hidden) {
+      status.textContent = 'Connect this browser in Home → Sync devices before importing private CRM records.';
+      return;
+    }
+    const current = notesFoodActions.read('crm');
+    const result = { ...current };
+    for (const [group, records] of Object.entries(pending)) {
+      result[group] = { ...current[group] };
+      for (const [id, record] of Object.entries(records)) {
+        const saved = current[group]?.[id];
+        result[group][id] = { ...record, fields: { ...saved?.fields, ...record.fields } };
+      }
+    }
+    const summary = Object.entries(pending).map(([group, records]) => Object.keys(records).length + ' ' + group).join(' · ');
+    if (notesFoodActions.update('crm', result, status, 'Imported ' + summary + '.')) {
+      pending = undefined;
+      confirm.hidden = true;
+      input.value = '';
+      renderDirectories();
+    }
+  };
+
+  function showRelated(group, id) {
+    const directory = directories.get(group);
+    if (!notesFoodActions.read('crm')[group]?.[id]) return;
+    directory.search.value = '';
+    show(group);
+    renderDirectory(group);
+    for (const card of directory.list.querySelectorAll('details')) {
+      if (card.dataset.record === id) {
+        card.open = true;
+        card.querySelector('summary').focus();
+        card.scrollIntoView({ block: 'center' });
+      }
+    }
+  }
+
+  function recordCard(group, id, record, all) {
+    const card = document.createElement('details');
+    card.className = 'panel crm-card';
+    card.dataset.record = id;
+    const summary = document.createElement('summary');
+    const name = document.createElement('strong');
+    const identifier = document.createElement('span');
+    name.textContent = record.name;
+    identifier.textContent = id;
+    summary.append(name, identifier);
+    card.append(summary);
+    const details = document.createElement('dl');
+    for (const [key, value] of Object.entries(record.fields)) {
+      const label = document.createElement('dt');
+      const detail = document.createElement('dd');
+      label.textContent = labels[key] || key;
+      detail.textContent = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+      details.append(label, detail);
+    }
+    card.append(details);
+    const related = group === 'clients'
+      ? Object.entries(all.properties || {}).filter(([propertyId, item]) =>
+          item.fields['Client ID'] === id || propertyId === record.fields['Property ID']).map(([key, item]) => ['properties', key, item.name])
+      : group === 'properties' && all.clients?.[record.fields['Client ID']]
+        ? [['clients', record.fields['Client ID'], all.clients[record.fields['Client ID']].name]]
+        : [];
+    for (const [target, key, title] of related) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'action-button secondary-action';
+      button.textContent = 'Open ' + title;
+      button.onclick = () => showRelated(target, key);
+      card.append(button);
+    }
+    return card;
+  }
+
+  function renderDirectory(group) {
+    const { list, search } = directories.get(group);
+    const open = new Set([...list.querySelectorAll('details[open]')].map(card => card.dataset.record));
+    const all = notesFoodActions.read('crm');
+    const records = Object.entries(all[group] || {})
+      .sort(([, first], [, second]) => first.name.localeCompare(second.name));
+    const query = search.value.toLowerCase().trim();
+    search.hidden = !records.length;
+    const matches = records.filter(([id, record]) => [id, record.name, ...Object.values(record.fields)]
+      .some(value => String(value).toLowerCase().includes(query)));
+    list.replaceChildren(...matches.map(([id, record]) => {
+      const card = recordCard(group, id, record, all);
+      card.open = open.has(id);
+      return card;
+    }));
+    if (!matches.length) {
+      const empty = document.createElement('p');
+      empty.className = 'note';
+      empty.textContent = records.length ? 'No matching records.' : 'Import records from Work to see them here.';
+      list.append(empty);
+    }
+  }
+
+  function renderDirectories() {
+    for (const group of directories.keys()) renderDirectory(group);
+  }
+
+  for (const region of document.querySelectorAll('[data-directory]')) {
+    const group = region.dataset.directory;
+    const search = document.createElement('input');
+    const list = document.createElement('div');
+    search.type = 'search';
+    search.placeholder = 'Search ' + group;
+    search.setAttribute('aria-label', search.placeholder);
+    search.oninput = () => renderDirectory(group);
+    list.className = 'stack';
+    directories.set(group, { list, search });
+    region.append(search, list);
+    region.closest('.screen').addEventListener('screen-shown', () => renderDirectory(group));
+  }
+  document.addEventListener('kathy-sync-applied', renderDirectories);
+})();

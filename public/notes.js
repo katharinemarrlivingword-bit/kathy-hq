@@ -1,0 +1,286 @@
+(() => {
+  const element = id => document.getElementById(id);
+  const screen = element('wishlist');
+  const title = element('noteTitle');
+  const lines = element('noteLines');
+  const editor = element('noteEditor');
+  const status = element('noteStatus');
+  const actionStatus = element('noteActionStatus');
+  const share = element('noteShare');
+  const shareStatus = element('noteShareStatus');
+  const numbersKey = 'kathy_note_whatsapp_shortcuts';
+  const emptyLine = () => ({ text: '', style: 'text', checked: false });
+  let active;
+  let draft;
+  let lineIndex = 0;
+  let lastSaved;
+  let dirty = false;
+
+  function select(id, focus = false) {
+    active = id;
+    const saved = notesFoodActions.read('notes')[id];
+    lastSaved = saved;
+    dirty = false;
+    draft = saved ? structuredClone(saved) : { title: '', lines: [emptyLine()], pinned: false, edited: 0 };
+    if (!draft.lines.length) draft.lines = [emptyLine()];
+    lineIndex = 0;
+    title.value = draft.title;
+    editor.hidden = Boolean(draft.deleted);
+    share.hidden = true;
+    status.textContent = saved ? (saved.pinned ? 'Saved · Pinned' : 'Saved') : '';
+    actionStatus.textContent = '';
+    drawLines();
+    drawList();
+    if (focus) title.focus();
+  }
+
+  function save() {
+    if (!active || (!lastSaved && !draft.title.trim() && !draft.lines.some(line => line.text.trim()))) return true;
+    dirty = true;
+    const notes = notesFoodActions.read('notes');
+    if (notes[active] !== lastSaved && JSON.stringify(notes[active]) !== JSON.stringify(lastSaved)) {
+      status.textContent = 'This note changed on another device. Your draft is still open.';
+      return false;
+    }
+    const note = { ...structuredClone(draft), edited: Date.now() };
+    if (!notesFoodActions.update('notes', { ...notes, [active]: note }, status, note.pinned ? 'Saved · Pinned' : 'Saved')) return false;
+    lastSaved = note;
+    dirty = false;
+    drawList();
+    return true;
+  }
+
+  function focusLine(index) {
+    lines.children[index]?.querySelector('textarea').focus();
+  }
+
+  function insertLine() {
+    if (draft.lines.length >= 1000) return;
+    const index = lineIndex + 1;
+    const previous = draft.lines[lineIndex];
+    draft.lines.splice(index, 0, { ...emptyLine(), style: previous.style === 'check' ? 'check' : 'text' });
+    drawLines();
+    focusLine(index);
+    save();
+  }
+
+  function drawLines() {
+    lines.replaceChildren(...draft.lines.map((line, index) => {
+      const row = document.createElement('div');
+      row.className = 'note-line';
+      row.dataset.style = line.style;
+      if (line.style === 'check') {
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.checked = line.checked;
+        check.setAttribute('aria-label', 'Mark checklist item ' + (index + 1) + ' complete');
+        check.onchange = () => { line.checked = check.checked; save(); };
+        row.append(check);
+      }
+      const input = document.createElement('textarea');
+      input.rows = 1;
+      input.maxLength = 20000;
+      input.value = line.text;
+      input.placeholder = index === 0 ? 'Write your note…' : 'Add text…';
+      input.setAttribute('aria-label', 'Note line ' + (index + 1));
+      input.onfocus = () => { lineIndex = index; };
+      input.oninput = () => { line.text = input.value; sizeLine(input); save(); };
+      input.onkeydown = event => {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && input.selectionStart === input.value.length) {
+          event.preventDefault();
+          insertLine();
+        } else if (event.key === 'Backspace' && !input.value && index > 0) {
+          event.preventDefault();
+          draft.lines.splice(index, 1);
+          drawLines();
+          focusLine(index - 1);
+          save();
+        }
+      };
+      row.append(input);
+      return row;
+    }));
+    for (const input of lines.querySelectorAll('textarea')) sizeLine(input);
+    element('notePin').textContent = draft.pinned ? 'Unpin' : 'Pin';
+  }
+
+  function sizeLine(input) {
+    input.style.height = 'auto';
+    if (input.scrollHeight) input.style.height = input.scrollHeight + 2 + 'px';
+  }
+
+  function noteCard(id, note, deleted = false) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'note-row';
+    const name = document.createElement('strong');
+    const info = document.createElement('small');
+    name.textContent = note.title || 'Untitled note';
+    info.textContent = deleted ? 'Restore' : note.pinned ? 'Pinned' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(note.edited);
+    button.append(name, info);
+    if (!deleted && id === active) button.setAttribute('aria-current', 'true');
+    button.onclick = () => {
+      if (!deleted) { select(id, true); return; }
+      select(id);
+      delete draft.deleted;
+      if (save()) select(id, true);
+    };
+    return button;
+  }
+
+  function drawList() {
+    const query = element('noteSearch').value.trim().toLowerCase();
+    const all = Object.entries(notesFoodActions.read('notes'))
+      .sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
+    const notes = all.filter(([, note]) => !note.deleted && (!query || noteText(note).toLowerCase().includes(query)));
+    const deleted = all.filter(([, note]) => note.deleted);
+    element('noteList').replaceChildren(...notes.map(([id, note]) => noteCard(id, note)));
+    if (!notes.length) {
+      const empty = document.createElement('p');
+      empty.className = 'note';
+      empty.textContent = query ? 'No matching notes.' : 'Your saved notes will appear here.';
+      element('noteList').append(empty);
+    }
+    element('recentlyDeletedNotes').hidden = !deleted.length;
+    element('noteDeletedList').replaceChildren(...deleted.map(([id, note]) => noteCard(id, note, true)));
+  }
+
+  function noteText(note) {
+    return [note.title, ...note.lines.map(line =>
+      line.style === 'check' ? (line.checked ? '✓ ' : '☐ ') + line.text : line.text)].filter(Boolean).join('\n');
+  }
+
+  function refreshNotes() {
+    if (active && draft) {
+      const saved = notesFoodActions.read('notes')[active];
+      if (JSON.stringify(saved) !== JSON.stringify(lastSaved) && saved) select(active);
+    }
+    drawList();
+  }
+
+  title.oninput = () => { draft.title = title.value; save(); };
+  title.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); focusLine(0); } };
+  element('noteNew').onclick = () => select(crypto.randomUUID(), true);
+  element('noteSearch').oninput = drawList;
+  element('noteAddLine').onclick = insertLine;
+  element('notePin').onclick = () => { draft.pinned = !draft.pinned; save(); drawLines(); };
+  element('noteTrash').onclick = () => {
+    if (lastSaved) {
+      draft.deleted = Date.now();
+      if (!save()) { delete draft.deleted; return; }
+    }
+    active = undefined;
+    draft = undefined;
+    editor.hidden = true;
+    element('noteNew').focus();
+  };
+  for (const button of screen.querySelectorAll('[data-note-format]')) {
+    button.onclick = () => {
+      const line = draft.lines[lineIndex];
+      line.style = line.style === button.dataset.noteFormat ? 'text' : button.dataset.noteFormat;
+      if (line.style !== 'check') line.checked = false;
+      save();
+      drawLines();
+      focusLine(lineIndex);
+    };
+  }
+
+  async function addFromNote(button) {
+    const destination = button.dataset.noteDestination;
+    const linesWithText = draft.lines.filter(line => line.text.trim());
+    const fullText = noteText(draft).trim();
+    if (!fullText) { actionStatus.textContent = 'Write something in the note first.'; return; }
+    if (!save()) return;
+    const name = (draft.title.trim() || linesWithText[0]?.text.trim()).slice(0, 4000);
+    const grocery = (linesWithText.find(line => line.style === 'check' && !line.checked)?.text.trim() || name).slice(0, 4000);
+    if (destination === 'share') {
+      share.hidden = false;
+      shareStatus.textContent = '';
+      element('closeNoteShare').focus();
+      return;
+    }
+    if (destination === 'recipes') { notesFoodActions.recipe({ ...draft, title: name }); return; }
+    button.disabled = true;
+    try {
+      if (destination === 'groceries') {
+        const project = tickTickGroceries.projectId;
+        if (!project) throw new Error('Connect TickTick and make sure it has a list named Groceries.');
+        await changeTickTickTask({ action: 'create', destination: project, title: grocery });
+        actionStatus.textContent = 'Added “' + grocery + '” to Groceries.';
+        loadTickTick();
+      } else if (destination === 'other') {
+        const week = addInboxItemToOtherShopping('note:' + active + ':' + name, name);
+        actionStatus.textContent = 'Saved to Other Shopping for ' + week + '.';
+      } else {
+        const target = hqLists.find(list => list.id === destination);
+        fileLocally({ title: name, note: fullText, created: Date.now() }, target);
+        actionStatus.textContent = 'Added to ' + target.name + '.';
+      }
+    } catch (error) {
+      actionStatus.textContent = error.message || 'Could not add that item.';
+    } finally { button.disabled = false; }
+  }
+
+  for (const button of screen.querySelectorAll('[data-note-destination]')) {
+    button.onclick = () => addFromNote(button);
+  }
+
+  function savedNumbers() {
+    try { return JSON.parse(localStorage.getItem(numbersKey) || '{}'); } catch { return {}; }
+  }
+  element('noteSaveNumbers').onclick = () => {
+    const nums = { mick: element('noteMickNumber').value, self: element('noteSelfNumber').value };
+    for (const key of Object.keys(nums)) {
+      nums[key] = nums[key].replace(/[+ ().-]/g, '');
+      if (nums[key] && !/^[1-9]\d{6,14}$/.test(nums[key])) {
+        shareStatus.textContent = 'Enter a full phone number including the country code.';
+        return;
+      }
+    }
+    localStorage.setItem(numbersKey, JSON.stringify(nums));
+    shareStatus.textContent = 'Shortcuts saved on this device.';
+  };
+  element('closeNoteShare').onclick = () => {
+    share.hidden = true;
+    screen.querySelector('[data-note-destination="share"]').focus();
+  };
+  for (const button of share.querySelectorAll('[data-note-share]')) {
+    button.onclick = async () => {
+      const destination = button.dataset.noteShare;
+      const text = noteText(draft);
+      if (destination === 'copy') {
+        try {
+          await navigator.clipboard.writeText(text);
+          shareStatus.textContent = 'Note copied.';
+        } catch { shareStatus.textContent = 'Could not copy this note.'; }
+        return;
+      }
+      const nums = savedNumbers();
+      const number = destination === 'anyone' ? '' : nums[destination];
+      if (destination !== 'anyone' && !number) {
+        const settings = element('noteShareSettings');
+        element('noteMickNumber').value = nums.mick || '';
+        element('noteSelfNumber').value = nums.self || '';
+        settings.open = true;
+        element(destination === 'mick' ? 'noteMickNumber' : 'noteSelfNumber').focus();
+        return;
+      }
+      const url = new URL('https://wa.me/' + number);
+      url.searchParams.set('text', text);
+      window.open(url.href, '_blank', 'noopener,noreferrer');
+    };
+  }
+  screen.addEventListener('screen-shown', () => {
+    if (!active) {
+      const notes = Object.entries(notesFoodActions.read('notes')).filter(([, note]) => !note.deleted);
+      notes.sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
+      if (notes.length) select(notes[0][0]);
+    }
+    refreshNotes();
+    for (const input of lines.querySelectorAll('textarea')) sizeLine(input);
+  });
+  document.addEventListener('kathy-sync-apply', event => {
+    if (event.detail.food && dirty) event.preventDefault();
+  });
+  document.addEventListener('kathy-sync-applied', refreshNotes);
+})();

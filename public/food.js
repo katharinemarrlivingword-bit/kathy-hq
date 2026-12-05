@@ -1,3 +1,4 @@
+const notesFoodActions = {};
 const addInboxItemToOtherShopping = (() => {
   const key = 'kathy_food_planning_v1';
   const meals = [{ id: 'brunch', label: 'Brunch' }, { id: 'dinner', label: 'Dinner' }];
@@ -858,6 +859,16 @@ const addInboxItemToOtherShopping = (() => {
     if (deleteRecipe(recipeId, 'recipeStatus')) element('recipeNew').focus();
   };
   element('recipeNew').onclick = () => openRecipe();
+  element('recipeCancel').onclick = () => {
+    cancelRecipeImport();
+    const form = element('foodRecipeForm');
+    form.reset();
+    form.hidden = true;
+    recipeId = undefined;
+    element('recipeStatus').textContent = '';
+    element('recipeNew').focus();
+  };
+
   element('recipeSource').oninput = () => {
     cancelRecipeImport();
     photoCheckedFor = undefined;
@@ -1076,6 +1087,24 @@ const addInboxItemToOtherShopping = (() => {
     otherShoppingItems.value = wasEdited ? append(draft) : shopping[listKey];
     return weekLabel(selectedWeek);
   }
+
+  notesFoodActions.read = field => state[field] || {};
+  notesFoodActions.update = (field, value, status, message) => save(message, status, { ...state, [field]: value });
+  notesFoodActions.recipe = note => {
+    show('food');
+    const form = element('foodRecipeForm');
+    form.closest('details').open = true;
+    if (!form.hidden) {
+      element('recipeStatus').textContent = 'Finish or cancel this recipe before adding one from Notes.';
+      element('recipeTitle').focus();
+      return;
+    }
+    openRecipe();
+    element('recipeTitle').value = note.title;
+    element('recipeIngredients').value = note.lines.filter(line => line.style === 'check').map(line => line.text).join('\n');
+    element('recipeMethod').value = note.lines.filter(line => line.style !== 'check').map(line => line.text).join('\n');
+    element('recipeTitle').focus();
+  };
 
   document.addEventListener('ticktick-groceries', renderGroceries);
   element('shopping').addEventListener('screen-shown', () => {
