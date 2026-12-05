@@ -8,6 +8,10 @@
   const actionStatus = element('noteActionStatus');
   const share = element('noteShare');
   const shareStatus = element('noteShareStatus');
+  const thoughtForm = element('capture');
+  const thoughtInput = element('captureText');
+  const thoughtStatus = element('captureStatus');
+  const copyStatus = element('noteCopyStatus');
   const numbersKey = 'kathy_note_whatsapp_shortcuts';
   const emptyLine = () => ({ text: '', style: 'text', checked: false });
   let active;
@@ -15,6 +19,77 @@
   let lineIndex = 0;
   let lastSaved;
   let dirty = false;
+  let copyQueued = false;
+
+  function noteFromText(text, edited) {
+    const title = text.slice(0, 240);
+    const rest = text.slice(title.length);
+    return { title, lines: rest ? [{ ...emptyLine(), text: rest }] : [], pinned: false, edited };
+  }
+
+  function copyInbox() {
+    copyQueued = false;
+    const saved = notesFoodActions.read('notes');
+    const notes = { ...saved };
+    const seen = new Map();
+    const localInbox = readCapturedInbox().filter(item => sectionId(item) === 'inbox');
+    const filed = classifiedTaskIds();
+    for (const [source, items] of [['local', localInbox], ['ticktick', tickTickInbox.filter(item => !filed.has(item.id))]]) {
+      for (const item of items) {
+        if (typeof item.title !== 'string' || !item.title.trim()) continue;
+        const remoteId = source === 'ticktick' ? item.id : item.source?.id;
+        const identity = remoteId ? 'ticktick:' + remoteId
+          : 'local:' + (item.id || JSON.stringify([item.title, item.created]));
+        const occurrence = seen.get(identity) || 0;
+        seen.set(identity, occurrence + 1);
+        const id = 'inbox:' + JSON.stringify([identity, occurrence]);
+        if (Object.hasOwn(notes, id)) continue;
+        const edited = Number(item.created) || Date.parse(item.createdTime) || 0;
+        const note = noteFromText(item.title, edited);
+        if (typeof item.dueDate === 'string' && dateKey(item.dueDate)) note.inboxDue = item.dueDate;
+        const descriptions = new Set([item.note, item.content, item.desc, item.description]
+          .filter(value => typeof value === 'string' && value.trim()));
+        for (const description of descriptions) {
+          for (const paragraph of description.split(/\r?\n/)) {
+            for (let offset = 0; offset < Math.max(1, paragraph.length); offset += 20000) {
+              note.lines.push({ ...emptyLine(), text: paragraph.slice(offset, offset + 20000) });
+            }
+          }
+        }
+        for (const check of Array.isArray(item.items) ? item.items : []) {
+          if (typeof check.title === 'string') {
+            note.lines.push({ text: check.title.slice(0, 20000), style: 'check', checked: check.status === 1 || check.status === 2 });
+          }
+        }
+        note.lines = note.lines.slice(0, 1000);
+        notes[id] = note;
+      }
+    }
+    if (Object.keys(notes).length === Object.keys(saved).length) return;
+    copyStatus.hidden = notesFoodActions.update('notes', notes, copyStatus, '');
+    refreshNotes();
+  }
+
+  function queueInboxCopy() {
+    if (copyQueued) return;
+    copyQueued = true;
+    queueMicrotask(copyInbox);
+  }
+
+  thoughtInput.oninput = () => { thoughtStatus.textContent = ''; };
+  thoughtForm.onsubmit = event => {
+    event.preventDefault();
+    const text = thoughtInput.value.trim();
+    if (!text) { thoughtInput.focus(); return; }
+    const id = crypto.randomUUID();
+    const notes = { ...notesFoodActions.read('notes'), [id]: noteFromText(text, Date.now()) };
+    if (!notesFoodActions.update('notes', notes, thoughtStatus, 'Saved to Notes.')) return;
+    thoughtForm.reset();
+    if (screen.classList.contains('active')) {
+      element('noteSearch').value = '';
+      select(id);
+    }
+  };
 
   function select(id, focus = false) {
     active = id;
@@ -25,6 +100,10 @@
     if (!draft.lines.length) draft.lines = [emptyLine()];
     lineIndex = 0;
     title.value = draft.title;
+    const due = element('noteInboxDue');
+    const date = draft.inboxDue && new Date(draft.inboxDue.length === 10 ? draft.inboxDue + 'T12:00:00' : draft.inboxDue);
+    due.hidden = !date || Number.isNaN(+date);
+    due.textContent = due.hidden ? '' : 'Original Inbox due date · ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
     editor.hidden = Boolean(draft.deleted);
     share.hidden = true;
     status.textContent = saved ? (saved.pinned ? 'Saved · Pinned' : 'Saved') : '';
@@ -116,8 +195,9 @@
     const name = document.createElement('strong');
     const info = document.createElement('small');
     name.textContent = note.title || 'Untitled note';
-    info.textContent = deleted ? 'Restore' : note.pinned ? 'Pinned' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(note.edited);
-    button.append(name, info);
+    info.textContent = deleted ? 'Restore' : note.pinned ? 'Pinned' : '';
+    button.append(name);
+    if (info.textContent) button.append(info);
     if (!deleted && id === active) button.setAttribute('aria-current', 'true');
     button.onclick = () => {
       if (!deleted) { select(id, true); return; }
@@ -160,7 +240,6 @@
 
   title.oninput = () => { draft.title = title.value; save(); };
   title.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); focusLine(0); } };
-  element('noteNew').onclick = () => select(crypto.randomUUID(), true);
   element('noteSearch').oninput = drawList;
   element('noteAddLine').onclick = insertLine;
   element('notePin').onclick = () => { draft.pinned = !draft.pinned; save(); drawLines(); };
@@ -172,7 +251,7 @@
     active = undefined;
     draft = undefined;
     editor.hidden = true;
-    element('noteNew').focus();
+    thoughtInput.focus();
   };
   for (const button of screen.querySelectorAll('[data-note-format]')) {
     button.onclick = () => {
@@ -283,4 +362,8 @@
     if (event.detail.food && dirty) event.preventDefault();
   });
   document.addEventListener('kathy-sync-applied', refreshNotes);
+  document.addEventListener('kathy-local-inbox', queueInboxCopy);
+  document.addEventListener('kathy-ticktick-inbox', queueInboxCopy);
+  screen.addEventListener('screen-shown', queueInboxCopy);
+  queueInboxCopy();
 })();

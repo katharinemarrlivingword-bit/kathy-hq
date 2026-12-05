@@ -331,6 +331,7 @@ function renderLocalInbox() {
     shadeOpenTasks(list);
   }
   renderTaskOverview();
+  document.dispatchEvent(new Event('kathy-local-inbox'));
 }
 
 const compactTaskDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
@@ -584,28 +585,6 @@ function setupTaskSections() {
       };
     }
   }
-
-  const capture = document.getElementById('capture');
-  const input = document.getElementById('captureText');
-  const status = document.getElementById('captureStatus');
-  const inbox = hqLists.find(section => section.id === 'inbox');
-  input.oninput = () => { status.textContent = ''; };
-  capture.onsubmit = event => {
-    event.preventDefault();
-    const title = input.value.trim();
-    if (!title) {
-      input.focus();
-      return;
-    }
-    try {
-      fileLocally({ title, created: Date.now() }, inbox);
-    } catch {
-      status.textContent = 'Could not save your thought. Try again.';
-      return;
-    }
-    capture.reset();
-    status.textContent = 'Saved to Inbox.';
-  };
 }
 
 function dateChoices(label, choose) {

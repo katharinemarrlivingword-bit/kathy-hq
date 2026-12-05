@@ -208,9 +208,10 @@
     <p id="otherShoppingStatus" class="note" role="status"></p>
   </form>
 </section><section class="screen" id="wishlist">
-  <div class="row notes-heading"><h2>Notes</h2><button class="action-button secondary-action" id="noteNew" type="button">New note</button></div>
+  <h2 class="notes-heading">Notes</h2>
   <article class="panel note-editor" id="noteEditor" hidden>
     <div class="row"><label for="noteTitle">Title</label><p class="note" id="noteStatus" role="status"></p></div>
+    <p class="note" id="noteInboxDue" hidden></p>
     <input id="noteTitle" placeholder="Untitled note" maxlength="240">
     <div id="noteLines" class="note-lines"></div>
     <div class="notes-actions" aria-label="Note editing tools">
@@ -252,6 +253,7 @@
   </article>
   <section class="panel note-index" aria-labelledby="yourNotes"><h3 id="yourNotes">Your notes</h3>
     <input type="search" id="noteSearch" aria-label="Search notes" placeholder="Search notes">
+    <p id="noteCopyStatus" class="note" role="status" hidden></p>
     <div id="noteList" class="stack"></div>
     <details id="recentlyDeletedNotes" hidden><summary>Recently Deleted</summary><div id="noteDeletedList" class="stack"></div></details>
   </section>
@@ -442,6 +444,7 @@ async function loadInboxTasks() {
 }
 
 let latestTickTickLoad = 0;
+let tickTickInbox = [];
 let tickTickGroceries = { status: 'loading', projectId: undefined, items: [] };
 
 function showTickTickGroceries(status, projectId, items = tickTickGroceries.items) {
@@ -497,6 +500,8 @@ async function loadTickTick() {
     const all = projectTasks.filter(task => !inboxIds.has(task.id)).concat(inboxTasks);
     renderTaskOverview(all);
     renderTasks('tickInbox', inboxTasks, inbox ? 'No open TickTick Inbox tasks.' : 'Could not load TickTick Inbox tasks.');
+    tickTickInbox = inboxTasks;
+    document.dispatchEvent(new Event('kathy-ticktick-inbox'));
   } catch (error) {
     if (load !== latestTickTickLoad) return;
     if (error.status === 401) showTickTickGroceries('disconnected', undefined, []);
@@ -511,4 +516,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/inbox.js?v=notes" defer></script><script src="/calendar.js?v=week" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=notes" defer></script><script src="/backup.js" defer></script><script src="/notes.js" defer></script><script src="/crm.js" defer></script><script src="/sync.js?v=notes" type="module"></script></body></html>
+</script><script src="/inbox.js?v=thought-notes" defer></script><script src="/calendar.js?v=week" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=notes" defer></script><script src="/backup.js" defer></script><script src="/notes.js?v=thought-notes" defer></script><script src="/crm.js" defer></script><script src="/sync.js?v=notes" type="module"></script></body></html>
