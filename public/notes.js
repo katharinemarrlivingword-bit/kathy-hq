@@ -1,7 +1,6 @@
 (() => {
   const element = id => document.getElementById(id);
   const screen = element('wishlist');
-  const title = element('noteTitle');
   const lines = element('noteLines');
   const editor = element('noteEditor');
   const status = element('noteStatus');
@@ -30,9 +29,8 @@
   const filingNotes = new Set();
 
   function noteFromText(text, edited) {
-    const title = text.slice(0, 240);
-    const rest = text.slice(title.length);
-    return { title, lines: rest ? [{ ...emptyLine(), text: rest }] : [], pinned: false, edited };
+    const body = text.match(/[\s\S]{1,20000}/g) || [];
+    return { title: '', lines: body.map(text => ({ ...emptyLine(), text })), pinned: false, edited };
   }
 
   function copyInbox() {
@@ -104,9 +102,12 @@
     lastSaved = saved;
     dirty = false;
     draft = saved ? structuredClone(saved) : { title: '', lines: [emptyLine()], pinned: false, edited: 0 };
-    if (!draft.lines.length) draft.lines = [emptyLine()];
     lineIndex = 0;
-    title.value = draft.title;
+    if (draft.title) {
+      draft.lines.unshift({ ...emptyLine(), text: draft.title });
+      draft.title = '';
+    }
+    if (!draft.lines.length) draft.lines = [emptyLine()];
     const due = element('noteInboxDue');
     const date = draft.inboxDue && new Date(draft.inboxDue.length === 10 ? draft.inboxDue + 'T12:00:00' : draft.inboxDue);
     due.hidden = !date || Number.isNaN(+date);
@@ -119,11 +120,11 @@
     viewShopping.hidden = true;
     drawLines();
     drawList();
-    if (focus) title.focus();
+    if (focus) focusLine(0);
   }
 
   function save() {
-    if (!active || (!lastSaved && !draft.title.trim() && !draft.lines.some(line => line.text.trim()))) return true;
+    if (!active || (!lastSaved && !draft.lines.some(line => line.text.trim()))) return true;
     dirty = true;
     const notes = notesFoodActions.read('notes');
     if (notes[active] !== lastSaved && JSON.stringify(notes[active]) !== JSON.stringify(lastSaved)) {
@@ -201,11 +202,12 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'note-row';
-    const name = document.createElement('strong');
+    const preview = document.createElement('span');
+    preview.className = 'note-preview';
     const info = document.createElement('small');
-    name.textContent = note.title || 'Untitled note';
+    preview.textContent = noteText(note).trim() || 'Empty note';
     info.textContent = deleted ? 'Restore' : note.pinned ? 'Pinned' : '';
-    button.append(name);
+    button.append(preview);
     if (info.textContent) button.append(info);
     if (!deleted && id === active) button.setAttribute('aria-current', 'true');
     button.onclick = () => {
@@ -228,7 +230,7 @@
     if (!regularNotes.length) {
       const empty = document.createElement('p');
       empty.className = 'note';
-      empty.textContent = query ? 'No matching notes.' : 'Your saved notes will appear here.';
+      empty.textContent = query ? 'No matching notes.' : 'No unfiled notes.';
       element('noteList').append(empty);
     }
     const bankNotes = notes.filter(([, note]) => note.brainBank === true);
@@ -281,8 +283,6 @@
     if (wasOpen && screen.classList.contains('active')) element('noteSearch').focus();
   }
 
-  title.oninput = () => { draft.title = title.value; save(); };
-  title.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); focusLine(0); } };
   element('noteSearch').oninput = drawList;
   element('noteAddLine').onclick = insertLine;
   element('notePin').onclick = () => { draft.pinned = !draft.pinned; save(); drawLines(); };
@@ -370,7 +370,7 @@
       return;
     }
     if (dirty && !save()) return;
-    const name = (draft.title.trim() || linesWithText[0]?.text.trim()).slice(0, 4000);
+    const name = linesWithText[0].text.trim().split(/\r?\n/, 1)[0].slice(0, 4000);
     const grocery = (linesWithText.find(line => line.style === 'check' && !line.checked)?.text.trim() || name).slice(0, 4000);
     if (destination === 'home-tasks' || destination === 'work-undated') {
       openTaskForm(button, name);

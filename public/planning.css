@@ -755,12 +755,6 @@ button.done-link {
   border: 1px solid #e3c2d2;
   border-radius: 10px;
 }
-.note-editor #noteTitle {
-  border-color: transparent;
-  background: transparent;
-  font-size: clamp(20px, 5vw, 29px);
-  font-weight: 850;
-}
 .note-lines { display: grid; gap: 5px; }
 .note-line { display: flex; align-items: flex-start; gap: 4px; }
 .note-line textarea {
@@ -796,7 +790,36 @@ button.done-link {
 .note-link, .notes-link { padding: 8px 0; min-height: 44px; margin-top: 6px; color: #8e3157; background: none; border: 0; text-decoration: underline; font-weight: 750; }
 .note-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .note-row[aria-current="true"] { border-color: #0e6065; }
-.note-row strong { overflow-wrap: anywhere; }
+.note-preview {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 500;
+}
+#brainBank {
+  margin-top: 24px;
+  padding: 18px;
+  border-color: #bca3d3;
+  border-inline-start: 5px solid #6c3e83;
+  background: #f0e5f8;
+  color: #442453;
+}
+#brainBank h3 {
+  margin: 0 0 12px;
+  color: #4a245b;
+  font-size: clamp(20px, 5vw, 26px);
+}
+#brainBank .note { color: #593468; }
+#brainBank .note-row {
+  border-color: #c7aed9;
+  background: #fcf8ff;
+  color: #442453;
+}
+#brainBank .note-row[aria-current="true"] { border-color: #6c3e83; }
 .crm-import summary, .crm-card summary { cursor: pointer; font-weight: 800; }
 .crm-import label, .crm-import button { display: block; margin-top: 8px; }
 .crm-card summary span { margin-inline-start: 10px; font-weight: 500; }
