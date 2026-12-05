@@ -27,6 +27,7 @@
   let lastSaved;
   let dirty = false;
   let copyQueued = false;
+  const filingNotes = new Set();
 
   function noteFromText(text, edited) {
     const title = text.slice(0, 240);
@@ -110,7 +111,7 @@
     const date = draft.inboxDue && new Date(draft.inboxDue.length === 10 ? draft.inboxDue + 'T12:00:00' : draft.inboxDue);
     due.hidden = !date || Number.isNaN(+date);
     due.textContent = due.hidden ? '' : 'Original Inbox due date · ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
-    editor.hidden = Boolean(draft.deleted);
+    editor.hidden = Boolean(draft.deleted || draft.filed);
     share.hidden = true;
     closeTaskForm();
     status.textContent = saved ? (saved.pinned ? 'Saved · Pinned' : 'Saved') : '';
@@ -220,8 +221,8 @@
     const query = element('noteSearch').value.trim().toLowerCase();
     const all = Object.entries(notesFoodActions.read('notes'))
       .sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
-    const notes = all.filter(([, note]) => !note.deleted && (!query || noteText(note).toLowerCase().includes(query)));
-    const deleted = all.filter(([, note]) => note.deleted);
+    const notes = all.filter(([, note]) => !note.deleted && !note.filed && (!query || noteText(note).toLowerCase().includes(query)));
+    const deleted = all.filter(([, note]) => note.deleted && !note.filed);
     const regularNotes = notes.filter(([, note]) => !note.brainBank);
     element('noteList').replaceChildren(...regularNotes.map(([id, note]) => noteCard(id, note)));
     if (!regularNotes.length) {
@@ -249,12 +250,35 @@
       line.style === 'check' ? (line.checked ? '✓ ' : '☐ ') + line.text : line.text)].filter(Boolean).join('\n');
   }
 
+  function clearEditor() {
+    active = undefined;
+    draft = undefined;
+    lastSaved = undefined;
+    dirty = false;
+    editor.hidden = true;
+    closeTaskForm();
+  }
+
   function refreshNotes() {
     if (active && draft) {
       const saved = notesFoodActions.read('notes')[active];
-      if (JSON.stringify(saved) !== JSON.stringify(lastSaved) && saved) select(active);
+      if (saved?.filed) clearEditor();
+      else if (JSON.stringify(saved) !== JSON.stringify(lastSaved) && saved) select(active);
     }
     drawList();
+  }
+
+  function finishFiling(id, message) {
+    const notes = notesFoodActions.read('notes');
+    const note = notes[id];
+    if (!note || !notesFoodActions.update('notes', { ...notes, [id]: { ...note, filed: true } }, actionStatus, message)) {
+      actionStatus.textContent = message + ' The note is still in Notes because it couldn’t be updated.';
+      return;
+    }
+    const wasOpen = active === id;
+    if (wasOpen) clearEditor();
+    drawList();
+    if (wasOpen && screen.classList.contains('active')) element('noteSearch').focus();
   }
 
   title.oninput = () => { draft.title = title.value; save(); };
@@ -267,9 +291,7 @@
       draft.deleted = Date.now();
       if (!save()) { delete draft.deleted; return; }
     }
-    active = undefined;
-    draft = undefined;
-    editor.hidden = true;
+    clearEditor();
     thoughtInput.focus();
   };
   for (const button of screen.querySelectorAll('[data-note-format]')) {
@@ -307,17 +329,16 @@
     event.preventDefault();
     const name = taskTitle.value.trim();
     if (!name || !taskOrigin) { taskTitle.focus(); return; }
+    if (filingNotes.has(active)) return;
     if (dirty && !save()) return;
     const due = taskDate.value;
     const undated = taskOrigin.dataset.noteDestination;
     const dated = undated === 'work-undated' ? 'work-dated' : 'home-dated';
     const target = taskLists.find(list => list.id === (due ? dated : undated));
-    const origin = taskOrigin;
     try {
       fileLocally({ title: name, note: noteText(draft).trim(), created: Date.now() }, target, due || undefined);
       closeTaskForm();
-      actionStatus.textContent = 'Added “' + name + '” to ' + target.name + '.';
-      origin.focus();
+      finishFiling(active, 'Added “' + name + '” to ' + target.name + '.');
     } catch {
       actionStatus.textContent = 'Could not save your task. Try again.';
     }
@@ -331,6 +352,8 @@
 
   async function addFromNote(button) {
     const destination = button.dataset.noteDestination;
+    const id = active;
+    if (!id || filingNotes.has(id)) return;
     viewShopping.hidden = true;
     const linesWithText = draft.lines.filter(line => line.text.trim());
     const fullText = noteText(draft).trim();
@@ -359,28 +382,32 @@
       element('closeNoteShare').focus();
       return;
     }
-    if (destination === 'recipes') { notesFoodActions.recipe({ ...draft, title: name }); return; }
+    if (destination === 'recipes') { notesFoodActions.recipe({ ...draft, title: name }, id); return; }
+    filingNotes.add(id);
     button.disabled = true;
     try {
       if (destination === 'groceries') {
         const project = tickTickGroceries.projectId;
         if (!project) throw new Error('Connect TickTick and make sure it has a list named Groceries.');
         await changeTickTickTask({ action: 'create', destination: project, title: grocery });
-        actionStatus.textContent = 'Added “' + grocery + '” to Groceries.';
+        finishFiling(id, 'Added “' + grocery + '” to Groceries.');
         loadTickTick();
       } else if (destination === 'other') {
         const { week, label, alreadyPresent } = notesFoodActions.addOtherShopping(name);
-        actionStatus.textContent = (alreadyPresent ? 'Already on' : 'Added to') + ' Other Shopping for ' + label + '.';
+        finishFiling(id, (alreadyPresent ? 'Already on' : 'Added to') + ' Other Shopping for ' + label + '.');
         viewShopping.onclick = () => notesFoodActions.openOtherShopping(week);
         viewShopping.hidden = false;
       } else {
         const target = hqLists.find(list => list.id === destination);
         fileLocally({ title: name, note: fullText, created: Date.now() }, target);
-        actionStatus.textContent = 'Added to ' + target.name + '.';
+        finishFiling(id, 'Added to ' + target.name + '.');
       }
     } catch (error) {
       actionStatus.textContent = error.message || 'Could not add that item.';
-    } finally { button.disabled = false; }
+    } finally {
+      filingNotes.delete(id);
+      button.disabled = false;
+    }
   }
 
   for (const button of screen.querySelectorAll('[data-note-destination]')) {
@@ -434,7 +461,7 @@
   }
   screen.addEventListener('screen-shown', () => {
     if (!active) {
-      const notes = Object.entries(notesFoodActions.read('notes')).filter(([, note]) => !note.deleted);
+      const notes = Object.entries(notesFoodActions.read('notes')).filter(([, note]) => !note.deleted && !note.filed);
       notes.sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
       if (notes.length) select(notes[0][0]);
     }

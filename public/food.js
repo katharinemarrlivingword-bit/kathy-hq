@@ -15,6 +15,7 @@ const addInboxItemToOtherShopping = (() => {
   let selectedWeek = dateKey(startWeek);
   let savingPlan = false;
   let recipeId;
+  let recipeNoteId;
   let recipeRequest;
   let photoCheckedFor;
   const mealEditors = new Map();
@@ -777,8 +778,11 @@ const addInboxItemToOtherShopping = (() => {
     const recipes = [...state.recipes];
     if (index < 0) recipes.push(recipe);
     else recipes[index] = recipe;
-    if (!save('Recipe saved.', 'recipeStatus', { ...state, recipes })) return;
+    const note = state.notes?.[recipeNoteId];
+    const notes = note ? { ...state.notes, [recipeNoteId]: { ...note, filed: true } } : state.notes;
+    if (!save('Recipe saved.', 'recipeStatus', { ...state, recipes, notes })) return;
     recipeId = undefined;
+    recipeNoteId = undefined;
     form.reset();
     form.hidden = true;
     renderRecipes();
@@ -811,6 +815,7 @@ const addInboxItemToOtherShopping = (() => {
   }
 
   function openRecipe(recipe) {
+    recipeNoteId = undefined;
     cancelRecipeImport();
     recipeId = recipe?.id;
     photoCheckedFor = undefined;
@@ -865,6 +870,7 @@ const addInboxItemToOtherShopping = (() => {
     form.reset();
     form.hidden = true;
     recipeId = undefined;
+    recipeNoteId = undefined;
     element('recipeStatus').textContent = '';
     element('recipeNew').focus();
   };
@@ -1119,7 +1125,7 @@ const addInboxItemToOtherShopping = (() => {
 
   notesFoodActions.read = field => state[field] || {};
   notesFoodActions.update = (field, value, status, message) => save(message, status, { ...state, [field]: value });
-  notesFoodActions.recipe = note => {
+  notesFoodActions.recipe = (note, noteId) => {
     show('food');
     const form = element('foodRecipeForm');
     form.closest('details').open = true;
@@ -1129,6 +1135,7 @@ const addInboxItemToOtherShopping = (() => {
       return;
     }
     openRecipe();
+    recipeNoteId = noteId;
     element('recipeTitle').value = note.title;
     element('recipeIngredients').value = note.lines.filter(line => line.style === 'check').map(line => line.text).join('\n');
     element('recipeMethod').value = note.lines.filter(line => line.style !== 'check').map(line => line.text).join('\n');
