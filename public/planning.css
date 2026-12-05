@@ -915,13 +915,29 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
 }
 
 .note-destinations .note-task-form { grid-column: 1 / -1; min-width: 0; margin-top: 0; }
-.note-task-form summary { cursor: pointer; font-weight: 750; }
-.note-task-form .date-grid { margin-block: 8px; }
-.note-task-form .date-grid .action-button { min-height: 48px; }
-.note-task-form[data-work-task] .date-grid .action-button {
-  background: var(--sap-cream-deep);
-  color: var(--sap-navy);
-  border-color: var(--sap-line);
+#noteTaskDiary {
+  margin-top: 5px;
+  padding-top: 8px;
+  border-top: 1px solid currentColor;
+  color: #5b5362;
+  font-size: 12px;
 }
-#noteTaskDiary h4 { margin: 8px 0 0; }
-#noteTaskDiaryEvents { gap: 5px; }
+#noteTaskDiary h4 { margin: 0 0 4px; font-size: inherit; }
+#noteTaskDiary summary { cursor: pointer; }
+#noteTaskDiary .date-grid {
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 4px;
+  margin-block: 4px;
+}
+#noteTaskDiary button {
+  min-height: 44px;
+  padding: 3px;
+  border: 1px solid #6c5a7059;
+  border-radius: 8px;
+  background: #fff8;
+  color: inherit;
+  font-size: inherit;
+  box-shadow: none;
+}
+#noteTaskDiaryEvents { gap: 4px; margin-top: 4px; }
+#noteTaskDiaryEvents .note { margin-top: 0; font-size: inherit; }
