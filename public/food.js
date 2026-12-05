@@ -982,7 +982,7 @@ const addInboxItemToOtherShopping = (() => {
       : '';
     element('groceriesStatus').textContent = {
       loading: 'Loading TickTick Groceries…',
-      disconnected: 'Connect TickTick from the Inbox to see its Groceries items here.',
+      disconnected: 'Connect TickTick under Home → Sync devices to see its Groceries items here.',
       missing: 'No list named Groceries was found in TickTick.',
       unavailable: tickTickGroceries.items.length
         ? 'TickTick is unavailable. Showing its last loaded groceries.'

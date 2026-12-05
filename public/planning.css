@@ -183,7 +183,7 @@ button:disabled { opacity: 0.65; cursor: default; }
 
 .bottom {
   bottom: env(safe-area-inset-bottom, 0px);
-  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr) repeat(4, minmax(0, 1fr)) 56px;
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr) repeat(3, minmax(0, 1fr)) 56px;
   gap: 6px;
   padding: 10px 7px 13px;
   background: var(--baby-pink);
@@ -498,7 +498,7 @@ summary::-webkit-details-marker { display: none; }
 #foodShopping { width: 100%; background: var(--button-teal); }
 
 @media (max-width: 420px) {
-  .bottom { grid-template-columns: minmax(0, 1fr) max-content repeat(4, minmax(0, 1fr)) 50px; gap: 3px; padding-inline: 5px; }
+  .bottom { grid-template-columns: minmax(0, 1fr) max-content repeat(3, minmax(0, 1fr)) 50px; gap: 3px; padding-inline: 5px; }
   .bottom button { padding-inline: 1px; font-size: 11px; }
 }
 
@@ -630,18 +630,15 @@ summary::-webkit-details-marker { display: none; }
   .choice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-.inbox-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
 .card.inbox-tile {
   grid-template-columns: auto minmax(0, 1fr);
 }
-.bottom .inbox-nav, .bottom .notes-nav {
+.bottom .notes-nav {
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 2px;
 }
-.bottom .inbox-nav img { width: 29px; height: auto; }
 .bottom .notes-nav {
   gap: 1px;
   padding: 4px 2px;

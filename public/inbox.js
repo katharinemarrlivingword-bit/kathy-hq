@@ -494,21 +494,11 @@ function projectTaskChoices(input, saveTask) {
 
 function setupTaskSections() {
   for (const section of hqLists) {
-    if (section.id === 'wishlist' || taskGroups.some(group => group.dated === section.id)) continue;
+    if (section.id === 'wishlist' || section.id === 'inbox' || taskGroups.some(group => group.dated === section.id)) continue;
     const sharedList = document.getElementById(projectListIds.get(section.id));
     const screen = sharedList?.closest('.screen') || document.getElementById(section.id);
     const heading = screen.querySelector('h2');
     const listName = sharedList ? heading.textContent : section.name;
-    if (section.id === 'inbox') {
-      const tools = document.createElement('div');
-      tools.className = 'local-tools inbox-tools';
-      const done = illustratedListButton(doneList);
-      done.classList.add('done-link');
-      done.onclick = () => show('done');
-      tools.append(done);
-      heading.after(tools);
-      continue;
-    }
     if (section.id === 'inspections') {
       const list = document.createElement('div');
       list.className = 'tasklist';

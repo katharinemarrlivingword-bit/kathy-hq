@@ -215,8 +215,9 @@
       .sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
     const notes = all.filter(([, note]) => !note.deleted && (!query || noteText(note).toLowerCase().includes(query)));
     const deleted = all.filter(([, note]) => note.deleted);
-    element('noteList').replaceChildren(...notes.map(([id, note]) => noteCard(id, note)));
-    if (!notes.length) {
+    const regularNotes = notes.filter(([, note]) => !note.brainBank);
+    element('noteList').replaceChildren(...regularNotes.map(([id, note]) => noteCard(id, note)));
+    if (!regularNotes.length) {
       const empty = document.createElement('p');
       empty.className = 'note';
       empty.textContent = query ? 'No matching notes.' : 'Your saved notes will appear here.';
@@ -287,7 +288,7 @@
         draft.brainBank = !adding;
         return;
       }
-      if (adding) bank.open = true;
+      if (adding) bank.scrollIntoView({ block: 'nearest' });
       actionStatus.textContent = adding ? 'Added to Brain Bank.' : 'Removed from Brain Bank.';
       return;
     }
