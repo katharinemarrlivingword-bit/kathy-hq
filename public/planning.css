@@ -769,7 +769,7 @@ button.done-link {
 .note-line input[type="checkbox"] { width: 22px; height: 22px; margin: 11px 5px; accent-color: #145e63; }
 .note-line:has(:checked) textarea { text-decoration: line-through; }
 .notes-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.notes-actions button, .note-row {
+.notes-actions > button, .note-row {
   border: 1px solid #b9d8d5;
   border-radius: 10px;
   padding: 7px 10px;
@@ -913,3 +913,15 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
   color: var(--sap-navy);
   border-color: var(--sap-line);
 }
+
+.note-destinations .note-task-form { grid-column: 1 / -1; min-width: 0; margin-top: 0; }
+.note-task-form summary { cursor: pointer; font-weight: 750; }
+.note-task-form .date-grid { margin-block: 8px; }
+.note-task-form .date-grid .action-button { min-height: 48px; }
+.note-task-form[data-work-task] .date-grid .action-button {
+  background: var(--sap-cream-deep);
+  color: var(--sap-navy);
+  border-color: var(--sap-line);
+}
+#noteTaskDiary h4 { margin: 8px 0 0; }
+#noteTaskDiaryEvents { gap: 5px; }

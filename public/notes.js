@@ -14,6 +14,8 @@
   const taskTitle = element('noteTaskTitle');
   const taskDate = element('noteTaskDate');
   let taskOrigin;
+  let diaryRequest = 0;
+  const taskDiary = element('noteTaskDiaryEvents');
   const thoughtForm = element('capture');
   const thoughtInput = element('captureText');
   const thoughtStatus = element('captureStatus');
@@ -307,20 +309,59 @@
 
   function closeTaskForm() {
     taskForm.hidden = true;
+    ++diaryRequest;
+    taskOrigin?.setAttribute('aria-expanded', 'false');
     taskForm.reset();
     taskOrigin = undefined;
     delete taskForm.dataset.workTask;
   }
 
+  async function showTaskDiary(day) {
+    const request = ++diaryRequest;
+    const date = new Date(day + 'T12:00:00');
+    element('noteTaskDiaryTitle').textContent = 'Diary · ' + new Intl.DateTimeFormat(undefined, {
+      weekday: 'short', day: 'numeric', month: 'short',
+    }).format(date);
+    taskDiary.textContent = 'Loading diary…';
+    try {
+      const { events, message, timeFor } = await loadNoteTaskDiary(day);
+      if (request !== diaryRequest) return;
+      taskDiary.replaceChildren();
+      for (const event of events) {
+        const row = document.createElement('p');
+        row.textContent = timeFor(event) + ' · ' + (event.summary || 'Untitled event');
+        taskDiary.append(row);
+      }
+      if (message || !events.length) {
+        const status = document.createElement('p');
+        status.className = 'note';
+        status.textContent = message || 'Nothing in the diary for this day.';
+        taskDiary.append(status);
+      }
+    } catch {
+      if (request === diaryRequest) taskDiary.textContent = 'Your diary could not load.';
+    }
+  }
+
+  taskDate.onchange = () => showTaskDiary(taskDate.value || todayKey());
+
   function openTaskForm(button, name) {
     closeTaskForm();
     taskOrigin = button;
+    button.setAttribute('aria-expanded', 'true');
     const work = button.dataset.noteDestination === 'work-undated';
     taskForm.toggleAttribute('data-work-task', work);
     element('noteTaskHeading').textContent = work ? 'Add a Work task' : 'Add a Home task';
     taskTitle.value = name;
     actionStatus.textContent = '';
     taskForm.hidden = false;
+    const picker = dateChoices('Choose a day', day => {
+      taskDate.value = day;
+      showTaskDiary(day);
+    });
+    element('noteTaskDiaryControls').replaceChildren(picker);
+    picker.open = true;
+    showTaskDiary(todayKey());
     taskTitle.focus();
     taskTitle.select();
   }

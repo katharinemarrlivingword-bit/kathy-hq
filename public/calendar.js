@@ -1,4 +1,4 @@
-(() => {
+const loadNoteTaskDiary = (() => {
   const button = document.getElementById('connectGoogle');
   const form = document.getElementById('calendarFeedForm');
   const address = document.getElementById('calendarFeedAddress');
@@ -365,4 +365,19 @@
     if (inspectionScreen.classList.contains('active')) loadInspections();
   });
   loadCalendar();
+
+  return async date => {
+    const first = new Date(date + 'T00:00:00');
+    const last = new Date(first);
+    last.setDate(first.getDate() + 1);
+    const calendars = await loadCalendars(first, last);
+    const connected = calendars.filter(calendar => calendar.loaded);
+    return {
+      events: eventsBetween(calendarEvents(connected), first, last),
+      message: !calendars.length ? 'Connect Google Calendar to see your diary here.'
+        : !connected.length ? 'Your diary could not load.'
+        : connected.length < calendars.length ? 'Some calendars could not load.' : '',
+      timeFor: event => eventTime(event, new Date(event.start.date ? event.start.date + 'T12:00:00' : event.start.dateTime), false),
+    };
+  };
 })();
