@@ -275,9 +275,11 @@ function renderTaskOverview(tasks = currentTasks) {
   }));
   const today = new Date();
   const first = dateKey(today);
-  const finalDay = new Date(today);
-  finalDay.setDate(today.getDate() + 7);
-  const last = dateKey(finalDay);
+  const weekStart = startOfWeek(today);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekStart.getDate() + 7);
+  const firstOfWeek = dateKey(weekStart);
+  const endOfWeek = dateKey(weekEnd);
   lastTaskDay = first;
   const all = remote.concat(local);
   const overdue = all.filter(task => taskStatus(task.dueDate) === 'overdue');
@@ -288,16 +290,9 @@ function renderTaskOverview(tasks = currentTasks) {
     return taskStatus(task.dueDate) !== 'overdue' && (due === first || dateKey(task.startDate) === first);
   }), 'Nothing due today.');
   renderTodayFocus();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  const next = dateKey(tomorrow);
-  renderTasks('tomorrowTasks', all.filter(task =>
-    dateKey(task.dueDate) === next || dateKey(task.startDate) === next
-  ), 'No tasks scheduled for tomorrow.', tomorrow);
-  renderTasks('upcomingTasks', all.filter(task => {
-    const date = dateKey(task.dueDate || task.startDate);
-    return date && date > first && date <= last;
-  }), 'No tasks scheduled for the next 7 days.');
+  renderTasks('weekTasks', all.filter(task =>
+    [dateKey(task.dueDate), dateKey(task.startDate)].some(date => date && date >= firstOfWeek && date < endOfWeek)
+  ), 'No tasks scheduled for this week.');
 
   const groupedTasks = taskGroups.flatMap(group => {
     const projectTasks = remote.filter(task => group.project.test(task._projectName)).concat(
@@ -344,7 +339,7 @@ function renderLocalTask(item, list) {
   const finished = section === 'done';
   const dueDate = item.dueDate ? new Date(item.dueDate + 'T12:00:00') : null;
   const label = finished ? 'Completed' : dueDate
-    ? (['todayTasks', 'todayOverdue', 'tomorrowTasks'].includes(list.id) ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
+    ? (['todayTasks', 'todayOverdue', 'weekTasks'].includes(list.id) ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
   const currentList = hqLists.find(candidate => candidate.id === section) || { id: section };
@@ -590,23 +585,9 @@ function setupTaskSections() {
   }
 
   const capture = document.getElementById('capture');
-  const thought = document.getElementById('thoughtButton');
   const input = document.getElementById('captureText');
   const status = document.getElementById('captureStatus');
   const inbox = hqLists.find(section => section.id === 'inbox');
-  function showCapture(visible) {
-    capture.hidden = !visible;
-    thought.setAttribute('aria-expanded', String(visible));
-    if (visible) input.focus();
-    else thought.focus();
-  }
-  thought.onclick = () => {
-    status.textContent = '';
-    showCapture(capture.hidden);
-  };
-  capture.onkeydown = event => {
-    if (event.key === 'Escape') showCapture(false);
-  };
   input.oninput = () => { status.textContent = ''; };
   capture.onsubmit = event => {
     event.preventDefault();
@@ -622,7 +603,6 @@ function setupTaskSections() {
       return;
     }
     capture.reset();
-    showCapture(false);
     status.textContent = 'Saved to Inbox.';
   };
 }
@@ -681,7 +661,7 @@ function dateChoices(label, choose) {
 
 const inboxCardRevisions = new WeakMap();
 
-function renderTasks(id, tasks, emptyText, scheduledDay) {
+function renderTasks(id, tasks, emptyText) {
   const list = document.getElementById(id);
   if (!tasks.length) {
     const empty = document.createElement('div');
@@ -720,7 +700,6 @@ function renderTasks(id, tasks, emptyText, scheduledDay) {
       return cached;
     }
     function subtitle() {
-      if (scheduledDay) return compactTaskDate.format(scheduledDay);
       if (isTodayList) {
         const due = task.dueDate && dateKey(task.dueDate);
         const scheduled = due && due <= today ? task.dueDate : task.startDate;

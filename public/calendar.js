@@ -7,7 +7,6 @@
   const note = document.getElementById('calendarNote');
   const list = document.getElementById('calendarEvents');
   const diary = document.getElementById('diaryEvents');
-  const tomorrowDiary = document.getElementById('tomorrowEvents');
   const weekList = document.getElementById('weekCalendar');
   const inspections = document.getElementById('inspectionEvents');
   const inspectionScreen = document.getElementById('inspections');
@@ -21,7 +20,7 @@
   let agendaEvents;
   let agendaRefreshTimer;
 
-  const recovery = ['todayCalendarRecovery', 'tomorrowCalendarRecovery', 'inspectionCalendarRecovery'].map(id => {
+  const recovery = ['todayCalendarRecovery', 'weekCalendarRecovery', 'inspectionCalendarRecovery'].map(id => {
     const region = document.getElementById(id);
     const message = document.createElement('p');
     message.className = 'note';
@@ -275,10 +274,10 @@
     });
     renderEvents(diary, eventsBetween(remaining, today, midnight), 'No more events today.');
     renderTodayFocus();
-    const followingMidnight = new Date(midnight);
-    followingMidnight.setDate(midnight.getDate() + 1);
-    renderEvents(tomorrowDiary, eventsBetween(remaining, midnight, followingMidnight), 'No events tomorrow.');
-    renderEvents(weekList, remaining, 'No remaining calendar events for today or the next 7 days.', true);
+    const weekStart = startOfWeek(today);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 7);
+    renderEvents(weekList, eventsBetween(agendaEvents, weekStart, weekEnd), 'No calendar events this week.', true);
     agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(0, nextRefresh - Date.now()));
   }
 
@@ -289,20 +288,19 @@
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     loadedDay = dateKey(today);
-    const finalDay = new Date(today);
-    finalDay.setDate(today.getDate() + 7);
-    const end = new Date(finalDay);
-    end.setDate(finalDay.getDate() + 1);
+    const weekStart = startOfWeek(today);
+    const weekLastDay = new Date(weekStart);
+    weekLastDay.setDate(weekStart.getDate() + 6);
     const finalMonthDay = new Date(today);
     finalMonthDay.setDate(today.getDate() + 29);
     const monthEnd = new Date(finalMonthDay);
     monthEnd.setDate(finalMonthDay.getDate() + 1);
     const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     document.getElementById('calendarMonthRange').textContent = shortDate.format(today) + ' – ' + shortDate.format(finalMonthDay);
-    document.getElementById('weekCalendarRange').textContent = shortDate.format(today) + ' – ' + shortDate.format(finalDay);
+    document.getElementById('weekCalendarRange').textContent = shortDate.format(weekStart) + ' – ' + shortDate.format(weekLastDay);
 
     try {
-      const loaded = await loadCalendars(today, monthEnd);
+      const loaded = await loadCalendars(weekStart, monthEnd);
       if (load !== latestLoad) return;
       for (const target of recovery.slice(0, 2)) showRecovery(target, loaded);
       const events = calendarEvents(loaded);
@@ -322,7 +320,7 @@
       button.textContent = loaded.length ? 'Add another calendar' : 'Connect Google Calendar';
 
       if (connected) {
-        agendaEvents = eventsBetween(events, today, end);
+        agendaEvents = events;
         renderEvents(list, eventsBetween(events, today, monthEnd), 'No events in the next 30 days.', true);
         refreshAgenda();
         note.textContent = connected === loaded.length
@@ -333,10 +331,9 @@
         renderEvents(list, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see the month ahead.');
         renderEvents(diary, [], todayMessage);
         renderTodayFocus();
-        renderEvents(tomorrowDiary, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see tomorrow’s events.');
         renderEvents(weekList, [], loaded.length
           ? 'Your calendars could not load.'
-          : 'Connect Google Calendar to see the week ahead.');
+          : 'Connect Google Calendar to see this week’s events.');
         note.textContent = loaded.length
           ? 'Your calendars could not load. Check the private links or try refreshing.'
           : 'Connect your calendar to see the month ahead.';
@@ -347,7 +344,7 @@
         status.textContent = 'Unavailable';
         status.classList.remove('on');
         note.textContent = 'Calendar events could not load. Try again from the diary.';
-        for (const target of [list, diary, tomorrowDiary, weekList]) {
+        for (const target of [list, diary, weekList]) {
           renderEvents(target, [], 'Calendar events could not load. Refresh and try again.');
         }
         for (const notice of notices) notice.hidden = true;

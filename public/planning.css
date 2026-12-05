@@ -120,13 +120,30 @@ button:disabled { opacity: 0.65; cursor: default; }
   padding-top: 12px;
 }
 .today-brand { font-size: clamp(28px, 9vw, 42px); line-height: 1.05; }
-.thought-button {
-  min-height: 44px;
-  padding: 8px 13px;
-  --button-fill: var(--button-rose);
-  font-size: 13px;
+.thought-capture {
+  --thought-cerise: #bf005a;
+  gap: 6px;
+  margin-bottom: 12px;
 }
-.thought-capture { margin-bottom: 12px; }
+.thought-capture label { color: var(--thought-cerise); }
+.thought-capture .thought-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+}
+.thought-capture .thought-entry input {
+  min-height: 48px;
+  border: 2px solid var(--thought-cerise);
+  background: #fff3f9;
+}
+.thought-capture .thought-entry button {
+  min-height: 48px;
+  padding-inline: 12px;
+  border-radius: 15px;
+  background: var(--thought-cerise);
+  color: #fff;
+}
 #captureStatus:not(:empty) { margin-bottom: 12px; }
 .google-calendar-link {
   margin-inline-start: auto;
@@ -237,7 +254,7 @@ button:disabled { opacity: 0.65; cursor: default; }
   margin-top: 4px;
 }
 .compact-tasks .task-metadata small { margin: 0; }
-:is(#todayTasks, #tomorrowTasks) .task-heading small { font-size: 10px; white-space: nowrap; }
+:is(#todayTasks, #weekTasks) .task-heading small { font-size: 10px; white-space: nowrap; }
 .task-list-label {
   padding: 2px 6px;
   border-radius: 999px;
@@ -680,7 +697,7 @@ button.done-link {
 }
 
 .bottom [data-screen="today"] { --button-fill: #06474f; }
-.bottom [data-screen="tomorrow"] { --button-fill: #2f6271; }
+.bottom [data-screen="this-week"] { --button-fill: #2f6271; }
 .bottom [data-screen="work"] { --button-fill: #12647a; }
 .bottom [data-screen="all-tasks"] {
   --button-fill: #c79b24;
@@ -726,3 +743,5 @@ button.done-link {
 
 .task-add-list button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff; }
 .task-add-date .date-grid .action-button { min-height: 54px; }
+
+#this-week .today-panel .hero h3 { font-size: clamp(18px, 4vw, 23px); }
