@@ -1088,6 +1088,35 @@ const addInboxItemToOtherShopping = (() => {
     return weekLabel(selectedWeek);
   }
 
+  notesFoodActions.addOtherShopping = title => {
+    const week = dateKey(startOfWeek(new Date()));
+    const key = week + '/other';
+    const item = title.replace(/\s+/g, ' ').trim();
+    const existing = state.shopping[key] || '';
+    const containsItem = list => list.split(/\r?\n/).some(line =>
+      line.replace(/\s+/g, ' ').trim().toLowerCase() === item.toLowerCase());
+    const append = list => list ? list + (list.endsWith('\n') ? '' : '\n') + item : item;
+    const alreadyPresent = containsItem(existing);
+    if (!alreadyPresent) {
+      const shopping = { ...state.shopping, [key]: append(existing) };
+      if (!save('', 'otherShoppingStatus', { ...state, shopping })) throw new Error('Could not save Other Shopping.');
+    }
+    if (selectedWeek === week && !containsItem(otherShoppingItems.value)) {
+      otherShoppingItems.value = append(otherShoppingItems.value);
+    }
+    return { week, label: weekLabel(week), alreadyPresent };
+  };
+
+  notesFoodActions.openOtherShopping = week => {
+    if (selectedWeek !== week && otherShoppingItems.value.trim() !== (state.shopping[otherShoppingKey()] || '').trim()) {
+      show('other-shopping');
+      element('otherShoppingStatus').textContent = 'Save this draft before switching to ' + weekLabel(week) + '.';
+      return;
+    }
+    if (selectedWeek !== week) selectWeek(week);
+    show('other-shopping');
+  };
+
   notesFoodActions.read = field => state[field] || {};
   notesFoodActions.update = (field, value, status, message) => save(message, status, { ...state, [field]: value });
   notesFoodActions.recipe = note => {

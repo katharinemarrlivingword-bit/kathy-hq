@@ -6,6 +6,7 @@
   const editor = element('noteEditor');
   const status = element('noteStatus');
   const actionStatus = element('noteActionStatus');
+  const viewShopping = element('noteViewOtherShopping');
   const bank = element('brainBank');
   const bankButton = screen.querySelector('[data-note-destination="brain-bank"]');
   const share = element('noteShare');
@@ -114,6 +115,7 @@
     closeTaskForm();
     status.textContent = saved ? (saved.pinned ? 'Saved · Pinned' : 'Saved') : '';
     actionStatus.textContent = '';
+    viewShopping.hidden = true;
     drawLines();
     drawList();
     if (focus) title.focus();
@@ -305,6 +307,7 @@
     event.preventDefault();
     const name = taskTitle.value.trim();
     if (!name || !taskOrigin) { taskTitle.focus(); return; }
+    if (dirty && !save()) return;
     const due = taskDate.value;
     const undated = taskOrigin.dataset.noteDestination;
     const dated = undated === 'work-undated' ? 'work-dated' : 'home-dated';
@@ -328,6 +331,7 @@
 
   async function addFromNote(button) {
     const destination = button.dataset.noteDestination;
+    viewShopping.hidden = true;
     const linesWithText = draft.lines.filter(line => line.text.trim());
     const fullText = noteText(draft).trim();
     if (!fullText) { actionStatus.textContent = 'Write something in the note first.'; return; }
@@ -342,7 +346,7 @@
       actionStatus.textContent = adding ? 'Added to Brain Bank.' : 'Removed from Brain Bank.';
       return;
     }
-    if (!save()) return;
+    if (dirty && !save()) return;
     const name = (draft.title.trim() || linesWithText[0]?.text.trim()).slice(0, 4000);
     const grocery = (linesWithText.find(line => line.style === 'check' && !line.checked)?.text.trim() || name).slice(0, 4000);
     if (destination === 'home-tasks' || destination === 'work-undated') {
@@ -365,8 +369,10 @@
         actionStatus.textContent = 'Added “' + grocery + '” to Groceries.';
         loadTickTick();
       } else if (destination === 'other') {
-        const week = addInboxItemToOtherShopping('note:' + active + ':' + name, name);
-        actionStatus.textContent = 'Saved to Other Shopping for ' + week + '.';
+        const { week, label, alreadyPresent } = notesFoodActions.addOtherShopping(name);
+        actionStatus.textContent = (alreadyPresent ? 'Already on' : 'Added to') + ' Other Shopping for ' + label + '.';
+        viewShopping.onclick = () => notesFoodActions.openOtherShopping(week);
+        viewShopping.hidden = false;
       } else {
         const target = hqLists.find(list => list.id === destination);
         fileLocally({ title: name, note: fullText, created: Date.now() }, target);
