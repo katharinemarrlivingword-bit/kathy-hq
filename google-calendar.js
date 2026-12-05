@@ -180,7 +180,8 @@ export function createGoogleCalendar({ origin, cookie, readCookie }) {
       end: Date.parse(url.searchParams.get("to")),
     };
     const duration = range.end - range.start;
-    if (!(duration > 0 && duration <= 32 * DAY_MS && DATE.test(range.first) && DATE.test(range.last))) {
+    // The full current week can start six days before the 30-day outlook.
+    if (!(duration > 0 && duration <= 37 * DAY_MS && DATE.test(range.first) && DATE.test(range.last))) {
       return reply({ error: "Invalid calendar date range." }, 400);
     }
 
