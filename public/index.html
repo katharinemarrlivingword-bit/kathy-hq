@@ -228,6 +228,7 @@
       <button type="button" data-note-destination="groceries">Add to groceries</button>
       <button type="button" data-note-destination="other">Add to other shopping</button>
       <button type="button" data-note-destination="backburner">Add to back burner</button>
+      <button type="button" data-note-destination="brain-bank">Add to Brain Bank</button>
       <button type="button" data-note-destination="share">Share</button>
     </div>
     <p class="note" id="noteActionStatus" role="status"></p>
@@ -255,6 +256,7 @@
     <input type="search" id="noteSearch" aria-label="Search notes" placeholder="Search notes">
     <p id="noteCopyStatus" class="note" role="status" hidden></p>
     <div id="noteList" class="stack"></div>
+    <details id="brainBank"><summary>Brain Bank</summary><div id="brainBankList" class="stack"></div></details>
     <details id="recentlyDeletedNotes" hidden><summary>Recently Deleted</summary><div id="noteDeletedList" class="stack"></div></details>
   </section>
   <details class="panel" id="oldWishList" hidden><summary>Saved Wish List items</summary><div id="oldWishListItems"></div></details>
@@ -517,4 +519,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/inbox.js?v=thought-notes" defer></script><script src="/calendar.js?v=week" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=notes" defer></script><script src="/backup.js" defer></script><script src="/notes.js?v=ticktick-inbox" defer></script><script src="/crm.js" defer></script><script src="/sync.js?v=notes" type="module"></script></body></html>
+</script><script src="/inbox.js?v=thought-notes" defer></script><script src="/calendar.js?v=week" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=notes" defer></script><script src="/backup.js" defer></script><script src="/notes.js?v=brain-bank" defer></script><script src="/crm.js" defer></script><script src="/sync.js?v=notes" type="module"></script></body></html>

@@ -6,6 +6,8 @@
   const editor = element('noteEditor');
   const status = element('noteStatus');
   const actionStatus = element('noteActionStatus');
+  const bank = element('brainBank');
+  const bankButton = screen.querySelector('[data-note-destination="brain-bank"]');
   const share = element('noteShare');
   const shareStatus = element('noteShareStatus');
   const thoughtForm = element('capture');
@@ -220,6 +222,16 @@
       empty.textContent = query ? 'No matching notes.' : 'Your saved notes will appear here.';
       element('noteList').append(empty);
     }
+    const bankNotes = notes.filter(([, note]) => note.brainBank === true);
+    const bankList = element('brainBankList');
+    bankList.replaceChildren(...bankNotes.map(([id, note]) => noteCard(id, note)));
+    if (!bankNotes.length) {
+      const empty = document.createElement('p');
+      empty.className = 'note';
+      empty.textContent = query ? 'No matching Brain Bank notes.' : 'Notes you add to Brain Bank will appear here.';
+      bankList.append(empty);
+    }
+    bankButton.textContent = draft?.brainBank ? 'Remove from Brain Bank' : 'Add to Brain Bank';
     element('recentlyDeletedNotes').hidden = !deleted.length;
     element('noteDeletedList').replaceChildren(...deleted.map(([id, note]) => noteCard(id, note, true)));
   }
@@ -268,6 +280,17 @@
     const linesWithText = draft.lines.filter(line => line.text.trim());
     const fullText = noteText(draft).trim();
     if (!fullText) { actionStatus.textContent = 'Write something in the note first.'; return; }
+    if (destination === 'brain-bank') {
+      const adding = !draft.brainBank;
+      draft.brainBank = adding;
+      if (!save()) {
+        draft.brainBank = !adding;
+        return;
+      }
+      if (adding) bank.open = true;
+      actionStatus.textContent = adding ? 'Added to Brain Bank.' : 'Removed from Brain Bank.';
+      return;
+    }
     if (!save()) return;
     const name = (draft.title.trim() || linesWithText[0]?.text.trim()).slice(0, 4000);
     const grocery = (linesWithText.find(line => line.style === 'check' && !line.checked)?.text.trim() || name).slice(0, 4000);
