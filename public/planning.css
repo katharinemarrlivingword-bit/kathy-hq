@@ -1089,3 +1089,14 @@ body:has([data-home-page].active) { background: var(--home-pink); }
   padding-inline: 3px;
   text-decoration: underline;
 }
+
+.bank-title-field {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 5px;
+  color: #442453;
+  font-weight: 750;
+}
+.note-editor #bankNoteTitle { background: #fcf8ff; border-color: #bca3d3; font-weight: 750; }
+.bank-note-preview strong { display: block; font-size: 15px; }
+.bank-note-preview > span { display: block; margin-top: 3px; }

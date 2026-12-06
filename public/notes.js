@@ -6,7 +6,8 @@
   const status = element('noteStatus');
   const actionStatus = element('noteActionStatus');
   const viewShopping = element('noteViewOtherShopping');
-  const bank = element('brainBank');
+  const bankTitleField = element('bankTitleField');
+  const bankTitle = element('bankNoteTitle');
   const bankButton = screen.querySelector('[data-note-destination="brain-bank"]');
   const share = element('noteShare');
   const shareStatus = element('noteShareStatus');
@@ -98,6 +99,32 @@
     }
   };
 
+  function setNoteLayout(note) {
+    if (note.brainBank && !note.title?.trim()) {
+      const index = note.lines.findIndex(line => line.text.trim());
+      if (index >= 0) {
+        const line = note.lines[index];
+        const text = line.text.trimStart();
+        const first = text.split(/\r?\n/, 1)[0].slice(0, 240);
+        note.title = first.trim();
+        if (line.style === 'text') {
+          const rest = text.slice(first.length).replace(/^\r?\n/, '');
+          if (rest) line.text = rest;
+          else note.lines.splice(index, 1);
+        }
+      }
+    } else if (!note.brainBank && note.title) {
+      note.lines.unshift({ ...emptyLine(), text: note.title });
+      note.title = '';
+    }
+    return note;
+  }
+
+  function drawBankTitle() {
+    bankTitleField.hidden = !draft.brainBank;
+    bankTitle.value = draft.title;
+  }
+
   function select(id, focus = false) {
     active = id;
     const saved = notesFoodActions.read('notes')[id];
@@ -105,10 +132,8 @@
     dirty = false;
     draft = saved ? structuredClone(saved) : { title: '', lines: [emptyLine()], pinned: false, edited: 0 };
     lineIndex = 0;
-    if (draft.title) {
-      draft.lines.unshift({ ...emptyLine(), text: draft.title });
-      draft.title = '';
-    }
+    setNoteLayout(draft);
+    drawBankTitle();
     if (!draft.lines.length) draft.lines = [emptyLine()];
     const due = element('noteInboxDue');
     const date = draft.inboxDue && new Date(draft.inboxDue.length === 10 ? draft.inboxDue + 'T12:00:00' : draft.inboxDue);
@@ -122,11 +147,11 @@
     viewShopping.hidden = true;
     drawLines();
     drawList();
-    if (focus) focusLine(0);
+    if (focus) { if (draft.brainBank) bankTitle.focus(); else focusLine(0); }
   }
 
   function save() {
-    if (!active || (!lastSaved && !draft.lines.some(line => line.text.trim()))) return true;
+    if (!active || (!lastSaved && !draft.title.trim() && !draft.lines.some(line => line.text.trim()))) return true;
     dirty = true;
     const notes = notesFoodActions.read('notes');
     if (notes[active] !== lastSaved && JSON.stringify(notes[active]) !== JSON.stringify(lastSaved)) {
@@ -207,7 +232,16 @@
     const preview = document.createElement('span');
     preview.className = 'note-preview';
     const info = document.createElement('small');
-    preview.textContent = noteText(note).trim() || 'Empty note';
+    if (note.brainBank) {
+      const displayed = setNoteLayout(structuredClone(note));
+      const title = document.createElement('strong');
+      title.textContent = displayed.title || 'Empty note';
+      const text = document.createElement('span');
+      text.textContent = noteText({ ...displayed, title: '' }).trim();
+      preview.classList.add('bank-note-preview');
+      preview.append(title);
+      if (text.textContent) preview.append(text);
+    } else preview.textContent = noteText(note).trim() || 'Empty note';
     info.textContent = deleted ? 'Restore' : note.pinned ? 'Pinned' : '';
     button.append(preview);
     if (info.textContent) button.append(info);
@@ -286,6 +320,7 @@
   }
 
   element('noteSearch').oninput = drawList;
+  bankTitle.oninput = () => { draft.title = bankTitle.value; save(); };
   element('noteAddLine').onclick = insertLine;
   element('notePin').onclick = () => { draft.pinned = !draft.pinned; save(); drawLines(); };
   element('noteTrash').onclick = () => {
@@ -401,17 +436,23 @@
     if (!fullText) { actionStatus.textContent = 'Write something in the note first.'; return; }
     if (destination === 'brain-bank') {
       const adding = !draft.brainBank;
+      const previous = structuredClone(draft);
       draft.brainBank = adding;
+      setNoteLayout(draft);
+      if (!draft.lines.length) draft.lines = [emptyLine()];
       if (!save()) {
-        draft.brainBank = !adding;
+        draft = previous;
         return;
       }
-      if (adding) bank.scrollIntoView({ block: 'nearest' });
+      lineIndex = 0;
+      drawBankTitle();
+      drawLines();
+      if (adding) bankTitle.focus();
       actionStatus.textContent = adding ? 'Added to Brain Bank.' : 'Removed from Brain Bank.';
       return;
     }
     if (dirty && !save()) return;
-    const name = linesWithText[0].text.trim().split(/\r?\n/, 1)[0].slice(0, 4000);
+    const name = (draft.title.trim() || linesWithText[0]?.text.trim() || '').split(/\r?\n/, 1)[0].slice(0, 4000);
     const grocery = (linesWithText.find(line => line.style === 'check' && !line.checked)?.text.trim() || name).slice(0, 4000);
     if (destination === 'home-tasks' || destination === 'work-undated') {
       openTaskForm(button, name);
