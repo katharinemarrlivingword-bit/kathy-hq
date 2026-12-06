@@ -139,7 +139,9 @@
   .app:has(.screen.active:not([data-work-page])) .bottom button {transition:none}
 }
 
-/* Mobile navigation fix: all six visible tabs including Home get equal space. */
+
+/* Navigation audit: a stable equal-column grid at every viewport.
+   Never hide tabs, and never allow the hidden Calendar entry to consume width. */
 .app .bottom {
   grid-template-columns:repeat(6,minmax(0,1fr));
   gap:3px;
@@ -149,18 +151,18 @@
 .app .bottom > button {
   min-width:0;
   width:100%;
-  padding:7px 1px;
-  overflow-wrap:normal;
+  max-width:100%;
+  padding:7px 2px;
+  line-height:1.15;
+  overflow-wrap:break-word;
+  white-space:normal;
 }
-.app .bottom .notes-nav {
-  min-width:0;
-  width:100%;
-}
+.app .bottom .notes-nav {min-width:0;width:100%}
 .app:has(.screen.active:not([data-work-page])) .bottom button:not([data-screen="work"]) {
   min-width:0;
-  font-size:clamp(10px,2.6vw,12px);
+  font-size:clamp(11px,2.7vw,12px);
 }
 @media (max-width:390px) {
   .app .bottom {grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
-  .app .bottom > button {font-size:10px;padding-inline:0}
+  .app .bottom > button {padding-inline:1px}
 }
