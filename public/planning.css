@@ -778,6 +778,40 @@ button.done-link {
 }
 .note-destinations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .note-destinations [data-note-destination="share"] { background: #0e6065; color: white; }
+.note-inline-card {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #e8cbd8;
+  border-radius: 12px;
+  background: #fffafb;
+}
+.note-inline-card > .note-row {
+  padding: 4px 0;
+  width: 100%;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.note-inline-card > .note-row .note-preview { display: block; font-weight: 650; }
+.note-inline-card .note-inline-primary > [data-note-destination="work-undated"] {
+  background: #414f31;
+  border-color: #414f31;
+  color: #fff;
+}
+.note-inline-card .note-inline-primary > [data-note-destination="home-tasks"] {
+  background: #b00053;
+  border-color: #b00053;
+  color: #fff;
+}
+.note-inline-card .note-inline-task > .note-task-form { margin-top: 8px; }
+.note-inline-card .note-task-form[data-work-task] button[type="submit"] {
+  --button-fill: #414f31;
+  background: #414f31;
+  border-color: #414f31;
+}
+#noteTaskSchedule > summary { cursor: pointer; min-height: 44px; padding: 10px 4px; }
+#noteTaskSchedule > input { margin-top: 4px; }
+.note-inline-feedback p:empty, #noteFiledStatus:empty { display: none; }
 .notes-share .notes-actions { display: grid; }
 .notes-share summary, .note-index summary { margin: 12px 0 6px; font-weight: 750; cursor: pointer; }
 .notes-share label { display: block; margin-top: 8px; }

@@ -18,6 +18,12 @@
   const taskForm = element('noteTaskForm');
   const taskTitle = element('noteTaskTitle');
   const taskDate = element('noteTaskDate');
+  const taskSchedule = element('noteTaskSchedule');
+  const noteList = element('noteList');
+  const filedStatus = element('noteFiledStatus');
+  const regularCards = new Map();
+  let inlineCard;
+  let shareOrigin;
   let taskOrigin;
   let diaryRequest = 0;
   const taskDiary = element('noteTaskDiaryEvents');
@@ -129,9 +135,10 @@
     bankTitle.value = draft.title;
   }
 
-  function select(id, focus = false) {
+  function select(id, focus = false, card) {
     if (bankDialog.open) bankDialog.close();
     active = id;
+    inlineCard = card;
     const saved = notesFoodActions.read('notes')[id];
     lastSaved = saved;
     dirty = false;
@@ -144,7 +151,7 @@
     const date = draft.inboxDue && new Date(draft.inboxDue.length === 10 ? draft.inboxDue + 'T12:00:00' : draft.inboxDue);
     due.hidden = !date || Number.isNaN(+date);
     due.textContent = due.hidden ? '' : 'Original Inbox due date · ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
-    editor.hidden = Boolean(draft.deleted || draft.filed);
+    editor.hidden = Boolean(card || draft.deleted || draft.filed);
     share.hidden = true;
     closeTaskForm();
     status.textContent = saved ? (saved.pinned ? 'Saved · Pinned' : 'Saved') : '';
@@ -230,10 +237,7 @@
     if (input.scrollHeight) input.style.height = input.scrollHeight + 2 + 'px';
   }
 
-  function noteCard(id, note, deleted = false) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'note-row';
+  function drawNotePreview(button, id, note, deleted = false) {
     const preview = document.createElement('span');
     preview.className = 'note-preview';
     const info = document.createElement('small');
@@ -248,9 +252,17 @@
       if (text.textContent) preview.append(text);
     } else preview.textContent = noteText(note).trim() || 'Empty note';
     info.textContent = deleted ? 'Restore' : note.pinned ? 'Pinned' : '';
-    button.append(preview);
+    button.replaceChildren(preview);
     if (info.textContent) button.append(info);
-    if (!deleted && id === active) button.setAttribute('aria-current', 'true');
+    if (!deleted && id === active && !editor.hidden) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+
+  function noteCard(id, note, deleted = false) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'note-row';
+    drawNotePreview(button, id, note, deleted);
     button.onclick = () => {
       if (!deleted) { select(id, true); return; }
       select(id);
@@ -260,20 +272,46 @@
     return button;
   }
 
+  function drawUnfiledNotes(notes, query) {
+    const visible = new Set(notes.map(([id]) => id));
+    for (const [id, card] of regularCards) {
+      if (visible.has(id)) continue;
+      card.remove();
+      regularCards.delete(id);
+    }
+    noteList.querySelector(':scope > .note')?.remove();
+    notes.forEach(([id, note], index) => {
+      let card = regularCards.get(id);
+      if (!card) {
+        card = element('unfiledNoteCard').content.firstElementChild.cloneNode(true);
+        const preview = noteCard(id, note);
+        preview.id = 'unfiled-note-' + encodeURIComponent(id);
+        card.setAttribute('aria-labelledby', preview.id);
+        card.prepend(preview);
+        for (const button of card.querySelectorAll('[data-note-destination]')) {
+          button.onclick = () => addFromNote(button, id, card);
+        }
+        regularCards.set(id, card);
+      } else {
+        drawNotePreview(card.firstElementChild, id, note);
+      }
+      if (noteList.children[index] !== card) noteList.insertBefore(card, noteList.children[index] || null);
+    });
+    if (!notes.length) {
+      const empty = document.createElement('p');
+      empty.className = 'note';
+      empty.textContent = query ? 'No matching notes.' : 'No unfiled notes.';
+      noteList.append(empty);
+    }
+  }
+
   function drawList() {
     const query = element('noteSearch').value.trim().toLowerCase();
     const all = Object.entries(notesFoodActions.read('notes'))
       .sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
     const notes = all.filter(([, note]) => !note.deleted && !note.filed && (!query || noteText(note).toLowerCase().includes(query)));
     const deleted = all.filter(([, note]) => note.deleted && !note.filed);
-    const regularNotes = notes.filter(([, note]) => !note.brainBank);
-    element('noteList').replaceChildren(...regularNotes.map(([id, note]) => noteCard(id, note)));
-    if (!regularNotes.length) {
-      const empty = document.createElement('p');
-      empty.className = 'note';
-      empty.textContent = query ? 'No matching notes.' : 'No unfiled notes.';
-      element('noteList').append(empty);
-    }
+    drawUnfiledNotes(notes.filter(([, note]) => !note.brainBank), query);
     const bankNotes = notes.filter(([, note]) => note.brainBank === true);
     const bankList = element('brainBankList');
     bankList.replaceChildren(...bankNotes.map(([id, note]) => noteCard(id, note)));
@@ -296,33 +334,58 @@
   function clearEditor() {
     if (bankDialog.open) bankDialog.close();
     active = undefined;
+    inlineCard = undefined;
     draft = undefined;
     lastSaved = undefined;
     dirty = false;
     editor.hidden = true;
+    share.hidden = true;
     closeTaskForm();
   }
 
   function refreshNotes() {
     if (active && draft) {
       const saved = notesFoodActions.read('notes')[active];
-      if (saved?.filed) clearEditor();
-      else if (JSON.stringify(saved) !== JSON.stringify(lastSaved) && saved) select(active);
+      if (!saved || saved.filed || saved.deleted) clearEditor();
+      else if (JSON.stringify(saved) !== JSON.stringify(lastSaved)) select(active, false, inlineCard);
     }
     drawList();
   }
 
-  function finishFiling(id, message) {
+  function resumeAtNote(card, message, keepPlace = false) {
+    const next = card.nextElementSibling;
+    const nearby = next || card.previousElementSibling;
+    const holdPosition = screen.classList.contains('active') && (keepPlace || card.contains(document.activeElement));
+    const top = Math.max(12, card.getBoundingClientRect().top);
+    return () => {
+      if (nearby?.isConnected) nearby.querySelector('.note-inline-feedback').append(filedStatus);
+      else noteList.before(filedStatus);
+      filedStatus.textContent = message;
+      if (!holdPosition) return;
+      if (next?.isConnected) window.scrollBy(0, next.getBoundingClientRect().top - top);
+      (nearby?.querySelector('[data-note-destination="work-undated"]') || element('noteSearch'))
+        .focus({ preventScroll: true });
+    };
+  }
+
+  function finishFiling(id, message, card, keepPlace = false) {
     const notes = notesFoodActions.read('notes');
     const note = notes[id];
-    if (!note || !notesFoodActions.update('notes', { ...notes, [id]: { ...note, filed: true } }, actionStatus, message)) {
-      actionStatus.textContent = message + ' The note is still in Notes because it couldn’t be updated.';
-      return;
+    const feedback = card?.querySelector('.note-inline-feedback .note') || actionStatus;
+    if (!note || !notesFoodActions.update('notes', { ...notes, [id]: { ...note, filed: true } }, feedback, '')) {
+      feedback.textContent = message + ' The note is still in Notes because it couldn’t be updated.';
+      return false;
     }
+    const resume = card?.isConnected ? resumeAtNote(card, message, keepPlace) : null;
     const wasOpen = active === id;
     if (wasOpen) clearEditor();
     drawList();
-    if (wasOpen && screen.classList.contains('active')) element('noteSearch').focus();
+    if (resume) resume();
+    else {
+      actionStatus.textContent = message;
+      if (wasOpen && screen.classList.contains('active')) element('noteSearch').focus({ preventScroll: true });
+    }
+    return true;
   }
 
   element('noteSearch').oninput = drawList;
@@ -350,6 +413,7 @@
 
   function closeTaskForm() {
     taskForm.hidden = true;
+    taskSchedule.open = false;
     ++diaryRequest;
     taskOrigin?.setAttribute('aria-expanded', 'false');
     taskForm.reset();
@@ -385,9 +449,14 @@
   }
 
   taskDate.onchange = () => showTaskDiary(taskDate.value || todayKey());
+  taskSchedule.ontoggle = () => {
+    if (taskSchedule.open && !taskForm.hidden) showTaskDiary(taskDate.value || todayKey());
+  };
 
   function openTaskForm(button, name) {
     closeTaskForm();
+    if (inlineCard) inlineCard.querySelector('.note-inline-task').append(taskForm);
+    else editor.querySelector('[data-note-destination="work-undated"]').after(taskForm);
     taskOrigin = button;
     button.setAttribute('aria-expanded', 'true');
     const work = button.dataset.noteDestination === 'work-undated';
@@ -402,7 +471,6 @@
     });
     element('noteTaskDiaryControls').replaceChildren(picker);
     picker.open = true;
-    showTaskDiary(todayKey());
     taskTitle.focus();
     taskTitle.select();
   }
@@ -413,23 +481,28 @@
     if (!name || !taskOrigin) { taskTitle.focus(); return; }
     if (filingNotes.has(active)) return;
     if (dirty && !save()) return;
+    const id = active;
+    const card = inlineCard;
+    const feedback = card?.querySelector('.note-inline-feedback .note') || actionStatus;
     const due = taskDate.value;
     const undated = taskOrigin.dataset.noteDestination;
     const dated = undated === 'work-undated' ? 'work-dated' : 'home-dated';
     const target = taskLists.find(list => list.id === (due ? dated : undated));
     try {
-      fileLocally({ title: name, note: noteText(draft).trim(), created: Date.now() }, target, due || undefined);
-      closeTaskForm();
-      finishFiling(active, 'Added “' + name + '” to ' + target.name + '.');
+      const taskId = 'note-task:' + id;
+      if (!readCapturedInbox().some(item => item.id === taskId)) {
+        fileLocally({ id: taskId, title: name, note: noteText(draft).trim(), created: Date.now() }, target, due || undefined);
+      }
+      finishFiling(id, 'Added “' + name + '” to ' + target.name + '.', card, true);
     } catch {
-      actionStatus.textContent = 'Could not save your task. Try again.';
+      feedback.textContent = 'Could not save your task. Try again.';
     }
   };
 
   element('noteTaskCancel').onclick = () => {
     const origin = taskOrigin;
     closeTaskForm();
-    origin?.focus();
+    origin?.focus({ preventScroll: true });
   };
 
   newBankTitle.oninput = () => { bankSaveStatus.textContent = ''; };
@@ -445,6 +518,8 @@
     if (!active || draft.brainBank) return;
     const previous = draft;
     const wasDirty = dirty;
+    const card = inlineCard;
+    const resume = card ? resumeAtNote(card, 'Added to Brain Bank.', true) : null;
     draft = { ...draft, title, brainBank: true };
     if (!save(bankSaveStatus)) {
       draft = previous;
@@ -452,20 +527,32 @@
       return;
     }
     bankDialog.close();
+    if (resume) {
+      clearEditor();
+      resume();
+      return;
+    }
     drawBankTitle();
     status.textContent = draft.pinned ? 'Saved · Pinned' : 'Saved';
     bankTitle.focus();
     actionStatus.textContent = 'Added to Brain Bank.';
   };
 
-  async function addFromNote(button) {
+  async function addFromNote(button, id = active, card) {
     const destination = button.dataset.noteDestination;
-    const id = active;
     if (!id || filingNotes.has(id)) return;
+    if (card && (id !== active || card !== inlineCard)) {
+      if (dirty && !save()) return;
+      const top = card.getBoundingClientRect().top;
+      select(id, false, card);
+      window.scrollBy(0, card.getBoundingClientRect().top - top);
+    }
+    const feedback = card?.querySelector('.note-inline-feedback .note') || actionStatus;
+    feedback.textContent = '';
     viewShopping.hidden = true;
     const linesWithText = draft.lines.filter(line => line.text.trim());
     const fullText = noteText(draft).trim();
-    if (!fullText) { actionStatus.textContent = 'Write something in the note first.'; return; }
+    if (!fullText) { feedback.textContent = 'Write something in the note first.'; return; }
     if (destination === 'brain-bank') {
       if (!draft.brainBank) {
         bankForm.reset();
@@ -492,10 +579,15 @@
     const name = (draft.title.trim() || linesWithText[0]?.text.trim() || '').split(/\r?\n/, 1)[0].slice(0, 4000);
     const grocery = (linesWithText.find(line => line.style === 'check' && !line.checked)?.text.trim() || name).slice(0, 4000);
     if (destination === 'home-tasks' || destination === 'work-undated') {
-      openTaskForm(button, name);
+      share.hidden = true;
+      if (taskOrigin === button) closeTaskForm();
+      else openTaskForm(button, name);
       return;
     }
     if (destination === 'share') {
+      closeTaskForm();
+      shareOrigin = button;
+      (card || editor).append(share);
       share.hidden = false;
       shareStatus.textContent = '';
       element('closeNoteShare').focus();
@@ -509,27 +601,28 @@
         const project = tickTickGroceries.projectId;
         if (!project) throw new Error('Connect TickTick and make sure it has a list named Groceries.');
         await changeTickTickTask({ action: 'create', destination: project, title: grocery });
-        finishFiling(id, 'Added “' + grocery + '” to Groceries.');
+        finishFiling(id, 'Added “' + grocery + '” to Groceries.', card);
         loadTickTick();
       } else if (destination === 'other') {
         const { week, label, alreadyPresent } = notesFoodActions.addOtherShopping(name);
-        finishFiling(id, (alreadyPresent ? 'Already on' : 'Added to') + ' Other Shopping for ' + label + '.');
-        viewShopping.onclick = () => notesFoodActions.openOtherShopping(week);
-        viewShopping.hidden = false;
+        if (finishFiling(id, (alreadyPresent ? 'Already on' : 'Added to') + ' Other Shopping for ' + label + '.', card) && !card) {
+          viewShopping.onclick = () => notesFoodActions.openOtherShopping(week);
+          viewShopping.hidden = false;
+        }
       } else {
         const target = hqLists.find(list => list.id === destination);
         fileLocally({ title: name, note: fullText, created: Date.now() }, target);
-        finishFiling(id, 'Added to ' + target.name + '.');
+        finishFiling(id, 'Added to ' + target.name + '.', card);
       }
     } catch (error) {
-      actionStatus.textContent = error.message || 'Could not add that item.';
+      feedback.textContent = error.message || 'Could not add that item.';
     } finally {
       filingNotes.delete(id);
       button.disabled = false;
     }
   }
 
-  for (const button of screen.querySelectorAll('[data-note-destination]')) {
+  for (const button of editor.querySelectorAll('[data-note-destination]')) {
     button.onclick = () => addFromNote(button);
   }
 
@@ -550,7 +643,7 @@
   };
   element('closeNoteShare').onclick = () => {
     share.hidden = true;
-    screen.querySelector('[data-note-destination="share"]').focus();
+    shareOrigin?.focus({ preventScroll: true });
   };
   for (const button of share.querySelectorAll('[data-note-share]')) {
     button.onclick = async () => {
@@ -579,11 +672,6 @@
     };
   }
   screen.addEventListener('screen-shown', () => {
-    if (!active) {
-      const notes = Object.entries(notesFoodActions.read('notes')).filter(([, note]) => !note.deleted && !note.filed);
-      notes.sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
-      if (notes.length) select(notes[0][0]);
-    }
     refreshNotes();
     for (const input of lines.querySelectorAll('textarea')) sizeLine(input);
   });
