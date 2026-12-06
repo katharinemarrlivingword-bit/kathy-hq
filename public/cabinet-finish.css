@@ -1,0 +1,140 @@
+
+/* Curious Cabinet finishing layer: ONLY personal pages and their navigation.
+   The separate Spit & Polish Work design remains unchanged. */
+.app:has(.screen.active:not([data-work-page])) {
+  --cabinet-night:#0b373d;
+  --cabinet-gold:#bc9149;
+  --cabinet-paper:#fff7e7;
+}
+/* Richer dark teal around the personal landing screens, not behind editable forms. */
+.app:has(#home.active), .app:has(#wishlist.active), .app:has(#today.active) {
+  background:
+    radial-gradient(ellipse at 18% 33%,#1d5b5e 0%,transparent 42%),
+    radial-gradient(ellipse at 88% 81%,#17545a 0%,transparent 40%),
+    #0b343b;
+}
+.app:has(#home.active) .thought-capture label,
+.app:has(#wishlist.active) .thought-capture label,
+.app:has(#today.active) .thought-capture label {color:#ffe8b5}
+/* An antique framed title with controlled ornamental flourishes. */
+#today .cabinet-heading {
+  background:#0b343b;border:2px solid #c7a263;
+  padding:7px;border-radius:20px;box-shadow:0 6px 16px #04262c50;
+}
+#today .cabinet-art {max-height:210px;border:0;border-radius:12px 12px 0 0}
+#today .cabinet-heading-copy {
+  background:#0b343b;border:0;border-top:1px solid #ba914c;
+  border-radius:0 0 12px 12px;
+}
+#today .cabinet-heading h2 {font:700 clamp(38px,11vw,49px)/1.1 Georgia,serif;color:#f8dfac}
+#today .today-panel {border:2px solid #c49a58;box-shadow:0 3px 12px #04262c35}
+#today .cabinet-quick {border:2px solid #c49a58;box-shadow:0 3px 12px #04262c35}
+#today .cabinet-quick h3::before {content:"✧ ";color:#a67f3e}
+#today .cabinet-quick-grid button {
+  border:1px solid #b68b4c;box-shadow:inset 0 0 0 2px #fff3d4;
+  font-family:Georgia,serif;
+}
+/* Landing grid reads as a collection of antique illustrated cabinet drawers. */
+#home.active .home-tiles {
+  gap:13px;
+  padding:0 1px 18px;
+}
+#home.active .home-tiles .tile {
+  background:linear-gradient(145deg,#fff8e9,#efe0c2);
+  border:2px solid #bb8e48;
+  box-shadow:inset 0 0 0 3px #fff8df,0 6px 11px #041e2544;
+  min-height:162px;
+}
+#home.active .home-tiles .tile:nth-child(3n+2){background:linear-gradient(145deg,#fff7e7,#f3e2d5)}
+#home.active .home-tiles .tile:nth-child(3n+3){background:linear-gradient(145deg,#fff7e7,#e6efe5)}
+#home.active .home-tiles .tile img {
+  width:min(100%,150px);height:105px;max-height:105px;object-fit:contain;
+  filter:drop-shadow(0 3px 2px #1e3d3b20);
+}
+#home.active .home-tiles .tile::before {content:"✦";color:#a47429}
+#home.active .home-tiles .tile::after {
+  content:"";position:absolute;inset:5px;border:1px solid #c9a76e;
+  border-radius:11px;pointer-events:none;
+}
+#home.active .home-tiles .tile span {font:700 clamp(16px,4.5vw,22px)/1.15 Georgia,serif;color:#153a3e}
+/* Notes and Brain Bank: an ornate bookcase exterior with clean editable pages. */
+#wishlist.active .note-index, #wishlist.active #noteEditor {
+  border:2px solid #ba9252;background:#fff8e8;
+  box-shadow:0 5px 13px #041e2547;
+}
+#wishlist.active :is(#unfiledNotesTitle,#brainBankTitle) {
+  color:#173d3d;
+  font:700 clamp(23px,6vw,29px)/1.15 Georgia,serif;
+}
+#wishlist.active #brainBank {
+  position:relative;border-top:5px solid #b88a41;
+}
+#wishlist.active #brainBank::before {
+  content:"✦ ☾ ✦";
+  display:block;color:#a47738;text-align:center;
+  letter-spacing:10px;font:18px Georgia,serif;margin:0 0 7px;
+}
+#wishlist.active .note-inline-card {
+  background:#fffaf0;border:1px solid #ccb48a;border-radius:13px;
+}
+/* Personal navigation: little antique tabs, visible on all personal screens.
+   Work button uses its own clear green brand identity. */
+.app:has(.screen.active:not([data-work-page])) .bottom {
+  background:#0b343b;border-top:3px solid #bb9859;
+  box-shadow:0 -4px 14px #05272f30;
+  padding-block:8px 11px;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom button:not([data-screen="work"]) {
+  --button-fill:transparent;
+  background:transparent;color:#fff0d0;
+  border:1px solid #98763f;
+  border-radius:11px;
+  font-size:clamp(10px,2.7vw,12px);font-weight:800;
+  min-height:55px;box-shadow:inset 0 0 0 1px #e6cc9159;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom button.active:not([data-screen="work"]) {
+  background:#fff0cf;color:#153d42;
+  border:2px solid #caa05a;
+  box-shadow:inset 0 0 0 2px #fffaf0;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="work"] {
+  background:#f6ead1;color:#214c3b;
+  border:2px solid #af893f;
+  border-radius:11px;
+  box-shadow:none;
+  font-weight:900;
+}
+/* Symbols are purely decorative. Labels remain unchanged for access and clarity. */
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="today"]::before {content:"☼";display:block;font:20px Georgia,serif}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="this-week"]::before {content:"☾";display:block;font:20px Georgia,serif}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="home"]::before {content:"⌂";display:block;font:22px Georgia,serif}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="all-tasks"]::before {content:"✧";display:block;font:20px Georgia,serif}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="work"]::before {content:"▣";display:block;font:16px Georgia,serif}
+.app:has(.screen.active:not([data-work-page])) .bottom .notes-nav img {
+  width:21px;height:21px;object-fit:contain;margin-inline:auto;
+}
+/* Decorative detailing elsewhere: content panels stay light and legible. */
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page]):not(#today)
+:is(.panel,.week-day,.plan-day,.note-index) {
+  border-color:#c49c59;
+  box-shadow:0 3px 8px #183e3820;
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page]):not(#today)
+:is(.week-controls,.grocery-row,.meal-preview,.note-inline-card) {
+  border-radius:12px;
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page]):not(#today)
+:is(.panel,.week-day,.plan-day) > h3 {
+  font-family:Georgia,serif;
+}
+/* Respect the fixed phone navigation footprint and accessibility preferences. */
+@media(max-width:390px) {
+  .app:has(.screen.active:not([data-work-page])) .bottom {gap:3px;padding-inline:5px}
+  .app:has(.screen.active:not([data-work-page])) .bottom button:not([data-screen="work"]) {padding-inline:1px;font-size:10px}
+  #home.active .home-tiles .tile {min-height:145px}
+  #home.active .home-tiles .tile img {height:87px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #home.active .home-tiles .tile,
+  .app:has(.screen.active:not([data-work-page])) .bottom button {transition:none}
+}
