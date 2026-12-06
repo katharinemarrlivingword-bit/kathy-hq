@@ -216,7 +216,7 @@ function taskStatus(dueDate, finished) {
 }
 
 function shadeOpenTasks(list) {
-  const scope = list.closest('.task-overview > section, .screen') || list;
+  const scope = list.closest('.week-day, .task-overview > section, .screen') || list;
   scope.querySelectorAll('[data-task-status="open"]').forEach((card, index) => {
     card.dataset.taskShade = Math.min(index, 6);
   });
@@ -356,10 +356,14 @@ function renderTaskOverview(tasks = currentTasks) {
   const local = entries.filter(item => {
     const section = sectionId(item);
     return section !== 'done' && !shoppingSections.has(section);
-  }).map(item => ({
-    dueDate: item.dueDate ? item.dueDate + 'T12:00:00' : undefined,
-    localItem: item,
-  }));
+  }).map(item => {
+    const time = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(item.dueTime) ? item.dueTime : '';
+    return {
+      dueDate: item.dueDate ? item.dueDate + 'T' + (time || '12:00') : undefined,
+      isAllDay: !time,
+      localItem: item,
+    };
+  });
   const today = new Date();
   const first = dateKey(today);
   const endOfWeek = dateKey(thisWeekEnd(today));
@@ -369,9 +373,19 @@ function renderTaskOverview(tasks = currentTasks) {
     const due = dateKey(task.dueDate);
     return (due && due <= first) || dateKey(task.startDate) === first;
   }), 'Nothing due today.');
-  renderTasks('weekTasks', all.filter(task =>
-    [dateKey(task.dueDate), dateKey(task.startDate)].some(date => date && date >= first && date < endOfWeek)
-  ), 'No tasks scheduled for this week.');
+  const isWithinWeek = key => key && key >= first && key < endOfWeek;
+  const weekTasks = new Map();
+  for (const task of all) {
+    const date = isWithinWeek(dateKey(task.dueDate)) ? task.dueDate : task.startDate;
+    const key = dateKey(date);
+    if (!isWithinWeek(key)) continue;
+    if (!weekTasks.has(key)) weekTasks.set(key, new Map());
+    weekTasks.get(key).set(task, date);
+  }
+  for (const day of thisWeekDays(today)) {
+    const dates = weekTasks.get(day.dataset.day) || new Map();
+    renderTasks(day.querySelector('.compact-agenda-tasks').id, [...dates.keys()], 'No tasks scheduled.', task => dates.get(task));
+  }
 
   const groupedTasks = taskGroups.flatMap(group => {
     const projectTasks = remote.filter(task => group.matches(task._projectName)).concat(
@@ -419,7 +433,7 @@ function renderLocalTask(item, list) {
   const finished = section === 'done';
   const dueDate = item.dueDate ? new Date(item.dueDate + 'T12:00:00') : null;
   const label = finished ? 'Completed' : dueDate
-    ? (['todayTasks', 'weekTasks'].includes(list.id) ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
+    ? (list.id === 'todayTasks' ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
   const currentList = hqLists.find(candidate => candidate.id === section) || { id: section };
@@ -818,7 +832,7 @@ function taskDateCalendar(label, selected, choose) {
 
 const inboxCardRevisions = new WeakMap();
 
-function renderTasks(id, tasks, emptyText) {
+function renderTasks(id, tasks, emptyText, weekDate) {
   const list = document.getElementById(id);
   if (!tasks.length) {
     const empty = document.createElement('div');
@@ -834,17 +848,18 @@ function renderTasks(id, tasks, emptyText) {
   function todayDate(task) {
     return task.dueDate && dateKey(task.dueDate) <= today ? task.dueDate : task.startDate;
   }
+  const agendaDate = isTodayList ? todayDate : weekDate;
   function taskClock(task, value) {
-    if (!value || task.isAllDay || task.localItem && !task.localItem.dueTime) return '';
+    if (!value || task.isAllDay) return '';
     return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(value));
   }
   function compactTask(card, task) {
-    const value = todayDate(task);
+    const value = agendaDate(task);
     const day = dateKey(value);
     const time = taskClock(task, value);
     const when = document.createElement('span');
     when.className = 'today-task-when';
-    when.textContent = day && day !== today
+    when.textContent = isTodayList && day && day !== today
       ? compactTaskDate.format(new Date(value)) + (time ? ' · ' + time : '')
       : time || 'No time';
     const heading = card.querySelector('.task-heading');
@@ -865,7 +880,7 @@ function renderTasks(id, tasks, emptyText) {
       details.className = 'today-task-actions';
       const summary = document.createElement('summary');
       summary.textContent = '⋯';
-      summary.setAttribute('aria-label', 'Task actions: ' + task.title);
+      summary.setAttribute('aria-label', 'Task actions: ' + name.textContent);
       details.append(summary, fields);
       card.append(details);
     }
@@ -873,9 +888,9 @@ function renderTasks(id, tasks, emptyText) {
   }
   const deadlineTime = task => Date.parse(task.dueDate);
   const ordered = [...tasks].sort((a, b) => {
-    if (isTodayList) {
-      const left = todayDate(a);
-      const right = todayDate(b);
+    if (agendaDate) {
+      const left = agendaDate(a);
+      const right = agendaDate(b);
       const dayOrder = (dateKey(left) || '').localeCompare(dateKey(right) || '');
       return dayOrder || (!!taskClock(b, right) - !!taskClock(a, left)) || Date.parse(left) - Date.parse(right);
     }
@@ -1011,7 +1026,7 @@ function renderTasks(id, tasks, emptyText) {
     card.append(fields);
     return card;
   });
-  if (isTodayList) cards.forEach((card, index) => compactTask(card, ordered[index]));
+  if (agendaDate) cards.forEach((card, index) => compactTask(card, ordered[index]));
   if (isAllTasksList) {
     for (const card of cards) {
       const edit = card.querySelector('.task-edit-button');

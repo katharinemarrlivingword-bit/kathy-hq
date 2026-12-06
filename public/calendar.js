@@ -7,7 +7,6 @@ const loadNoteTaskDiary = (() => {
   const note = document.getElementById('calendarNote');
   const list = document.getElementById('calendarEvents');
   const diary = document.getElementById('diaryEvents');
-  const weekList = document.getElementById('weekCalendar');
   const inspections = document.getElementById('inspectionEvents');
   const inspectionScreen = document.getElementById('inspections');
   const notices = ['calendarMonthNotice', 'weekCalendarNotice']
@@ -156,7 +155,7 @@ const loadNoteTaskDiary = (() => {
     return first + ' – ' + last;
   }
 
-  function renderEvents(target, events, emptyMessage, showDate = false) {
+  function renderEvents(target, events, emptyMessage, showDate = false, day) {
     if (!events.length) {
       const empty = document.createElement('div');
       empty.className = 'empty';
@@ -165,7 +164,7 @@ const loadNoteTaskDiary = (() => {
       return;
     }
 
-    const compact = target === diary;
+    const compact = target.classList.contains('compact-diary');
     const previouslyOpen = new Set(compact ? Array.from(target.querySelectorAll('details[open]')).map(el => el.dataset.eventKey) : []);
     target.replaceChildren(...events.map(event => {
       const card = document.createElement(compact ? 'details' : 'article');
@@ -195,7 +194,7 @@ const loadNoteTaskDiary = (() => {
       source.textContent = event.calendarName;
       if (compact) {
         const summary = document.createElement('summary');
-        time.textContent = event.start.date ? 'All day' : new Intl.DateTimeFormat('en-GB', {
+        time.textContent = event.start.date ? 'All day' : day && start < day ? 'Continues' : new Intl.DateTimeFormat('en-GB', {
           hour: '2-digit', minute: '2-digit',
         }).format(start);
         summary.append(time, title);
@@ -244,6 +243,20 @@ const loadNoteTaskDiary = (() => {
     return calendars.flatMap(calendar =>
       calendar.events.map(event => ({ ...event, calendarName: calendar.name })))
       .sort((a, b) => (a.start.date || a.start.dateTime).localeCompare(b.start.date || b.start.dateTime));
+  }
+
+  function renderWeekDiary(today, events, emptyMessage) {
+    const day = new Date(today);
+    for (const section of thisWeekDays(today)) {
+      const next = new Date(day);
+      next.setDate(next.getDate() + 1);
+      const dayEvents = eventsBetween(events, day, next).sort((a, b) =>
+        Number(Boolean(b.start.date)) - Number(Boolean(a.start.date)) ||
+        Date.parse(a.start.dateTime || a.start.date) - Date.parse(b.start.dateTime || b.start.date)
+      );
+      renderEvents(section.querySelector('.compact-diary'), dayEvents, emptyMessage, false, day);
+      day.setDate(day.getDate() + 1);
+    }
   }
 
   function isInspection(event) {
@@ -298,7 +311,6 @@ const loadNoteTaskDiary = (() => {
       return true;
     });
     renderEvents(diary, eventsBetween(remaining, today, midnight), 'No more events today.');
-    renderEvents(weekList, eventsBetween(agendaEvents, today, thisWeekEnd(today)), 'No calendar events this week.', true);
     agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(0, nextRefresh - Date.now()));
   }
 
@@ -321,6 +333,7 @@ const loadNoteTaskDiary = (() => {
     const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     document.getElementById('calendarMonthRange').textContent = shortDate.format(today) + ' – ' + shortDate.format(finalMonthDay);
     document.getElementById('weekCalendarRange').textContent = shortDate.format(today) + ' – ' + shortDate.format(weekLastDay);
+    thisWeekDays(today);
 
     try {
       const loaded = await loadCalendars(today, monthEnd);
@@ -345,6 +358,7 @@ const loadNoteTaskDiary = (() => {
       if (connected) {
         agendaEvents = events;
         renderEvents(list, eventsBetween(events, today, monthEnd), 'No events in the next 30 days.', true);
+        renderWeekDiary(today, events, 'No diary events.');
         refreshAgenda();
         note.textContent = connected === loaded.length
           ? 'Showing the next 30 days from your connected calendars.'
@@ -353,9 +367,7 @@ const loadNoteTaskDiary = (() => {
         const todayMessage = loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see today’s events.';
         renderEvents(list, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see the month ahead.');
         renderEvents(diary, [], todayMessage);
-        renderEvents(weekList, [], loaded.length
-          ? 'Your calendars could not load.'
-          : 'Connect Google Calendar to see this week’s events.');
+        renderWeekDiary(today, [], loaded.length ? 'Calendar could not load.' : 'Calendar is disconnected.');
         note.textContent = loaded.length
           ? 'Your calendars could not load. Check the private links or try refreshing.'
           : 'Connect your calendar to see the month ahead.';
@@ -366,9 +378,10 @@ const loadNoteTaskDiary = (() => {
         status.textContent = 'Unavailable';
         status.classList.remove('on');
         note.textContent = 'Calendar events could not load. Try again from the diary.';
-        for (const target of [list, diary, weekList]) {
+        for (const target of [list, diary]) {
           renderEvents(target, [], 'Calendar events could not load. Refresh and try again.');
         }
+        renderWeekDiary(today, [], 'Calendar could not load.');
         for (const notice of notices) notice.hidden = true;
       }
     }
