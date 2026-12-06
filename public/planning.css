@@ -953,3 +953,91 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
 }
 #noteTaskDiaryEvents { gap: 4px; margin-top: 4px; }
 #noteTaskDiaryEvents .note { margin-top: 0; font-size: inherit; }
+
+#taskEditDialog {
+  width: min(460px, calc(100% - 32px));
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  max-height: calc(100dvh - 40px);
+  background: #fffafc;
+  color: var(--navy);
+}
+#taskEditDialog::backdrop { background: #17333d6b; }
+#taskEditDialog form { gap: 8px; }
+#taskEditDialog label { display: grid; gap: 5px; font-weight: 750; }
+#taskEditDialog :is(input, textarea) {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  color: inherit;
+}
+#taskEditDialog[data-task-group="Work"] { background: var(--sap-paper); color: var(--sap-navy); }
+#taskEditDialog[data-task-group="Work"] button[type="submit"] { --button-fill: var(--sap-cerise); }
+#taskEditDialog[data-task-group="Work"] .secondary-action { --button-fill: var(--sap-navy); }
+.task-edit-button { min-height: 44px; }
+.inbox-item[data-task-group="Work"] .inbox-actions > .task-edit-button {
+  background: var(--sap-navy);
+  color: #fff;
+}
+
+:root {
+  --home-pink: #ffe2ee;
+  --home-yellow: #ffe16a;
+  --home-aqua: #51e4dd;
+  --home-hot-pink: #a71a61;
+}
+body:has([data-home-page].active) { background: var(--home-pink); }
+.app:has([data-home-page].active) { background: #fff6fa; }
+.app:has([data-home-page].active) .bottom { background: var(--home-pink); }
+:is([data-screen="home"], [data-go="home"], [data-go="all-home-tasks"],
+[data-go="food"], [data-go="shopping"], [data-go="other-shopping"], [data-go="backburner"],
+[data-tone="home-tasks"], [data-tone="home-dated"], [data-tone="other"], [data-tone="groceries"], [data-tone="backburner"]) {
+  --button-fill: var(--home-yellow);
+  --button-text: var(--navy);
+}
+.home-tiles :is([data-go="food"], [data-go="other-shopping"], [data-go="wishlist"]),
+.undated-tasks [data-tone="home-tasks"] {
+  --button-fill: var(--home-hot-pink);
+  --button-text: #fff;
+}
+.undated-tasks [data-tone="home-dated"] { --button-fill: var(--home-yellow); }
+[data-home-page] :is(.panel, .empty) { background: #fff8f1; border-color: #efc5d8; }
+[data-home-page] :is(.week-controls button, .portion-controls button, .local-tools > button, .plan-actions button),
+[data-home-page] .plan button[type="submit"],
+.plan[data-home-page] button[type="submit"], .plan[data-home-page] #foodShopping,
+.inbox-item[data-task-group="Home"] .inbox-actions > .task-edit-button {
+  background: var(--home-aqua);
+  color: var(--navy);
+}
+.plan[data-home-page] details > summary {
+  background: var(--home-hot-pink);
+  color: #fff;
+}
+.inbox-item[data-task-group="Home"][data-task-status] {
+  --task-fill: var(--home-pink);
+  --task-ink: var(--navy);
+}
+.inbox-item[data-task-group="Home"] :is(.task-list-label, .overdue-label) {
+  background: var(--home-yellow);
+  color: var(--navy);
+}
+.inbox-item[data-task-group="Home"] .done-link {
+  --button-fill: var(--home-aqua);
+  --button-text: var(--navy);
+}
+.calendar-event[data-calendar-group="Home"], #todayFocus[data-home-focus] {
+  --event-fill: var(--home-pink);
+  --event-ink: var(--navy);
+  border-inline-start: 4px solid var(--home-aqua);
+}
+#todayFocus[data-home-focus] { background: var(--home-pink); }
+#todayFocus[data-home-focus] #todayFocusOpen { --button-fill: var(--home-aqua); --button-text: var(--navy); }
+#taskEditDialog[data-task-group="Home"] { background: var(--home-pink); }
+#taskEditDialog[data-task-group="Home"] button[type="submit"] {
+  --button-fill: var(--home-aqua);
+  --button-text: var(--navy);
+}

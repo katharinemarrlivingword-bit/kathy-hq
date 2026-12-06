@@ -140,7 +140,7 @@ async function changeInboxTask(request) {
   if (!auth?.startsWith("Bearer ")) return reply({ error: "Reconnect TickTick to change this task." }, 401);
 
   const input = await request.json().catch(() => null);
-  const { action, projectId, taskId, destination, dueDate, startDate, isAllDay, timeZone, title } = input || {};
+  const { action, projectId, taskId, destination, dueDate, startDate, isAllDay, timeZone, title, content, desc } = input || {};
   const validId = value => typeof value === "string" && TICKTICK_ID.test(value);
   if (action !== "create" && (!validId(projectId) || !validId(taskId))) {
     return reply({ error: "This task could not be identified in TickTick." }, 400);
@@ -157,14 +157,26 @@ async function changeInboxTask(request) {
   } else if (action === "move" && validId(destination) && destination !== projectId) {
     path = "/task/move";
     data = [{ fromProjectId: projectId, toProjectId: destination, taskId }];
-  } else if (action === "date") {
+  } else if (action === "date" || action === "edit") {
     const datePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.000\+0000$/;
     const validDate = value => typeof value === "string" && datePattern.test(value) && Number.isFinite(Date.parse(value));
-    if (!validDate(dueDate) || (startDate !== undefined && !validDate(startDate))) {
+    if (((action === "date" || dueDate !== undefined) && !validDate(dueDate)) || (startDate !== undefined && !validDate(startDate))) {
       return reply({ error: "Choose a valid due date." }, 400);
     }
     path = "/task/" + taskId;
-    data = { id: taskId, projectId, dueDate };
+    data = { id: taskId, projectId };
+    if (dueDate !== undefined) data.dueDate = dueDate;
+    if (action === "edit") {
+      if (title !== undefined && (typeof title !== "string" || !title.trim() || title.length > 4000)) {
+        return reply({ error: "Enter a task title." }, 400);
+      }
+      if ([content, desc].some(field => field !== undefined && (typeof field !== "string" || field.length > 20000))) {
+        return reply({ error: "The task details are too long." }, 400);
+      }
+      if (title !== undefined) data.title = title.trim();
+      if (content !== undefined) data.content = content;
+      if (desc !== undefined) data.desc = desc;
+    }
     if (startDate !== undefined) data.startDate = startDate;
     if (typeof isAllDay === "boolean") data.isAllDay = isAllDay;
     if (typeof timeZone === "string" && /^[a-zA-Z0-9_+\/-]{1,80}$/.test(timeZone)) data.timeZone = timeZone;

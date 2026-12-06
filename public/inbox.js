@@ -53,6 +53,71 @@ function actionButton(text) {
   return button;
 }
 
+const taskEditor = document.getElementById('taskEditDialog');
+const taskEditForm = document.getElementById('taskEditForm');
+const taskEditTitle = document.getElementById('taskEditTitle');
+const taskEditDetails = document.getElementById('taskEditDetails');
+const taskEditDate = document.getElementById('taskEditDate');
+const taskEditStatus = document.getElementById('taskEditStatus');
+const noTickTickDate = '1970-01-01T00:00:00.000+0000';
+let editTask;
+
+function taskEditButton(list, task, group, save) {
+  const button = actionButton('Edit');
+  button.classList.add('task-edit-button', 'secondary-action');
+  button.setAttribute('aria-label', 'Edit task: ' + task.title);
+  button.onclick = () => {
+    const due = task.dueDate && Date.parse(task.dueDate) > 0
+      ? dateKey(task.dueDate.length === 10 ? task.dueDate + 'T12:00:00' : task.dueDate) : '';
+    const original = { title: task.title, details: task.details || '', due: due || '' };
+    editTask = { list, save, original };
+    taskEditor.dataset.taskGroup = group || '';
+    taskEditTitle.value = original.title;
+    taskEditDetails.value = original.details;
+    taskEditDate.value = original.due;
+    taskEditStatus.textContent = '';
+    taskEditor.showModal();
+    taskEditTitle.focus();
+  };
+  return button;
+}
+
+document.getElementById('taskEditCancel').onclick = () => taskEditor.close();
+taskEditor.oncancel = event => {
+  if (taskEditForm.querySelector('button[type="submit"]').disabled) event.preventDefault();
+};
+taskEditForm.onsubmit = async event => {
+  event.preventDefault();
+  const context = editTask;
+  const title = taskEditTitle.value.trim();
+  if (!context || !title) { taskEditTitle.focus(); return; }
+  const changes = { title, details: taskEditDetails.value, due: taskEditDate.value };
+  const controls = [...taskEditForm.elements];
+  controls.forEach(control => { control.disabled = true; });
+  try {
+    await context.save(changes, context.original);
+    taskEditor.close();
+    taskMessage(context.list).textContent = 'Task changes saved.';
+  } catch (error) {
+    taskEditStatus.textContent = error.message || 'Could not save your changes.';
+  } finally { controls.forEach(control => { control.disabled = false; }); }
+};
+
+function tickTickEdit(task, { title, details, due }, original) {
+  const description = task.kind === 'CHECKLIST' ? 'desc' : 'content';
+  const dateChanges = due === original.due ? {} : due
+    ? inboxDueDate(task, due)
+    : { dueDate: noTickTickDate, startDate: noTickTickDate };
+  const changes = {
+    ...(title !== original.title && { title }),
+    ...(details !== original.details && { [description]: details }),
+    ...dateChanges,
+  };
+  return Object.keys(changes).length
+    ? changeTickTickTask({ action: 'edit', projectId: task.projectId, taskId: task.id, ...changes })
+    : Promise.resolve();
+}
+
 function taskMessage(list) {
   const before = list.previousElementSibling;
   if (before?.classList.contains('task-action-message')) return before;
@@ -263,7 +328,10 @@ let currentTasks = [];
 let lastTaskDay;
 
 function renderTaskOverview(tasks = currentTasks) {
-  currentTasks = tasks;
+  currentTasks = tasks.map(task => ({ ...task,
+    dueDate: Date.parse(task.dueDate) === 0 ? undefined : task.dueDate,
+    startDate: Date.parse(task.startDate) === 0 ? undefined : task.startDate,
+  }));
   const entries = readCapturedInbox();
   document.getElementById('oldWishList').hidden = !entries.some(item => sectionId(item) === 'wishlist');
   const filed = classifiedTaskIds(entries);
@@ -347,14 +415,52 @@ function renderLocalTask(item, list) {
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
   const currentList = hqLists.find(candidate => candidate.id === section) || { id: section };
   const listLabel = currentList.name;
-  const taskGroup = group?.title || (workSections.has(section) ? 'Work' : (finished ? item.completedGroup : undefined));
+  const taskGroup = group?.title || (workSections.has(section) ? 'Work'
+    : ['backburner', 'wishlist'].includes(section) ? 'Home' : finished ? item.completedGroup : undefined);
   const card = taskCard(item.title, label, dueDate, finished, finished ? undefined : listLabel, taskGroup);
-  if (finished) return card;
   const fields = document.createElement('fieldset');
   fields.className = 'inbox-actions';
   fields.setAttribute('aria-label', 'Actions for ' + item.title);
   const identity = item.id || JSON.stringify([item.title, item.created]);
   const isSame = entry => item.id ? entry.id === item.id : entry.title === item.title && entry.created === item.created;
+  const sourceTask = currentTickTickTasks.get(item.source?.id);
+  const sourceDetails = sourceTask?.kind === 'CHECKLIST' ? sourceTask.desc : sourceTask?.content;
+  fields.append(taskEditButton(list, { ...item, details: item.note ?? item.content ?? sourceDetails }, taskGroup, async (changes, original) => {
+    const update = () => {
+      const current = readCapturedInbox();
+      const index = current.findIndex(isSame);
+      if (index === -1) throw new Error('This task changed. Open it again before editing.');
+      return { current, index };
+    };
+    const before = update();
+    if (JSON.stringify(before.current[before.index]) !== JSON.stringify(item)) {
+      throw new Error('This task changed. Open it again before editing.');
+    }
+    if (item.source && !finished) {
+      let remote = currentTickTickTasks.get(item.source.id);
+      if (!remote) {
+        const project = await api('/project/' + encodeURIComponent(item.source.projectId) + '/data');
+        remote = project.tasks?.find(task => task.id === item.source.id);
+      }
+      if (!remote) throw new Error('This task could not be found in TickTick.');
+      await tickTickEdit({ ...remote, projectId: remote.projectId || item.source.projectId }, changes, original);
+    }
+    const { current, index } = update();
+    const previous = current[index];
+    const section = !finished && group ? (changes.due ? group.dated : group.undated) : previous.section;
+    current[index] = {
+      ...previous, id: previous.id || crypto.randomUUID(), title: changes.title,
+      note: changes.details, dueDate: changes.due || undefined, section,
+    };
+    storeCaptured(current);
+    renderLocalInbox();
+    if (item.source && !finished) await loadTickTick();
+  }));
+  if (finished) {
+    card.append(fields);
+    return card;
+  }
+
 
   function updateFile(target, dueDate) {
     const items = readCapturedInbox();
@@ -685,7 +791,8 @@ function renderTasks(id, tasks, emptyText) {
     const group = taskGroups.find(group => group.matches(task._projectName));
     const inInbox = id === 'tickInbox' || task._projectName === 'Inbox' || /^inbox/i.test(task.projectId || '');
     const listLabel = inInbox ? 'Inbox' : task._projectName;
-    const card = taskCard(task.title, subtitle(), task.dueDate, false, listLabel, group?.title);
+    const taskGroup = group?.title || (id === 'groceryTaskList' ? 'Home' : undefined);
+    const card = taskCard(task.title, subtitle(), task.dueDate, false, listLabel, taskGroup);
     if (id === 'todayTasks' && !task.isAllDay) {
       const time = [task.startDate, task.dueDate].find(value => dateKey(value) === today && Date.parse(value) >= Date.now());
       if (time) card.dataset.nextTime = Date.parse(time);
@@ -699,6 +806,16 @@ function renderTasks(id, tasks, emptyText) {
     const fields = document.createElement('fieldset');
     fields.className = 'inbox-actions';
     fields.setAttribute('aria-label', 'Actions for ' + task.title);
+    fields.append(taskEditButton(list, { ...task, details: task.kind === 'CHECKLIST' ? task.desc : task.content },
+      taskGroup, async (changes, original) => {
+        if (pendingTasks.has(identity)) throw new Error('Another change to this task is still saving.');
+        pendingTasks.add(identity);
+        try {
+          await tickTickEdit(currentTickTickTasks.get(task.id) || task, changes, original);
+          await loadTickTick();
+        } finally { pendingTasks.delete(identity); }
+      }));
+
 
     async function save({ action, ...changes }, success, destination) {
       if (pendingTasks.has(identity)) return;
