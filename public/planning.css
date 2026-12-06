@@ -948,7 +948,7 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
 #noteTaskDiaryEvents { gap: 4px; margin-top: 4px; }
 #noteTaskDiaryEvents .note { margin-top: 0; font-size: inherit; }
 
-#taskEditDialog {
+.edit-dialog {
   width: min(460px, calc(100% - 32px));
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -957,10 +957,10 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
   background: #fffafc;
   color: var(--navy);
 }
-#taskEditDialog::backdrop { background: #17333d6b; }
-#taskEditDialog form { gap: 8px; }
-#taskEditDialog label { display: grid; gap: 5px; font-weight: 750; }
-#taskEditDialog :is(input, textarea) {
+.edit-dialog::backdrop { background: #17333d6b; }
+.edit-dialog form { gap: 8px; }
+.edit-dialog label { display: grid; gap: 5px; font-weight: 750; }
+.edit-dialog :is(input, textarea) {
   width: 100%;
   min-height: 44px;
   padding: 9px;

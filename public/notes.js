@@ -9,6 +9,10 @@
   const bankTitleField = element('bankTitleField');
   const bankTitle = element('bankNoteTitle');
   const bankButton = screen.querySelector('[data-note-destination="brain-bank"]');
+  const bankDialog = element('addToBankDialog');
+  const bankForm = element('addToBankForm');
+  const newBankTitle = element('newBankTitle');
+  const bankSaveStatus = element('bankSaveStatus');
   const share = element('noteShare');
   const shareStatus = element('noteShareStatus');
   const taskForm = element('noteTaskForm');
@@ -126,6 +130,7 @@
   }
 
   function select(id, focus = false) {
+    if (bankDialog.open) bankDialog.close();
     active = id;
     const saved = notesFoodActions.read('notes')[id];
     lastSaved = saved;
@@ -150,16 +155,16 @@
     if (focus) { if (draft.brainBank) bankTitle.focus(); else focusLine(0); }
   }
 
-  function save() {
+  function save(feedback = status) {
     if (!active || (!lastSaved && !draft.title.trim() && !draft.lines.some(line => line.text.trim()))) return true;
     dirty = true;
     const notes = notesFoodActions.read('notes');
     if (notes[active] !== lastSaved && JSON.stringify(notes[active]) !== JSON.stringify(lastSaved)) {
-      status.textContent = 'This note changed on another device. Your draft is still open.';
+      feedback.textContent = 'This note changed on another device. Your draft is still open.';
       return false;
     }
     const note = { ...structuredClone(draft), edited: Date.now() };
-    if (!notesFoodActions.update('notes', { ...notes, [active]: note }, status, note.pinned ? 'Saved · Pinned' : 'Saved')) return false;
+    if (!notesFoodActions.update('notes', { ...notes, [active]: note }, feedback, note.pinned ? 'Saved · Pinned' : 'Saved')) return false;
     lastSaved = note;
     dirty = false;
     drawList();
@@ -289,6 +294,7 @@
   }
 
   function clearEditor() {
+    if (bankDialog.open) bankDialog.close();
     active = undefined;
     draft = undefined;
     lastSaved = undefined;
@@ -426,6 +432,32 @@
     origin?.focus();
   };
 
+  newBankTitle.oninput = () => { bankSaveStatus.textContent = ''; };
+  element('cancelAddToBank').onclick = () => bankDialog.close();
+  bankForm.onsubmit = event => {
+    event.preventDefault();
+    const title = newBankTitle.value.trim();
+    if (!title) {
+      bankSaveStatus.textContent = 'Enter a title.';
+      newBankTitle.focus();
+      return;
+    }
+    if (!active || draft.brainBank) return;
+    const previous = draft;
+    const wasDirty = dirty;
+    draft = { ...draft, title, brainBank: true };
+    if (!save(bankSaveStatus)) {
+      draft = previous;
+      dirty = wasDirty;
+      return;
+    }
+    bankDialog.close();
+    drawBankTitle();
+    status.textContent = draft.pinned ? 'Saved · Pinned' : 'Saved';
+    bankTitle.focus();
+    actionStatus.textContent = 'Added to Brain Bank.';
+  };
+
   async function addFromNote(button) {
     const destination = button.dataset.noteDestination;
     const id = active;
@@ -435,9 +467,15 @@
     const fullText = noteText(draft).trim();
     if (!fullText) { actionStatus.textContent = 'Write something in the note first.'; return; }
     if (destination === 'brain-bank') {
-      const adding = !draft.brainBank;
+      if (!draft.brainBank) {
+        bankForm.reset();
+        bankSaveStatus.textContent = '';
+        actionStatus.textContent = '';
+        bankDialog.showModal();
+        return;
+      }
       const previous = structuredClone(draft);
-      draft.brainBank = adding;
+      draft.brainBank = false;
       setNoteLayout(draft);
       if (!draft.lines.length) draft.lines = [emptyLine()];
       if (!save()) {
@@ -447,8 +485,7 @@
       lineIndex = 0;
       drawBankTitle();
       drawLines();
-      if (adding) bankTitle.focus();
-      actionStatus.textContent = adding ? 'Added to Brain Bank.' : 'Removed from Brain Bank.';
+      actionStatus.textContent = 'Removed from Brain Bank.';
       return;
     }
     if (dirty && !save()) return;
