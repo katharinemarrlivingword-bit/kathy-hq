@@ -1229,3 +1229,120 @@ body:has([data-home-page].active) { background: var(--home-pink); }
 .note-editor #bankNoteTitle { background: #fcf8ff; border-color: #bca3d3; font-weight: 750; }
 .bank-note-preview strong { display: block; font-size: 15px; }
 .bank-note-preview > span { display: block; margin-top: 3px; }
+
+
+
+/* Kathy HQ / Curious Cabinet x Beautiful Chaos Club / Today only.
+   Restrained imagery and clean content panels; keep existing behaviour. */
+.app:has(#today.active) {
+  --cabinet-ink:#173e40; --cabinet-gold:#c59b56;
+  --cabinet-pink:#9c2f60; --cabinet-paper:#fffaf0;
+  background:#f6eee3; color:#173e40;
+}
+.app:has(#today.active) .page-toolbar {
+  margin:0 -16px; padding:16px 18px 12px;
+  background:#123e46; border-bottom:1px solid #b8904d; align-items:center;
+}
+.app:has(#today.active) .today-brand {
+  font:italic 700 clamp(30px,8vw,40px)/1.1 Georgia,serif;
+  color:#fff1d2; letter-spacing:-.03em;
+}
+.app:has(#today.active) .google-calendar-link {
+  background:#fff6e8;color:#173e40;border:1px solid #c59b56;
+  border-radius:12px;
+}
+.app:has(#today.active) .thought-capture {
+  padding:12px 0;margin:0 0 18px;background:transparent;
+}
+.app:has(#today.active) .thought-capture label {color:#612e50}
+.app:has(#today.active) .thought-capture input {
+  background:#fffdf8;border:1px solid #d5c6af;color:#173e40;
+}
+.app:has(#today.active) .thought-capture button {
+  background:#88305a;color:#fff;border-radius:12px;
+}
+#today .cabinet-heading {
+  margin:0 0 18px; text-align:center;
+}
+#today .cabinet-art {
+  display:block;width:100%;height:auto;max-height:180px;
+  object-fit:cover;border-radius:17px 17px 0 0;
+  border:1px solid #b88d4b;border-bottom:0;
+}
+#today .cabinet-heading-copy {
+  padding:13px 15px 15px;background:#123e46;color:#fff4dc;
+  border:1px solid #b88d4b;border-top:0;
+  border-radius:0 0 17px 17px;
+}
+#today .cabinet-heading h2 {
+  margin:0; color:#fff4dc;
+  font:700 35px/1.1 Georgia,serif;
+}
+#today .cabinet-heading p {
+  margin:5px 0 0;font-size:14px;color:#f4dfbb;
+}
+#today #diaryIconDate {
+  display:block;margin-top:8px;
+  font-size:14px;font-weight:800;color:#173e40;
+  background:#f9e6c6;border-radius:30px;padding:7px 14px;
+  width:fit-content;margin-inline:auto;
+}
+#today .today-sections {gap:16px}
+#today .today-panel,
+#today .today-panel:nth-child(2) {
+  background:#fffaf0;border:1px solid #cbb99b;
+  border-radius:16px;padding:16px;box-shadow:0 3px 8px #173e4010;
+  transform:none;
+}
+#today .today-panel h3 {
+  display:flex;align-items:center;gap:8px;margin:0 0 10px;
+  padding:0 0 9px;border-bottom:1px solid #ddcfbb;
+  font:700 23px/1.15 Georgia,serif;color:#173e40;
+}
+#today .today-panel:first-child h3::before {content:"☾";color:#a67b36}
+#today .today-panel:nth-child(2) h3::before {content:"✦";color:#9c2f60}
+#today .compact-diary .calendar-event {
+  background:#fffdf9;color:#173e40;border:1px solid #e6d9c8;
+  border-radius:11px;
+}
+#today .compact-agenda-tasks .inbox-item {
+  border-radius:11px;box-shadow:none;
+}
+#today .compact-agenda-tasks .inbox-item[data-task-group="Work"] {
+  background:#27545a;color:#fff;border-color:#27545a;
+}
+#today .compact-agenda-tasks .inbox-item[data-task-group="Home"] {
+  background:#90365d;color:#fff;border-color:#90365d;
+}
+#today .cabinet-quick {
+  margin:18px 0 24px;padding:16px;border:1px solid #cbb99b;
+  border-radius:16px;background:#fffaf0;
+}
+#today .cabinet-quick h3 {
+  margin:0 0 12px;font:700 22px Georgia,serif;color:#173e40;
+}
+#today .cabinet-quick-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+}
+#today .cabinet-quick-grid button {
+  min-height:80px;padding:9px 5px;background:#f2e5d6;color:#173e40;
+  border:1px solid #cbb99b;border-radius:13px;cursor:pointer;
+  font:800 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+#today .cabinet-quick-grid button:nth-child(2){background:#f8e6e9}
+#today .cabinet-quick-grid button:nth-child(3){background:#e2eeeb}
+#today .cabinet-quick-grid button span {
+  display:block;font-size:23px;margin-bottom:6px;color:#873052;
+}
+#today .cabinet-quick-grid button:focus-visible {
+  outline:3px solid #9c2f60;outline-offset:3px;
+}
+.app:has(#today.active) .bottom {
+  background:#fff7e9;border-top:2px solid #c59b56;
+}
+.app:has(#today.active) .bottom button.active {
+  background:#173e40;color:#fff;box-shadow:inset 0 0 0 2px #c59b56;
+}
+@media (max-width:380px) {
+  #today .cabinet-quick-grid button {font-size:12px}
+}

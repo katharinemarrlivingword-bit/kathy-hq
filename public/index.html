@@ -23,7 +23,14 @@
 </section>
 <section class="screen active" id="today">
   <div id="oauthMessage"></div>
-  <div class="row"><h2>Today</h2><time class="note" id="diaryIconDate"></time></div>
+  <header class="cabinet-heading">
+    <img class="cabinet-art" src="/images/curious-cabinet-today.svg" alt="An antique crescent moon and turquoise moth beneath gold stars" width="640" height="230">
+    <div class="cabinet-heading-copy">
+      <h2>Today</h2>
+      <p>Your daily dispatch · work &amp; play</p>
+      <time class="note" id="diaryIconDate"></time>
+    </div>
+  </header>
   <div class="stack today-sections">
     <section class="today-panel" aria-labelledby="todayDiaryTitle">
       <h3 id="todayDiaryTitle">Diary</h3>
@@ -35,6 +42,14 @@
       <div class="tasklist compact-agenda-tasks" id="todayTasks"></div>
     </section>
   </div>
+  <section class="cabinet-quick" aria-label="Quick links">
+    <h3>✧ Open a drawer</h3>
+    <div class="cabinet-quick-grid">
+      <button type="button" data-go="all-tasks"><span aria-hidden="true">☑</span>All tasks</button>
+      <button type="button" data-go="shopping"><span aria-hidden="true">♧</span>Shopping</button>
+      <button type="button" data-go="wishlist"><span aria-hidden="true">✦</span>Brain Bank</button>
+    </div>
+  </section>
 </section>
 <section class="screen" id="this-week">
   <header class="row week-header">
