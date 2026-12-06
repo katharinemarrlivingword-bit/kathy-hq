@@ -58,6 +58,8 @@ const taskEditForm = document.getElementById('taskEditForm');
 const taskEditTitle = document.getElementById('taskEditTitle');
 const taskEditDetails = document.getElementById('taskEditDetails');
 const taskEditDate = document.getElementById('taskEditDate');
+const taskEditCalendar = document.getElementById('taskEditCalendar');
+const taskEditDueLabel = document.getElementById('taskEditDueLabel');
 const taskEditStatus = document.getElementById('taskEditStatus');
 const noTickTickDate = '1970-01-01T00:00:00.000+0000';
 let editTask;
@@ -66,6 +68,7 @@ function taskEditButton(list, task, group, save) {
   const button = actionButton('Edit');
   button.classList.add('task-edit-button', 'secondary-action');
   button.setAttribute('aria-label', 'Edit task: ' + task.title);
+  button.setAttribute('aria-haspopup', 'dialog');
   button.onclick = () => {
     const due = task.dueDate && Date.parse(task.dueDate) > 0
       ? dateKey(task.dueDate.length === 10 ? task.dueDate + 'T12:00:00' : task.dueDate) : '';
@@ -75,11 +78,25 @@ function taskEditButton(list, task, group, save) {
     taskEditTitle.value = original.title;
     taskEditDetails.value = original.details;
     taskEditDate.value = original.due;
+    renderTaskEditCalendar();
     taskEditStatus.textContent = '';
     taskEditor.showModal();
     taskEditTitle.focus();
   };
   return button;
+}
+
+function renderTaskEditCalendar() {
+  const due = taskEditDate.value;
+  taskEditDueLabel.textContent = due
+    ? 'Due ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(due + 'T12:00:00'))
+    : 'No due date';
+  const picker = taskDateCalendar(due ? 'Change date' : 'Set due date', due, date => {
+    taskEditDate.value = date;
+    renderTaskEditCalendar();
+    taskEditCalendar.querySelector('summary').focus();
+  }, true);
+  taskEditCalendar.replaceChildren(picker);
 }
 
 document.getElementById('taskEditCancel').onclick = () => taskEditor.close();
@@ -168,7 +185,7 @@ function listChoices(targets, onChoose) {
 function taskFilingControls(dueDate, canFile, file, saveDate, includeShopping) {
   let destination;
   const dateLabel = dueDate ? 'Change date' : 'Set due date';
-  const picker = dateChoices(dateLabel, date => saveDate(date, destination));
+  const picker = taskDateCalendar(dateLabel, dueDate, date => saveDate(date, destination));
   if (!canFile) return { menu: null, picker };
 
   const summary = picker.querySelector('summary');
@@ -734,6 +751,67 @@ function dateChoices(label, choose) {
   return picker;
 }
 
+function taskDateCalendar(label, selected, choose, canClear = false) {
+  const picker = document.createElement('details');
+  picker.className = 'task-date-picker';
+  const summary = document.createElement('summary');
+  summary.textContent = label;
+  const header = document.createElement('div');
+  header.className = 'task-month-header';
+  const previous = actionButton('‹');
+  const next = actionButton('›');
+  previous.setAttribute('aria-label', 'Previous month');
+  next.setAttribute('aria-label', 'Next month');
+  const monthLabel = document.createElement('strong');
+  monthLabel.setAttribute('aria-live', 'polite');
+  header.append(previous, monthLabel, next);
+  const days = document.createElement('div');
+  days.className = 'task-month-grid';
+  const today = new Date();
+  const start = selected ? new Date(selected + 'T12:00:00') : today;
+  const month = new Date(start.getFullYear(), start.getMonth(), 1, 12);
+  const monthName = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+  const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+  const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'full' });
+
+  function renderMonth() {
+    monthLabel.textContent = monthName.format(month);
+    days.replaceChildren();
+    for (let index = 0; index < 7; index++) {
+      const heading = document.createElement('span');
+      heading.textContent = weekday.format(new Date(2026, 0, 5 + index, 12));
+      heading.setAttribute('aria-hidden', 'true');
+      days.append(heading);
+    }
+    const lastDay = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    for (let day = 1; day <= lastDay; day++) {
+      const date = new Date(month.getFullYear(), month.getMonth(), day, 12);
+      const key = dateKey(date);
+      const button = actionButton(String(day));
+      button.setAttribute('aria-label', fullDate.format(date));
+      if (key === selected) button.setAttribute('aria-pressed', 'true');
+      if (key === dateKey(today)) button.setAttribute('aria-current', 'date');
+      if (day === 1) button.style.gridColumnStart = String((month.getDay() + 6) % 7 + 1);
+      button.onclick = () => choose(key);
+      days.append(button);
+    }
+  }
+
+  previous.onclick = () => { month.setMonth(month.getMonth() - 1); renderMonth(); };
+  next.onclick = () => { month.setMonth(month.getMonth() + 1); renderMonth(); };
+  picker.append(summary, header, days);
+  if (canClear && selected) {
+    const clear = actionButton('Remove due date');
+    clear.classList.add('secondary-action');
+    clear.onclick = () => choose('');
+    picker.append(clear);
+  }
+  picker.addEventListener('toggle', () => {
+    if (picker.open && !days.childElementCount) renderMonth();
+  });
+  return picker;
+}
+
 const inboxCardRevisions = new WeakMap();
 
 function renderTasks(id, tasks, emptyText) {
@@ -764,22 +842,28 @@ function renderTasks(id, tasks, emptyText) {
     when.textContent = day && day !== today
       ? compactTaskDate.format(new Date(value)) + (time ? ' · ' + time : '')
       : time || 'No time';
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
     const heading = card.querySelector('.task-heading');
     const name = heading.querySelector('strong');
     const fields = card.querySelector('.inbox-actions');
-    summary.className = 'today-task-summary';
-    summary.append(when, name);
+    const entry = fields?.querySelector('.task-edit-button') || document.createElement('div');
+    entry.className = 'today-task-summary';
+    entry.replaceChildren(when, name);
     if (card.dataset.taskGroup) {
       const group = document.createElement('span');
       group.className = 'today-task-group';
       group.textContent = card.dataset.taskGroup;
-      summary.append(group);
+      entry.append(group);
     }
-    details.append(summary);
-    if (fields) details.append(fields);
-    card.replaceChildren(details);
+    card.replaceChildren(entry);
+    if (fields?.childElementCount) {
+      const details = document.createElement('details');
+      details.className = 'today-task-actions';
+      const summary = document.createElement('summary');
+      summary.textContent = '⋯';
+      summary.setAttribute('aria-label', 'Task actions: ' + task.title);
+      details.append(summary, fields);
+      card.append(details);
+    }
     return card;
   }
   const deadlineTime = task => Date.parse(task.dueDate);

@@ -1006,6 +1006,38 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
 #taskEditDialog[data-task-group="Work"] { background: var(--sap-paper); color: var(--sap-navy); }
 #taskEditDialog[data-task-group="Work"] button[type="submit"] { --button-fill: var(--sap-cerise); }
 #taskEditDialog[data-task-group="Work"] .secondary-action { --button-fill: var(--sap-navy); }
+.task-edit-save { min-height: 44px; padding: 6px 13px; font-size: 13px; }
+.task-date-picker { min-width: 0; }
+.task-month-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 5px;
+  align-items: center;
+  text-align: center;
+  margin: 6px 0;
+}
+.task-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+  margin-bottom: 6px;
+}
+.task-month-header > button, .task-month-grid > button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px;
+  border-radius: 7px;
+  background: #eaf8f6;
+  color: #164650;
+  border: 1px solid #b9d8d5;
+  font-size: 13px;
+}
+.task-month-header > button { width: 44px; }
+.task-month-grid > span { font-size: 10px; font-weight: 750; }
+.task-month-grid > [aria-current="date"] { border-color: #164650; }
+.task-month-grid > [aria-pressed="true"] { background: #0e6065; color: white; }
+#taskEditCalendar summary { min-height: 44px; padding-top: 10px; cursor: pointer; font-weight: 750; }
 .task-edit-button { min-height: 44px; }
 .inbox-item[data-task-group="Work"] .inbox-actions > .task-edit-button {
   background: var(--sap-navy);
@@ -1094,7 +1126,7 @@ body:has([data-home-page].active) { background: var(--home-pink); }
   position: relative;
   list-style: none;
 }
-#diaryEvents summary::after, #todayTasks .today-task-summary::after {
+#diaryEvents summary::after {
   content: "›";
   position: absolute;
   top: 50%;
@@ -1102,13 +1134,33 @@ body:has([data-home-page].active) { background: var(--home-pink); }
   transform: translateY(-50%);
   font-size: 20px;
 }
-#diaryEvents details[open] summary::after, #todayTasks details[open] > .today-task-summary::after {
+#diaryEvents details[open] summary::after {
   transform: translateY(-50%) rotate(90deg);
 }
 #diaryEvents summary :is(.event-time, strong), #todayTasks .today-task-summary { font-size: 14px; }
 #diaryEvents .compact-diary-details { padding: 0 12px 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
 #diaryEvents .compact-diary-details > * + * { margin-top: 5px; }
-#todayTasks .inbox-item { padding: 0; overflow: hidden; }
+#todayTasks .inbox-item { position: relative; padding: 0; overflow: hidden; }
+#todayTasks .today-task-summary { width: calc(100% - 49px); text-align: left; padding-right: 4px; overflow-wrap: anywhere; }
+#todayTasks .today-task-actions > summary {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  list-style: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  box-shadow: none;
+  font-size: 22px;
+  cursor: pointer;
+}
+#todayTasks .today-task-actions > summary::after,
+#todayTasks .today-task-actions > summary::-webkit-details-marker { display: none; }
 #todayTasks .inbox-item[data-task-group="Work"] { background: #414f31; color: #fff; border-color: #414f31; }
 #todayTasks .inbox-item[data-task-group="Home"] { background: #b00053; color: #fff; border-color: #b00053; }
 #todayTasks .today-task-when { font-size: 12px; }
