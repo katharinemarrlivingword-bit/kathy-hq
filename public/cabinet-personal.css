@@ -1,0 +1,102 @@
+
+/* Refined Curious Cabinet theme: personal screens only. Work screens untouched. */
+.app:has(.screen.active:not([data-work-page]):not(#today)) {
+  --cabinet-ink:#173e40; --cabinet-gold:#ba9454;
+  --cabinet-cream:#fffaf0; background:#f6eee3; color:#173e40;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today)) .page-toolbar {
+  margin:0 -16px;padding:16px 18px 12px;background:#123e46;border-bottom:1px solid #ba9454;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today)) .today-brand {
+  font:italic 700 clamp(30px,8vw,40px)/1.1 Georgia,serif;color:#fff1d2;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today)) .google-calendar-link {
+  color:#173e40;background:#fff6e8;border:1px solid #ba9454;border-radius:12px;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today)) .thought-capture {
+  padding:12px 0;margin:0 0 17px;background:transparent;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today)) .thought-capture label {color:#693950}
+.app:has(.screen.active:not([data-work-page]):not(#today)) .thought-capture input {
+  background:#fffdf8;border:1px solid #d5c6af;color:#173e40;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today)) .thought-capture button {
+  background:#88305a;color:#fff;border-radius:12px;
+}
+/* One illustration at the top; all functional controls have calm surroundings. */
+.app .screen.active:not([data-work-page]):not(#today) > h2,
+.app .screen.active:not([data-work-page]):not(#today) > header.week-header {
+  position:relative;display:block;padding:110px 16px 16px;margin:0 0 18px;
+  background:url("/images/curious-cabinet-today.svg") center top / 100% 103px no-repeat,
+             linear-gradient(#123e46,#123e46);
+  color:#fff3dc;border:1px solid #bc9756;border-radius:17px;text-align:center;
+}
+.app .screen.active:not([data-work-page]):not(#today) > h2 {
+  font:700 clamp(28px,8vw,38px)/1.13 Georgia,serif;color:#fff3dc;
+}
+.app .screen.active:not([data-work-page]):not(#today) > header.week-header h2 {
+  font:700 clamp(28px,8vw,38px)/1.13 Georgia,serif;color:#fff3dc;
+}
+.app .screen.active:not([data-work-page]):not(#today) > header.week-header .note {color:#f7dca8}
+.app .screen.active:not([data-work-page]):not(#today) > header.week-header img {display:none}
+.app:has(.screen.active:not([data-work-page]):not(#today))
+.screen.active:not([data-work-page]) :is(.panel,.card,.empty,.task:not(.inbox-item),.week-day,.calendar-event) {
+  background:#fffaf0;color:#173e40;border-color:#d6c3a9;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today))
+.screen.active:not([data-work-page]) :is(.panel,.card,.week-day) {
+  border-radius:16px;box-shadow:0 2px 6px #173e4010;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today))
+.screen.active:not([data-work-page]) :is(h3,h4) {color:#173e40}
+.app:has(.screen.active:not([data-work-page]):not(#today))
+.screen.active:not([data-work-page]) :is(.panel,.week-day) > h3 {
+  font-family:Georgia,serif;font-size:clamp(20px,5vw,25px);
+  border-bottom:1px solid #e1d3c0;padding-bottom:7px;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today))
+.screen.active:not([data-work-page]) :is(input,textarea,select) {
+  color:#173e40;background:#fffdf8;border-color:#cdbda8;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today))
+.screen.active:not([data-work-page]) :is(.note,.empty) {color:#4e6063}
+.app:has(.screen.active:not([data-work-page]):not(#today))
+.screen.active:not([data-work-page]) :is(button,a,summary):focus-visible {
+  outline:3px solid #aa4174;outline-offset:3px;
+}
+/* Home retains its real tile images rather than replacing them with decoration. */
+#home.active .home-tiles {gap:12px}
+#home.active .home-tiles .tile {
+  background:#fffaf0;color:#173e40;border:1px solid #c5a36d;
+  border-radius:16px;box-shadow:0 3px 8px #173e4014;
+}
+#home.active .home-tiles .tile:nth-child(3n+2){background:#f8e9ed}
+#home.active .home-tiles .tile:nth-child(3n+3){background:#e8f1ec}
+#home.active .home-tiles .tile span {
+  color:#173e40;font-family:Georgia,serif;font-weight:700;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today)) .bottom {
+  background:#fff7e9;border-top:2px solid #ba9454;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today)) .bottom button.active {
+  background:#173e40;color:#fff;box-shadow:inset 0 0 0 2px #c59b56;
+}
+.app:has(.screen.active:not([data-work-page]):not(#today)) .bottom button:not(.active) {color:#173e40}
+#this-week.active .week-day {margin-block:12px}
+#this-week.active .compact-diary .calendar-event {
+  border:1px solid #ded0bf;border-radius:11px;background:#fffdf9;color:#173e40;
+}
+#this-week.active .compact-agenda-tasks .inbox-item[data-task-group="Work"] {
+  background:#27545a;border-color:#27545a;color:#fff;
+}
+#this-week.active .compact-agenda-tasks .inbox-item[data-task-group="Home"] {
+  background:#90365d;border-color:#90365d;color:#fff;
+}
+:is(#wishlist,#food,#shopping,#other-shopping,#all-home-tasks,#all-tasks,#backburner,#done).active
+:is(.panel,.note-index) {background:#fffaf0;border-color:#d6c3a9}
+@media (max-width:380px) {
+  .app .screen.active:not([data-work-page]):not(#today) > h2,
+  .app .screen.active:not([data-work-page]):not(#today) > header.week-header {
+    padding-top:97px;background-size:100% 90px,auto;
+  }
+}
