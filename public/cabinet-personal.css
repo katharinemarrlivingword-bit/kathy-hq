@@ -100,3 +100,73 @@
     padding-top:97px;background-size:100% 90px,auto;
   }
 }
+
+/* Consistency pass: paper, brass and muted plum in functional personal screens. */
+:is(#home,#this-week,#calendar,#inbox,#food,#all-home-tasks,#all-tasks,#shopping,#other-shopping,#wishlist,#backburner,#done,#sync,#backup).active {
+  --button-pink:#893c63;
+  --button-rose:#793656;
+  --button-berry:#6d3251;
+  --button-aqua:#23636a;
+  --button-deep-aqua:#20545e;
+  --button-teal:#1b625f;
+  --button-pine:#20594d;
+  --button-lagoon:#185861;
+  --home-card:#f2d4df;
+  --baby-pink:#f9e9ee;
+  --line:#d6c3a9;
+}
+:is(#home,#this-week,#calendar,#inbox,#food,#all-home-tasks,#all-tasks,#shopping,#other-shopping,#wishlist,#backburner,#done,#sync,#backup).active
+:is(.action-button,.backup-actions button,.notes-actions button,.week-controls button,.choice-buttons button,.grocery-actions button) {
+  border-radius:12px;
+  min-height:46px;
+}
+:is(#home,#this-week,#calendar,#inbox,#food,#all-home-tasks,#all-tasks,#shopping,#other-shopping,#wishlist,#backburner,#done,#sync,#backup).active
+:is(.action-button,.notes-actions button,.week-controls button) {
+  --button-fill:#21565e;
+  --button-text:#fff;
+  border:1px solid #b68b50;
+}
+:is(#home,#this-week,#calendar,#inbox,#food,#all-home-tasks,#all-tasks,#shopping,#other-shopping,#wishlist,#backburner,#done,#sync,#backup).active
+:is(.secondary-action,.notes-actions button:nth-child(2n)) {
+  --button-fill:#853956;
+  --button-text:#fff;
+}
+:is(#home,#this-week,#calendar,#inbox,#food,#all-home-tasks,#all-tasks,#shopping,#other-shopping,#wishlist,#backburner,#done,#sync,#backup).active
+:is(.note-index,.note-inline-card,.grocery-row,.meal-preview,.plan-day,.week-day,.task-overview > section) {
+  border-color:#d6c3a9;
+  border-radius:14px;
+}
+:is(#home,#this-week,#calendar,#inbox,#food,#all-home-tasks,#all-tasks,#shopping,#other-shopping,#wishlist,#backburner,#done,#sync,#backup).active
+:is(.note-inline-card,.plan-day,.task-overview > section) {
+  background:#fffaf0;
+  color:#173e40;
+}
+:is(#home,#this-week,#calendar,#inbox,#food,#all-home-tasks,#all-tasks,#shopping,#other-shopping,#wishlist,#backburner,#done,#sync,#backup).active
+:is(.note-index input,.note-editor input,.note-editor textarea,.plan input,.plan textarea,.calendar-feed input) {
+  background:#fffdf9;
+  color:#173e40;
+  border-color:#c9b89d;
+  border-radius:11px;
+}
+:is(#home,#this-week,#calendar,#inbox,#food,#all-home-tasks,#all-tasks,#shopping,#other-shopping,#wishlist,#backburner,#done,#sync,#backup).active
+:is(input,textarea,select,button,summary):focus-visible {
+  outline:3px solid #a74875;
+  outline-offset:3px;
+}
+/* Improve diary and list rhythm without interfering with task actions. */
+:is(#all-home-tasks,#all-tasks,#this-week,#calendar).active .tasklist {
+  gap:9px;
+}
+:is(#all-home-tasks,#all-tasks,#this-week,#calendar).active .tasklist .task {
+  border-radius:12px;
+}
+#food.active .plan-day,
+#other-shopping.active .week-controls,
+#wishlist.active .note-index,
+#shopping.active .groceries-items {
+  margin-block:14px;
+}
+#food.active :is(.meal-preview,.plan-day) {
+  box-shadow:0 2px 6px #173e400f;
+}
+#wishlist.active .notes-heading + .note {color:#465b60}
