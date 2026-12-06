@@ -1003,10 +1003,18 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
   font: inherit;
   color: inherit;
 }
-#taskEditDialog[data-task-group="Work"] { background: var(--sap-paper); color: var(--sap-navy); }
+#taskEditDialog { --task-editor-surface: #fffafc; background: var(--task-editor-surface); }
+#taskEditDialog[data-task-group="Work"] { --task-editor-surface: var(--sap-paper); color: var(--sap-navy); }
 #taskEditDialog[data-task-group="Work"] button[type="submit"] { --button-fill: var(--sap-cerise); }
 #taskEditDialog[data-task-group="Work"] .secondary-action { --button-fill: var(--sap-navy); }
 .task-edit-save { min-height: 44px; padding: 6px 13px; font-size: 13px; }
+.task-editor-actions {
+  position: sticky;
+  bottom: -18px;
+  z-index: 1;
+  padding: 6px 0 10px;
+  background: var(--task-editor-surface);
+}
 .task-date-picker { min-width: 0; }
 .task-month-header {
   display: grid;
@@ -1037,8 +1045,18 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
 .task-month-grid > span { font-size: 10px; font-weight: 750; }
 .task-month-grid > [aria-current="date"] { border-color: #164650; }
 .task-month-grid > [aria-pressed="true"] { background: #0e6065; color: white; }
-#taskEditCalendar summary { min-height: 44px; padding-top: 10px; cursor: pointer; font-weight: 750; }
 .task-edit-button { min-height: 44px; }
+#all-tasks .task-title-button {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
 .inbox-item[data-task-group="Work"] .inbox-actions > .task-edit-button {
   background: var(--sap-navy);
   color: #fff;
@@ -1094,7 +1112,7 @@ body:has([data-home-page].active) { background: var(--home-pink); }
   --event-ink: var(--navy);
   border-inline-start: 4px solid var(--home-aqua);
 }
-#taskEditDialog[data-task-group="Home"] { background: var(--home-pink); }
+#taskEditDialog[data-task-group="Home"] { --task-editor-surface: var(--home-pink); }
 #taskEditDialog[data-task-group="Home"] button[type="submit"] {
   --button-fill: var(--home-aqua);
   --button-text: var(--navy);

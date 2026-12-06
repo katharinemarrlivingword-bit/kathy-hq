@@ -81,7 +81,6 @@ function taskEditButton(list, task, group, save) {
     renderTaskEditCalendar();
     taskEditStatus.textContent = '';
     taskEditor.showModal();
-    taskEditTitle.focus();
   };
   return button;
 }
@@ -91,11 +90,12 @@ function renderTaskEditCalendar() {
   taskEditDueLabel.textContent = due
     ? 'Due ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(due + 'T12:00:00'))
     : 'No due date';
-  const picker = taskDateCalendar(due ? 'Change date' : 'Set due date', due, date => {
+  const picker = taskDateCalendar(null, due, date => {
     taskEditDate.value = date;
     renderTaskEditCalendar();
-    taskEditCalendar.querySelector('summary').focus();
-  }, true);
+    const selected = taskEditCalendar.querySelector(date ? '[aria-pressed="true"]' : '[aria-current="date"]');
+    selected?.focus({ preventScroll: true });
+  });
   taskEditCalendar.replaceChildren(picker);
 }
 
@@ -751,11 +751,18 @@ function dateChoices(label, choose) {
   return picker;
 }
 
-function taskDateCalendar(label, selected, choose, canClear = false) {
-  const picker = document.createElement('details');
+function taskDateCalendar(label, selected, choose) {
+  const alwaysVisible = label === null;
+  const picker = document.createElement(alwaysVisible ? 'div' : 'details');
   picker.className = 'task-date-picker';
-  const summary = document.createElement('summary');
-  summary.textContent = label;
+  if (alwaysVisible) {
+    picker.setAttribute('role', 'group');
+    picker.setAttribute('aria-label', 'Due date calendar');
+  } else {
+    const summary = document.createElement('summary');
+    summary.textContent = label;
+    picker.append(summary);
+  }
   const header = document.createElement('div');
   header.className = 'task-month-header';
   const previous = actionButton('‹');
@@ -799,14 +806,15 @@ function taskDateCalendar(label, selected, choose, canClear = false) {
 
   previous.onclick = () => { month.setMonth(month.getMonth() - 1); renderMonth(); };
   next.onclick = () => { month.setMonth(month.getMonth() + 1); renderMonth(); };
-  picker.append(summary, header, days);
-  if (canClear && selected) {
+  picker.append(header, days);
+  if (alwaysVisible && selected) {
     const clear = actionButton('Remove due date');
     clear.classList.add('secondary-action');
     clear.onclick = () => choose('');
     picker.append(clear);
   }
-  picker.addEventListener('toggle', () => {
+  if (alwaysVisible) renderMonth();
+  else picker.addEventListener('toggle', () => {
     if (picker.open && !days.childElementCount) renderMonth();
   });
   return picker;
@@ -825,6 +833,7 @@ function renderTasks(id, tasks, emptyText) {
     return;
   }
   const isTodayList = id === 'todayTasks';
+  const isAllTasksList = id === 'allTasksDated' || id === 'allTasksUndated';
   const today = todayKey();
   function todayDate(task) {
     return task.dueDate && dateKey(task.dueDate) <= today ? task.dueDate : task.startDate;
@@ -1007,6 +1016,16 @@ function renderTasks(id, tasks, emptyText) {
     return card;
   });
   if (isTodayList) cards.forEach((card, index) => compactTask(card, ordered[index]));
+  if (isAllTasksList) {
+    for (const card of cards) {
+      const edit = card.querySelector('.task-edit-button');
+      if (!edit) continue;
+      const title = card.querySelector('.task-heading strong');
+      edit.className = 'task-title-button';
+      title.replaceWith(edit);
+      edit.replaceChildren(title);
+    }
+  }
   if (cards.length !== list.children.length || cards.some((card, index) => card !== list.children[index])) {
     list.replaceChildren(...cards);
   }
