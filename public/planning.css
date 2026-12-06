@@ -1021,6 +1021,26 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
   background: var(--task-editor-surface);
 }
 .task-date-picker { min-width: 0; }
+.task-calendar-layout { display: grid; min-width: 0; gap: 8px; }
+.task-calendar-layout > * { min-width: 0; }
+.task-diary-preview {
+  padding: 9px;
+  background: #fffafc;
+  color: #17333d;
+  border: 1px solid #e8cbd8;
+  border-radius: 9px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  scroll-margin-block-end: 60px;
+}
+.task-diary-preview h4 { margin: 0 0 5px; font-size: 14px; }
+.task-diary-preview p { margin: 0; }
+.task-diary-preview p + p { margin-top: 5px; }
+.task-date-picker > button { margin-top: 6px; }
+@media (min-width: 760px) {
+  #taskEditDialog { width: min(720px, calc(100% - 32px)); }
+  #taskEditCalendar .task-calendar-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
 .task-month-header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

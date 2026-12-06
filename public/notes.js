@@ -25,8 +25,7 @@
   let inlineCard;
   let shareOrigin;
   let taskOrigin;
-  let diaryRequest = 0;
-  const taskDiary = element('noteTaskDiaryEvents');
+  const showTaskDiary = taskDiaryRenderer(element('noteTaskDiaryTitle'), element('noteTaskDiaryEvents'));
   const thoughtForm = element('capture');
   const thoughtInput = element('captureText');
   const thoughtStatus = element('captureStatus');
@@ -414,38 +413,10 @@
   function closeTaskForm() {
     taskForm.hidden = true;
     taskSchedule.open = false;
-    ++diaryRequest;
     taskOrigin?.setAttribute('aria-expanded', 'false');
     taskForm.reset();
     taskOrigin = undefined;
     delete taskForm.dataset.workTask;
-  }
-
-  async function showTaskDiary(day) {
-    const request = ++diaryRequest;
-    const date = new Date(day + 'T12:00:00');
-    element('noteTaskDiaryTitle').textContent = 'Diary · ' + new Intl.DateTimeFormat(undefined, {
-      weekday: 'short', day: 'numeric', month: 'short',
-    }).format(date);
-    taskDiary.textContent = 'Loading diary…';
-    try {
-      const { events, message, timeFor } = await loadNoteTaskDiary(day);
-      if (request !== diaryRequest) return;
-      taskDiary.replaceChildren();
-      for (const event of events) {
-        const row = document.createElement('p');
-        row.textContent = timeFor(event) + ' · ' + (event.summary || 'Untitled event');
-        taskDiary.append(row);
-      }
-      if (message || !events.length) {
-        const status = document.createElement('p');
-        status.className = 'note';
-        status.textContent = message || 'Nothing in the diary for this day.';
-        taskDiary.append(status);
-      }
-    } catch {
-      if (request === diaryRequest) taskDiary.textContent = 'Your diary could not load.';
-    }
   }
 
   taskDate.onchange = () => showTaskDiary(taskDate.value || todayKey());

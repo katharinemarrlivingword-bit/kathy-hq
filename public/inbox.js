@@ -86,17 +86,15 @@ function taskEditButton(list, task, group, save) {
 }
 
 function renderTaskEditCalendar() {
-  const due = taskEditDate.value;
-  taskEditDueLabel.textContent = due
-    ? 'Due ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(due + 'T12:00:00'))
-    : 'No due date';
-  const picker = taskDateCalendar(null, due, date => {
+  function setDueDate(date) {
     taskEditDate.value = date;
-    renderTaskEditCalendar();
-    const selected = taskEditCalendar.querySelector(date ? '[aria-pressed="true"]' : '[aria-current="date"]');
-    selected?.focus({ preventScroll: true });
-  });
-  taskEditCalendar.replaceChildren(picker);
+    taskEditDueLabel.textContent = date
+      ? 'Due ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(date + 'T12:00:00'))
+      : 'No due date';
+  }
+  const date = taskEditDate.value;
+  setDueDate(date);
+  taskEditCalendar.replaceChildren(taskDateCalendar(null, date, setDueDate));
 }
 
 document.getElementById('taskEditCancel').onclick = () => taskEditor.close();
@@ -184,8 +182,16 @@ function listChoices(targets, onChoose) {
 
 function taskFilingControls(dueDate, canFile, file, saveDate, includeShopping) {
   let destination;
+  let chosenDate;
   const dateLabel = dueDate ? 'Change date' : 'Set due date';
-  const picker = taskDateCalendar(dateLabel, dueDate, date => saveDate(date, destination));
+  const save = actionButton('Save date');
+  save.disabled = true;
+  save.onclick = () => { if (chosenDate) saveDate(chosenDate, destination); };
+  const picker = taskDateCalendar(dateLabel, dueDate, date => {
+    chosenDate = date;
+    save.disabled = !date;
+  });
+  picker.append(save);
   if (!canFile) return { menu: null, picker };
 
   const summary = picker.querySelector('summary');
@@ -605,12 +611,21 @@ function projectTaskChoices(input, saveTask) {
       }
       for (const button of listStep.children) button.setAttribute('aria-pressed', String(button === choice));
       const noDate = actionButton('No date');
-      const picker = dateChoices('Choose a date', date => saveTask(group.dated, date));
+      const save = actionButton('Save task');
+      let chosenDate;
+      save.disabled = true;
+      save.onclick = () => { if (chosenDate) saveTask(group.dated, chosenDate); };
+      const picker = taskDateCalendar(null, '', date => {
+        chosenDate = date;
+        save.disabled = !date;
+      });
       noDate.onclick = () => saveTask(group.undated);
-      dateStep.replaceChildren(picker, noDate);
+      const actions = document.createElement('div');
+      actions.className = 'backup-actions';
+      actions.append(save, noDate);
+      dateStep.replaceChildren(picker, actions);
       dateStep.hidden = false;
-      picker.open = true;
-      picker.querySelector('summary').focus();
+      picker.querySelector('[aria-current="date"]').focus();
     };
     listStep.append(choice);
   }
@@ -761,6 +776,34 @@ function dateChoices(label, choose) {
   return picker;
 }
 
+function taskDiaryRenderer(heading, list) {
+  const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  let latestRequest = 0;
+  return async day => {
+    const request = ++latestRequest;
+    heading.textContent = 'Diary · ' + dateLabel.format(new Date(day + 'T12:00:00'));
+    list.textContent = 'Loading diary…';
+    try {
+      const { events, message, timeFor } = await loadTaskDiary(day);
+      if (request !== latestRequest) return;
+      const rows = events.map(event => {
+        const row = document.createElement('p');
+        row.textContent = timeFor(event) + ' · ' + (event.summary || 'Untitled event');
+        return row;
+      });
+      if (message || !rows.length) {
+        const status = document.createElement('p');
+        status.className = 'note';
+        status.textContent = message || 'Nothing in the diary for this day.';
+        rows.push(status);
+      }
+      list.replaceChildren(...rows);
+    } catch {
+      if (request === latestRequest) list.textContent = 'Your diary could not load.';
+    }
+  };
+}
+
 function taskDateCalendar(label, selected, choose) {
   const alwaysVisible = label === null;
   const picker = document.createElement(alwaysVisible ? 'div' : 'details');
@@ -790,6 +833,32 @@ function taskDateCalendar(label, selected, choose) {
   const monthName = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
   const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
   const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'full' });
+  const layout = document.createElement('div');
+  layout.className = 'task-calendar-layout';
+  const monthControls = document.createElement('div');
+  const preview = document.createElement('div');
+  preview.className = 'task-diary-preview';
+  const diaryTitle = document.createElement('h4');
+  const diaryEvents = document.createElement('div');
+  diaryEvents.setAttribute('aria-live', 'polite');
+  preview.append(diaryTitle, diaryEvents);
+  const showDiary = taskDiaryRenderer(diaryTitle, diaryEvents);
+  const clear = actionButton('Remove due date');
+  clear.classList.add('secondary-action');
+  clear.hidden = !selected;
+  clear.onclick = () => selectDate('');
+
+  function selectDate(date) {
+    selected = date;
+    for (const button of days.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.date === date));
+    }
+    if (alwaysVisible) clear.hidden = !date;
+    choose(date);
+    showDiary(date || dateKey(today));
+    if (!date) days.querySelector('[aria-current="date"], button')?.focus({ preventScroll: true });
+    preview.scrollIntoView({ block: 'nearest' });
+  }
 
   function renderMonth() {
     monthLabel.textContent = monthName.format(month);
@@ -806,26 +875,28 @@ function taskDateCalendar(label, selected, choose) {
       const key = dateKey(date);
       const button = actionButton(String(day));
       button.setAttribute('aria-label', fullDate.format(date));
-      if (key === selected) button.setAttribute('aria-pressed', 'true');
+      button.dataset.date = key;
+      button.setAttribute('aria-pressed', String(key === selected));
       if (key === dateKey(today)) button.setAttribute('aria-current', 'date');
       if (day === 1) button.style.gridColumnStart = String((month.getDay() + 6) % 7 + 1);
-      button.onclick = () => choose(key);
+      button.onclick = () => selectDate(key);
       days.append(button);
     }
   }
 
   previous.onclick = () => { month.setMonth(month.getMonth() - 1); renderMonth(); };
   next.onclick = () => { month.setMonth(month.getMonth() + 1); renderMonth(); };
-  picker.append(header, days);
-  if (alwaysVisible && selected) {
-    const clear = actionButton('Remove due date');
-    clear.classList.add('secondary-action');
-    clear.onclick = () => choose('');
-    picker.append(clear);
+  monthControls.append(header, days);
+  if (alwaysVisible) monthControls.append(clear);
+  layout.append(monthControls, preview);
+  picker.append(layout);
+  function load() {
+    if (!days.childElementCount) renderMonth();
+    showDiary(selected || dateKey(today));
   }
-  if (alwaysVisible) renderMonth();
+  if (alwaysVisible) load();
   else picker.addEventListener('toggle', () => {
-    if (picker.open && !days.childElementCount) renderMonth();
+    if (picker.open) load();
   });
   return picker;
 }

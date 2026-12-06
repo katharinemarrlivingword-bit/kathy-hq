@@ -1,4 +1,4 @@
-const loadNoteTaskDiary = (() => {
+const loadTaskDiary = (() => {
   const button = document.getElementById('connectGoogle');
   const form = document.getElementById('calendarFeedForm');
   const address = document.getElementById('calendarFeedAddress');
@@ -250,13 +250,15 @@ const loadNoteTaskDiary = (() => {
     for (const section of thisWeekDays(today)) {
       const next = new Date(day);
       next.setDate(next.getDate() + 1);
-      const dayEvents = eventsBetween(events, day, next).sort((a, b) =>
-        Number(Boolean(b.start.date)) - Number(Boolean(a.start.date)) ||
-        Date.parse(a.start.dateTime || a.start.date) - Date.parse(b.start.dateTime || b.start.date)
-      );
+      const dayEvents = eventsBetween(events, day, next).sort(diaryTimeOrder);
       renderEvents(section.querySelector('.compact-diary'), dayEvents, emptyMessage, false, day);
       day.setDate(day.getDate() + 1);
     }
+  }
+
+  function diaryTimeOrder(a, b) {
+    return Number(Boolean(b.start.date)) - Number(Boolean(a.start.date)) ||
+      Date.parse(a.start.dateTime || a.start.date) - Date.parse(b.start.dateTime || b.start.date);
   }
 
   function isInspection(event) {
@@ -406,7 +408,7 @@ const loadNoteTaskDiary = (() => {
     const calendars = await loadCalendars(first, last);
     const connected = calendars.filter(calendar => calendar.loaded);
     return {
-      events: eventsBetween(calendarEvents(connected), first, last),
+      events: eventsBetween(calendarEvents(connected), first, last).sort(diaryTimeOrder),
       message: !calendars.length ? 'Connect Google Calendar to see your diary here.'
         : !connected.length ? 'Your diary could not load.'
         : connected.length < calendars.length ? 'Some calendars could not load.' : '',
