@@ -441,6 +441,12 @@ function startOfWeek(date) {
   start.setDate(start.getDate() - (start.getDay() + 6) % 7);
   return start;
 }
+function thisWeekEnd(date) {
+  const end = new Date(date);
+  end.setHours(0, 0, 0, 0);
+  end.setDate(end.getDate() + 7);
+  return end;
+}
 const connectTick = document.getElementById('connectTick');
 connectTick.onclick = () => { location.href = '/.netlify/functions/ticktick-auth'; };
 
@@ -568,4 +574,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/inbox.js?v=visible-task-calendar" defer></script><script src="/calendar.js?v=compact-today" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=filed-notes" defer></script><script src="/backup.js" defer></script><script src="/notes.js?v=inline-note-actions" defer></script><script src="/crm.js" defer></script><script src="/sync.js?v=notes" type="module"></script></body></html>
+</script><script src="/inbox.js?v=rolling-this-week" defer></script><script src="/calendar.js?v=rolling-this-week" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=filed-notes" defer></script><script src="/backup.js" defer></script><script src="/notes.js?v=inline-note-actions" defer></script><script src="/crm.js" defer></script><script src="/sync.js?v=notes" type="module"></script></body></html>

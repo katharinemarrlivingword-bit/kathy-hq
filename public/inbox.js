@@ -362,11 +362,7 @@ function renderTaskOverview(tasks = currentTasks) {
   }));
   const today = new Date();
   const first = dateKey(today);
-  const weekStart = startOfWeek(today);
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekStart.getDate() + 7);
-  const firstOfWeek = dateKey(weekStart);
-  const endOfWeek = dateKey(weekEnd);
+  const endOfWeek = dateKey(thisWeekEnd(today));
   lastTaskDay = first;
   const all = remote.concat(local);
   renderTasks('todayTasks', all.filter(task => {
@@ -374,7 +370,7 @@ function renderTaskOverview(tasks = currentTasks) {
     return (due && due <= first) || dateKey(task.startDate) === first;
   }), 'Nothing due today.');
   renderTasks('weekTasks', all.filter(task =>
-    [dateKey(task.dueDate), dateKey(task.startDate)].some(date => date && date >= firstOfWeek && date < endOfWeek)
+    [dateKey(task.dueDate), dateKey(task.startDate)].some(date => date && date >= first && date < endOfWeek)
   ), 'No tasks scheduled for this week.');
 
   const groupedTasks = taskGroups.flatMap(group => {

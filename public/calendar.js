@@ -278,13 +278,13 @@ const loadNoteTaskDiary = (() => {
   }
 
   function refreshAgenda() {
-    if (!agendaEvents) return;
-    clearTimeout(agendaRefreshTimer);
     const now = new Date();
     if (dateKey(now) !== loadedDay) {
       loadCalendar();
       return;
     }
+    if (!agendaEvents) return;
+    clearTimeout(agendaRefreshTimer);
     const today = new Date(now);
     today.setHours(0, 0, 0, 0);
     const midnight = new Date(now);
@@ -298,10 +298,7 @@ const loadNoteTaskDiary = (() => {
       return true;
     });
     renderEvents(diary, eventsBetween(remaining, today, midnight), 'No more events today.');
-    const weekStart = startOfWeek(today);
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekStart.getDate() + 7);
-    renderEvents(weekList, eventsBetween(agendaEvents, weekStart, weekEnd), 'No calendar events this week.', true);
+    renderEvents(weekList, eventsBetween(agendaEvents, today, thisWeekEnd(today)), 'No calendar events this week.', true);
     agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(0, nextRefresh - Date.now()));
   }
 
@@ -312,19 +309,21 @@ const loadNoteTaskDiary = (() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     loadedDay = dateKey(today);
-    const weekStart = startOfWeek(today);
-    const weekLastDay = new Date(weekStart);
-    weekLastDay.setDate(weekStart.getDate() + 6);
+    const midnight = new Date(today);
+    midnight.setDate(midnight.getDate() + 1);
+    agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(0, +midnight - Date.now()));
+    const weekLastDay = thisWeekEnd(today);
+    weekLastDay.setDate(weekLastDay.getDate() - 1);
     const finalMonthDay = new Date(today);
     finalMonthDay.setDate(today.getDate() + 29);
     const monthEnd = new Date(finalMonthDay);
     monthEnd.setDate(finalMonthDay.getDate() + 1);
     const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     document.getElementById('calendarMonthRange').textContent = shortDate.format(today) + ' – ' + shortDate.format(finalMonthDay);
-    document.getElementById('weekCalendarRange').textContent = shortDate.format(weekStart) + ' – ' + shortDate.format(weekLastDay);
+    document.getElementById('weekCalendarRange').textContent = shortDate.format(today) + ' – ' + shortDate.format(weekLastDay);
 
     try {
-      const loaded = await loadCalendars(weekStart, monthEnd);
+      const loaded = await loadCalendars(today, monthEnd);
       if (load !== latestLoad) return;
       for (const target of recovery.slice(0, 2)) showRecovery(target, loaded);
       const events = calendarEvents(loaded);
