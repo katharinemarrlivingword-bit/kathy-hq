@@ -1,0 +1,160 @@
+
+/* Spit & Polish | Work suite. Inspired by original Tiny CRM:
+   warm cream, dark green/navy, cerise actions and discreet gold detailing.
+   Scoped to active Work screens. No scripts or data structures changed. */
+body:has(.screen[data-work-page].active) { background:#eee2c9; }
+.app:has(.screen[data-work-page].active) {
+  --sap-navy:#10294a;
+  --sap-green:#23483b;
+  --sap-cerise:#ae1459;
+  --sap-gold:#b68a3a;
+  --sap-cream:#faf3e4;
+  --sap-cream-deep:#f1e5ce;
+  --sap-paper:#fffaf0;
+  --sap-line:#d8cab1;
+  background:var(--sap-cream);
+  color:var(--sap-green);
+}
+.app:has(.screen[data-work-page].active) .page-toolbar {
+  margin:0 -16px 0;
+  padding:15px 17px;
+  background:var(--sap-green);
+  border-bottom:3px solid var(--sap-gold);
+}
+.app:has(.screen[data-work-page].active) .today-brand {
+  color:var(--sap-paper);
+  font-size:clamp(29px,8vw,40px);
+  letter-spacing:-.025em;
+}
+.app:has(.screen[data-work-page].active) .google-calendar-link {
+  background:var(--sap-paper);color:var(--sap-green);
+  border:1px solid var(--sap-gold);border-radius:11px;
+}
+.app:has(.screen[data-work-page].active) .thought-capture {
+  --thought-cerise:var(--sap-cerise);
+  background:transparent;padding:12px 0 14px;margin-bottom:12px;
+}
+.app:has(.screen[data-work-page].active) .thought-capture label {
+  color:var(--sap-green);
+}
+.app:has(.screen[data-work-page].active) .thought-capture input {
+  background:var(--sap-paper);color:var(--sap-green);
+  border:1px solid var(--sap-line);border-radius:12px;
+}
+.app:has(.screen[data-work-page].active) .thought-capture button {
+  background:var(--sap-cerise);color:#fff;border-radius:12px;
+}
+.screen[data-work-page].active > h2 {
+  position:relative;
+  margin:0 0 17px;padding:60px 17px 18px;
+  background:var(--sap-paper);
+  border:1px solid var(--sap-line);
+  border-top:5px solid var(--sap-green);
+  border-bottom:3px solid var(--sap-gold);
+  border-radius:12px;
+  color:var(--sap-green);
+  font:700 clamp(29px,8vw,38px)/1.12 Georgia,serif;
+  box-shadow:0 3px 9px #23483b12;
+}
+.screen[data-work-page].active > h2::before {
+  content:"SPIT & POLISH  ·  PROPERTY MANAGEMENT";
+  position:absolute;top:17px;left:17px;right:17px;
+  color:var(--sap-cerise);letter-spacing:.11em;
+  font:800 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+#work.active > h2::after {
+  content:"Military Standards. Family Values.";
+  display:block;margin-top:8px;
+  color:var(--sap-green);
+  font:500 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+/* Work dashboard tiles keep their original icons and destinations. */
+#work.active .work-tiles {gap:11px;margin-top:14px}
+#work.active .work-tiles .tile {
+  --button-fill:var(--sap-paper);
+  --button-text:var(--sap-navy);
+  background:var(--sap-paper);
+  color:var(--sap-navy);
+  border:1px solid var(--sap-line);
+  border-top:4px solid var(--sap-gold);
+  border-radius:15px;
+  box-shadow:0 3px 8px #23483b17;
+  min-height:125px;
+  text-align:center;
+  padding:12px 7px;
+}
+#work.active .work-tiles .tile:nth-child(2n) {background:#f5eddb}
+#work.active .work-tiles .tile:nth-child(3n) {border-top-color:var(--sap-cerise)}
+#work.active .work-tiles .tile span {
+  color:var(--sap-green);
+  font-size:clamp(14px,4vw,19px);
+  font-weight:850;
+}
+#work.active .work-tiles .tile small {
+  color:#53665c;
+  font-weight:650;
+  font-size:12px;
+}
+#work.active .work-tiles .tile img {
+  object-fit:contain;filter:none;
+}
+#work.active .crm-import {margin-top:19px}
+/* Work cards, directories and forms. */
+.screen[data-work-page].active :is(.panel,.crm-card,.task:not(.inbox-item),.empty) {
+  background:var(--sap-paper);
+  border:1px solid var(--sap-line);
+  border-radius:13px;
+  color:var(--sap-green);
+  box-shadow:0 2px 6px #23483b0e;
+}
+.screen[data-work-page].active :is(.crm-card,.inbox-item) {
+  border-inline-start:4px solid var(--sap-gold);
+}
+.screen[data-work-page].active :is(h3,h4) {
+  color:var(--sap-green);
+}
+.screen[data-work-page].active :is(.crm-directory input,.crm-import input,input:not([type="checkbox"]),textarea,select) {
+  background:#fffdf9;color:var(--sap-green);
+  border:1px solid #c9bba3;border-radius:11px;
+}
+.screen[data-work-page].active :is(.crm-card,.crm-import) summary {
+  color:var(--sap-green);
+  font-weight:800;
+}
+.screen[data-work-page].active :is(.crm-card,.crm-import) summary:hover {
+  color:var(--sap-cerise);
+}
+.screen[data-work-page].active :is(.action-button,.local-tools > button,.connect,.crm-card button) {
+  --button-fill:var(--sap-cerise);
+  --button-text:#fff;
+  border-radius:12px;
+}
+.screen[data-work-page].active .secondary-action {
+  --button-fill:var(--sap-green);
+  --button-text:#fff;
+}
+.screen[data-work-page].active :is(.note,.empty,.task-action-message) {
+  color:#476459;
+}
+/* Business navigation remains visibly different from personal navigation. */
+.app:has(.screen[data-work-page].active) .bottom {
+  background:var(--sap-cream-deep);
+  border-top:2px solid var(--sap-gold);
+}
+.app:has(.screen[data-work-page].active) .bottom button.active {
+  background:var(--sap-green);
+  --button-fill:var(--sap-green);
+  color:#fff;
+  box-shadow:inset 0 0 0 2px var(--sap-gold);
+}
+.app:has(.screen[data-work-page].active) .bottom button:not(.active) {
+  color:var(--sap-green);
+}
+.screen[data-work-page].active :is(button,input,textarea,select,summary):focus-visible {
+  outline:3px solid var(--sap-cerise);outline-offset:3px;
+}
+@media (max-width:380px) {
+  .screen[data-work-page].active > h2 {padding-top:66px}
+  .screen[data-work-page].active > h2::before {font-size:10px}
+  #work.active .work-tiles .tile {padding-inline:6px}
+}
