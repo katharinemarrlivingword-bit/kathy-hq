@@ -392,7 +392,7 @@
     </div>
   </form>
 </dialog>
-<nav class="bottom" aria-label="Main navigation"><button data-screen="home">Home</button><button class="active" data-screen="today" aria-current="page">Today</button><button data-screen="this-week">This Week</button><button data-screen="calendar" hidden>Calendar</button><button data-screen="work">Work</button><button data-screen="all-tasks">All Tasks</button><button type="button" class="notes-nav" data-screen="wishlist"><img src="/images/wish-list-gift.png" alt="" width="360" height="339" draggable="false"><span>Notes</span></button></nav></div>
+<nav class="bottom" aria-label="Main navigation"><button class="active" data-screen="today" aria-current="page">Today</button><button data-screen="this-week">This Week</button><button data-screen="calendar" hidden>Calendar</button><button data-screen="work">Work</button><button data-screen="home">Home</button><button data-screen="all-tasks">All Tasks</button><button type="button" class="notes-nav" data-screen="wishlist"><img src="/images/wish-list-gift.png" alt="" width="360" height="339" draggable="false"><span>Notes</span></button></nav></div>
 <script>
 const screens = new Map([...document.querySelectorAll('.screen')].map(screen => [screen.id, screen]));
 const nav = document.querySelectorAll('.bottom button');
