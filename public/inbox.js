@@ -352,14 +352,10 @@ function renderTaskOverview(tasks = currentTasks) {
   const endOfWeek = dateKey(weekEnd);
   lastTaskDay = first;
   const all = remote.concat(local);
-  const overdue = all.filter(task => taskStatus(task.dueDate) === 'overdue');
-  document.getElementById('overduePanel').hidden = !overdue.length;
-  renderTasks('todayOverdue', overdue, 'No overdue tasks.');
   renderTasks('todayTasks', all.filter(task => {
-    const due = task.dueDate && dateKey(task.dueDate);
-    return taskStatus(task.dueDate) !== 'overdue' && (due === first || dateKey(task.startDate) === first);
+    const due = dateKey(task.dueDate);
+    return (due && due <= first) || dateKey(task.startDate) === first;
   }), 'Nothing due today.');
-  renderTodayFocus();
   renderTasks('weekTasks', all.filter(task =>
     [dateKey(task.dueDate), dateKey(task.startDate)].some(date => date && date >= firstOfWeek && date < endOfWeek)
   ), 'No tasks scheduled for this week.');
@@ -410,7 +406,7 @@ function renderLocalTask(item, list) {
   const finished = section === 'done';
   const dueDate = item.dueDate ? new Date(item.dueDate + 'T12:00:00') : null;
   const label = finished ? 'Completed' : dueDate
-    ? (['todayTasks', 'todayOverdue', 'weekTasks'].includes(list.id) ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
+    ? (['todayTasks', 'weekTasks'].includes(list.id) ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
   const group = taskGroups.find(candidate => candidate.dated === section || candidate.undated === section);
   const currentList = hqLists.find(candidate => candidate.id === section) || { id: section };
@@ -750,14 +746,49 @@ function renderTasks(id, tasks, emptyText) {
     shadeOpenTasks(list);
     return;
   }
-  const isTodayList = id === 'todayTasks' || id === 'todayOverdue';
-  const today = dateKey(new Date());
-  const isOverdue = task => Boolean(task.dueDate && dateKey(task.dueDate) < today);
+  const isTodayList = id === 'todayTasks';
+  const today = todayKey();
+  function todayDate(task) {
+    return task.dueDate && dateKey(task.dueDate) <= today ? task.dueDate : task.startDate;
+  }
+  function taskClock(task, value) {
+    if (!value || task.isAllDay || task.localItem && !task.localItem.dueTime) return '';
+    return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+  }
+  function compactTask(card, task) {
+    const value = todayDate(task);
+    const day = dateKey(value);
+    const time = taskClock(task, value);
+    const when = document.createElement('span');
+    when.className = 'today-task-when';
+    when.textContent = day && day !== today
+      ? compactTaskDate.format(new Date(value)) + (time ? ' · ' + time : '')
+      : time || 'No time';
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    const heading = card.querySelector('.task-heading');
+    const name = heading.querySelector('strong');
+    const fields = card.querySelector('.inbox-actions');
+    summary.className = 'today-task-summary';
+    summary.append(when, name);
+    if (card.dataset.taskGroup) {
+      const group = document.createElement('span');
+      group.className = 'today-task-group';
+      group.textContent = card.dataset.taskGroup;
+      summary.append(group);
+    }
+    details.append(summary);
+    if (fields) details.append(fields);
+    card.replaceChildren(details);
+    return card;
+  }
   const deadlineTime = task => Date.parse(task.dueDate);
   const ordered = [...tasks].sort((a, b) => {
     if (isTodayList) {
-      const byStatus = Number(isOverdue(a)) - Number(isOverdue(b));
-      if (byStatus) return byStatus;
+      const left = todayDate(a);
+      const right = todayDate(b);
+      const dayOrder = (dateKey(left) || '').localeCompare(dateKey(right) || '');
+      return dayOrder || (!!taskClock(b, right) - !!taskClock(a, left)) || Date.parse(left) - Date.parse(right);
     }
     const first = deadlineTime(a);
     const second = deadlineTime(b);
@@ -837,7 +868,8 @@ function renderTasks(id, tasks, emptyText) {
             picker.open = false;
             card.dataset.taskStatus = taskStatus(task.dueDate);
             shadeOpenTasks(list);
-            card.querySelector('.task-heading small').textContent = subtitle();
+            const subtitleLine = card.querySelector('.task-heading small');
+            if (subtitleLine) subtitleLine.textContent = subtitle();
             renderTaskOverview();
           }
         }
@@ -890,6 +922,7 @@ function renderTasks(id, tasks, emptyText) {
     card.append(fields);
     return card;
   });
+  if (isTodayList) cards.forEach((card, index) => compactTask(card, ordered[index]));
   if (cards.length !== list.children.length || cards.some((card, index) => card !== list.children[index])) {
     list.replaceChildren(...cards);
   }

@@ -212,10 +212,6 @@ button:disabled { opacity: 0.65; cursor: default; }
 
 .today-sections { gap: 18px; }
 .today-focus { background: var(--work-card); }
-#todayFocus { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-#todayFocus h3 { margin: 0 0 3px; font-size: 14px; }
-#todayFocusName { font-size: 19px; font-weight: 800; overflow-wrap: anywhere; }
-#todayFocusOpen { --button-fill: var(--button-teal); }
 .calendar-recovery .note:empty { display: none; }
 .calendar-recovery.needs-attention {
   padding: 9px 12px;
@@ -892,7 +888,7 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
   --event-fill: var(--sap-paper);
   --event-ink: var(--sap-navy);
 }
-.inbox-item[data-task-group="Work"], .calendar-event[data-calendar-group="Work"], #todayFocus[data-work-focus] {
+.inbox-item[data-task-group="Work"], .calendar-event[data-calendar-group="Work"] {
   border-color: var(--sap-line);
   border-inline-start: 4px solid var(--sap-gold);
 }
@@ -915,8 +911,6 @@ body:has([data-work-page].active) { background: var(--sap-cream-deep); }
   border-color: var(--sap-line);
 }
 .inbox-item[data-task-group="Work"] .choice-pair button { background: var(--sap-navy); }
-#todayFocus[data-work-focus] { background: var(--sap-paper); color: var(--sap-navy); }
-#todayFocus[data-work-focus] #todayFocusOpen { --button-fill: var(--sap-navy); }
 
 .note-task-form { background: var(--baby-pink); gap: 7px; }
 .note-task-form h3 { margin-top: 0; }
@@ -1029,15 +1023,69 @@ body:has([data-home-page].active) { background: var(--home-pink); }
   --button-fill: var(--home-aqua);
   --button-text: var(--navy);
 }
-.calendar-event[data-calendar-group="Home"], #todayFocus[data-home-focus] {
+.calendar-event[data-calendar-group="Home"] {
   --event-fill: var(--home-pink);
   --event-ink: var(--navy);
   border-inline-start: 4px solid var(--home-aqua);
 }
-#todayFocus[data-home-focus] { background: var(--home-pink); }
-#todayFocus[data-home-focus] #todayFocusOpen { --button-fill: var(--home-aqua); --button-text: var(--navy); }
 #taskEditDialog[data-task-group="Home"] { background: var(--home-pink); }
 #taskEditDialog[data-task-group="Home"] button[type="submit"] {
   --button-fill: var(--home-aqua);
   --button-text: var(--navy);
+}
+
+#today .today-sections { gap: 12px; }
+#today .today-panel { background: transparent; border: 0; padding: 0; }
+#today .today-panel h3 { margin: 0; font-size: 19px; }
+#today #todayTasks { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+#diaryEvents .calendar-event {
+  display: block;
+  padding: 0;
+  background: #fffdfc;
+  color: #17233c;
+  border: 1px solid #e4d6db;
+}
+#diaryEvents summary, #todayTasks .today-task-summary {
+  display: grid;
+  grid-template-columns: minmax(54px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 7px 30px 7px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  cursor: pointer;
+  position: relative;
+  list-style: none;
+}
+#diaryEvents summary::after, #todayTasks .today-task-summary::after {
+  content: "›";
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  font-size: 20px;
+}
+#diaryEvents details[open] summary::after, #todayTasks details[open] > .today-task-summary::after {
+  transform: translateY(-50%) rotate(90deg);
+}
+#diaryEvents summary :is(.event-time, strong), #todayTasks .today-task-summary { font-size: 14px; }
+#diaryEvents .compact-diary-details { padding: 0 12px 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+#diaryEvents .compact-diary-details > * + * { margin-top: 5px; }
+#todayTasks .inbox-item { padding: 0; overflow: hidden; }
+#todayTasks .inbox-item[data-task-group="Work"] { background: #414f31; color: #fff; border-color: #414f31; }
+#todayTasks .inbox-item[data-task-group="Home"] { background: #b00053; color: #fff; border-color: #b00053; }
+#todayTasks .today-task-when { font-size: 12px; }
+#todayTasks .today-task-group { font-size: 10px; }
+#todayCalendarRecovery:not(.needs-attention) .backup-actions { margin-top: 1px; }
+#todayCalendarRecovery:not(.needs-attention) button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 12px;
+  padding-inline: 3px;
+  text-decoration: underline;
 }

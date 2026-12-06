@@ -165,8 +165,10 @@ const loadNoteTaskDiary = (() => {
       return;
     }
 
+    const compact = target === diary;
+    const previouslyOpen = new Set(compact ? Array.from(target.querySelectorAll('details[open]')).map(el => el.dataset.eventKey) : []);
     target.replaceChildren(...events.map(event => {
-      const card = document.createElement('article');
+      const card = document.createElement(compact ? 'details' : 'article');
       card.className = 'task calendar-event';
       const start = new Date(event.start.date ? event.start.date + 'T12:00:00' : event.start.dateTime);
       card.dataset.weekday = start.getDay();
@@ -191,7 +193,29 @@ const loadNoteTaskDiary = (() => {
       location.append(label, address);
       const source = document.createElement('small');
       source.textContent = event.calendarName;
-      card.append(time, title, location, source);
+      if (compact) {
+        const summary = document.createElement('summary');
+        time.textContent = event.start.date ? 'All day' : new Intl.DateTimeFormat('en-GB', {
+          hour: '2-digit', minute: '2-digit',
+        }).format(start);
+        summary.append(time, title);
+        const info = document.createElement('div');
+        info.className = 'compact-diary-details';
+        const duration = document.createElement('p');
+        duration.textContent = eventTime(event, start, false);
+        info.append(duration, location);
+        if (event.description?.trim()) {
+          const description = document.createElement('p');
+          description.textContent = event.description;
+          info.append(description);
+        }
+        info.append(source);
+        card.dataset.eventKey = JSON.stringify([event.calendarName, event.start, event.summary, event.location]);
+        card.open = previouslyOpen.has(card.dataset.eventKey);
+        card.append(summary, info);
+      } else {
+        card.append(time, title, location, source);
+      }
       return card;
     }));
   }
@@ -274,7 +298,6 @@ const loadNoteTaskDiary = (() => {
       return true;
     });
     renderEvents(diary, eventsBetween(remaining, today, midnight), 'No more events today.');
-    renderTodayFocus();
     const weekStart = startOfWeek(today);
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekStart.getDate() + 7);
@@ -331,7 +354,6 @@ const loadNoteTaskDiary = (() => {
         const todayMessage = loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see today’s events.';
         renderEvents(list, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see the month ahead.');
         renderEvents(diary, [], todayMessage);
-        renderTodayFocus();
         renderEvents(weekList, [], loaded.length
           ? 'Your calendars could not load.'
           : 'Connect Google Calendar to see this week’s events.');
@@ -349,7 +371,6 @@ const loadNoteTaskDiary = (() => {
           renderEvents(target, [], 'Calendar events could not load. Refresh and try again.');
         }
         for (const notice of notices) notice.hidden = true;
-        renderTodayFocus();
       }
     }
   }

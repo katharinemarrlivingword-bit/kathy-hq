@@ -50,6 +50,7 @@ function calendarEvents(calendar, range) {
     output.set(event.uid + "/" + recurrenceId, {
       summary: event.summary,
       location: event.component.getFirstPropertyValue("location") || "",
+      description: event.component.getFirstPropertyValue("description") || "",
       start: eventBoundary(start),
       end: eventBoundary(end),
     });
