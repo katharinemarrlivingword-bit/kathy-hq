@@ -189,7 +189,8 @@ body:has(.screen.active:not([data-work-page])){background:radial-gradient(ellips
 }
 /* Wider desktop view is useful without turning mobile into a miniature spreadsheet. */
 @media(min-width:800px){
- .app:has(.screen.active:not([data-work-page])){padding-top:120px;padding-bottom:55px}
+ .app:has(.screen.active:not([data-work-page])){padding-top:18px;padding-bottom:55px}
+ .app:has(.screen.active:not([data-work-page])) .page-toolbar{margin-bottom:93px}
  .app:has(.screen.active:not([data-work-page])) .bottom{
   position:absolute;top:82px;bottom:auto;left:clamp(15px,3vw,34px);
   transform:none;width:calc(100% - clamp(30px,6vw,68px));z-index:20
