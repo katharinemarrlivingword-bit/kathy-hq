@@ -1,0 +1,221 @@
+/* Kathy HQ · Curious Cabinet Moderne
+   Approved: peacock teal, antique gold, cream, deep cerise, restrained imagery.
+   Deliberately scoped to personal screens; Spit & Polish Work remains separate.
+   Pure presentation only: no data, navigation IDs or event handlers changed. */
+:root{--cc-night:#092e34;--cc-teal:#0c4147;--cc-teal-hi:#18595d;--cc-gold:#c9a05a;--cc-gold-light:#f2dbab;--cc-cream:#fff8eb;--cc-ink:#102f35;--cc-cerise:#9e164d;--cc-cerise-hi:#b91661;--cc-border:#d8bd8c}
+body:has(.screen.active:not([data-work-page])){background:radial-gradient(ellipse at 12% 12%,#1b585a 0,transparent 45%),linear-gradient(145deg,#082d33,#0d4449 70%,#072c34);color:var(--cc-cream)}
+.app:has(.screen.active:not([data-work-page])){
+ --navy:#102f35;--line:#d5c6ab;--muted:#52636a;
+ --button-pink:#9e164d;--button-rose:#922453;--button-berry:#8b1d4b;
+ --button-aqua:#0e5960;--button-deep-aqua:#164d55;
+ --button-teal:#0a5555;--button-pine:#19564e;--button-lagoon:#0f4b52;
+ --home-card:#f2dbe3;--baby-pink:#f6e8ed;
+ max-width:1100px;min-height:100vh;margin-inline:auto;
+ background:radial-gradient(circle at 88% 10%,#1a5d5e66,transparent 37%),linear-gradient(155deg,#092f35,#0f4449);
+ color:#fff6e3;box-shadow:0 6px 45px #041e24a1;position:relative;
+ padding:18px clamp(15px,3vw,34px) 140px
+}
+.app:has(.screen.active:not([data-work-page])) .page-toolbar{
+ position:relative;display:flex;align-items:center;margin:0 0 15px;
+ padding:8px 0 14px;background:transparent;border:0;border-bottom:1px solid #c9a05a66
+}
+.app:has(.screen.active:not([data-work-page])) .today-brand{
+ font:normal 500 clamp(31px,4vw,47px)/1.08 Georgia,serif;
+ letter-spacing:.015em;color:#f5dcad;text-shadow:0 2px 6px #0003
+}
+.app:has(.screen.active:not([data-work-page])) .google-calendar-link{
+ margin-inline-start:auto;background:transparent;color:#ffe8b7;
+ border:1px solid var(--cc-gold);border-radius:11px;min-height:38px;box-shadow:none;
+ padding:8px 12px;font-size:13px
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture{
+ max-width:100%;margin:0 0 20px;padding:12px 14px 14px;background:#ffffff0b;
+ border:1px solid #c9a05a64;border-radius:14px
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture label{
+ color:#f5deae;font-size:14px;letter-spacing:.02em
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture input{
+ background:#fffaf0;color:var(--cc-ink);border:1px solid var(--cc-border);border-radius:10px
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture button{
+ background:var(--cc-cerise);color:#fff;border-radius:10px;box-shadow:none
+}
+.app:has(.screen.active:not([data-work-page])) .saved-data-warning{
+ background:#fff4da;color:#4b3322;border:2px solid #b7794d
+}
+/* The contemporary gold-rimmed navigation replaces heavy woodwork. */
+.app:has(.screen.active:not([data-work-page])) .bottom{
+ grid-template-columns:repeat(6,minmax(0,1fr));
+ background:#092f35;border:1px solid #be995a;
+ border-radius:14px;box-shadow:0 4px 16px #041d2450;gap:4px;
+ padding:6px;bottom:env(safe-area-inset-bottom,0px);z-index:60
+}
+.app:has(.screen.active:not([data-work-page])) .bottom > button{
+ --button-fill:transparent;min-width:0;min-height:55px;max-width:100%;
+ padding:7px 3px;background:transparent;color:#f9e9c4;
+ border:1px solid transparent;border-radius:10px;box-shadow:none;
+ font:750 clamp(10px,1.3vw,14px)/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ white-space:normal
+}
+.app:has(.screen.active:not([data-work-page])) .bottom button.active:not([data-screen="work"]){
+ background:linear-gradient(145deg,#b6195c,#801039);
+ border-color:#d6a960;color:#fff4e2;box-shadow:inset 0 0 0 1px #ffffff20
+}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="work"]{
+ background:#164c3d;color:#fff7e3;border:1px solid #b99a61
+}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="work"].active{
+ background:#164c3d;color:#fff
+}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="today"]::before{content:"◷";display:block;font:19px/1.1 Georgia,serif}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="this-week"]::before{content:"▦";display:block;font:19px/1.1 Georgia,serif}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="home"]::before{content:"⌂";display:block;font:21px/1 Georgia,serif}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="all-tasks"]::before{content:"✓";display:block;font:19px/1.1 Georgia,serif}
+.app:has(.screen.active:not([data-work-page])) .bottom button[data-screen="work"]::before{content:"▣";display:block;font:18px/1.1 Georgia,serif}
+.app:has(.screen.active:not([data-work-page])) .bottom .notes-nav img{width:20px;height:20px;object-fit:contain;display:block;margin:auto}
+/* Headings are elegant and spacious, not rustic illustrated plaques. */
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page]):not(#today)>h2,
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header{
+ margin:7px 0 18px;padding:23px clamp(17px,3vw,30px)!important;
+ min-height:0;background:linear-gradient(125deg,#0c3f45,#165459)!important;
+ border:1px solid #c7a166;border-radius:15px;text-align:left;
+ box-shadow:0 5px 16px #061e2633;color:#f8e6bf!important
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page]):not(#today)>h2,
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header h2{
+ font:500 clamp(31px,4.5vw,47px)/1.1 Georgia,serif!important;color:#ffe7b5!important;
+ letter-spacing:.01em
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>h2::after,
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header::after{content:none!important}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header .note{color:#f8e7c7}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header img{display:none}
+/* A single real moth illustration on Today, with calm functional panels below. */
+#today.active .cabinet-heading{
+ display:grid;grid-template-columns: minmax(0,1fr) minmax(160px,.65fr);
+ align-items:center;gap:12px;padding:15px 20px!important;
+ background:linear-gradient(120deg,#0c3b42,#145158)!important;
+ border:1px solid #caa466!important;border-radius:17px!important;
+ box-shadow:0 5px 17px #06212a35!important
+}
+#today.active .cabinet-art{
+ grid-column:2;grid-row:1;width:100%;max-height:160px!important;min-height:0!important;
+ object-fit:contain;border:0!important;border-radius:10px!important;
+ background:transparent!important
+}
+#today.active .cabinet-heading-copy{
+ grid-column:1;grid-row:1;background:transparent!important;border:0!important;
+ box-shadow:none!important;padding:5px!important;text-align:left
+}
+#today.active .cabinet-heading h2{
+ font:500 clamp(39px,5vw,56px)/1.08 Georgia,serif!important;
+ color:#fbe2ae!important
+}
+#today.active .cabinet-heading-copy p{color:#f2e7d4}
+#today.active .cabinet-heading-copy::after{content:none!important}
+#today.active .today-sections{gap:15px}
+#today.active :is(.today-panel,.cabinet-quick){
+ background:#fff8ed!important;color:#14383a;border:1px solid #d6bd91!important;
+ border-radius:16px!important;box-shadow:0 4px 14px #021b2425!important
+}
+#today.active :is(.today-panel,.cabinet-quick) h3{
+ color:#113c43;font:650 clamp(20px,2.4vw,27px)/1.15 Georgia,serif
+}
+#today.active .cabinet-quick h3::before{content:none}
+#today.active .cabinet-quick-grid button{
+ background:#10565e;color:#fff8e4;border:1px solid #c69b58;
+ border-radius:12px;box-shadow:none;font-family:inherit
+}
+/* Common warm paper panels and restrained brass edging. */
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])
+:is(.panel,.week-day,.plan-day,.note-index,.card,.empty,.task:not(.inbox-item),.calendar-event){
+ background:#fff9ef;color:#14363c;border:1px solid #d8c39f;
+ border-radius:14px;box-shadow:0 3px 12px #092a2d18
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])
+:is(.panel,.week-day,.plan-day)>h3,
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])
+:is(.note-index,.panel)>h3{
+ color:#15454a;font:650 clamp(19px,2vw,24px)/1.2 Georgia,serif
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])
+:is(.panel,.week-day)>h3::before{content:none!important}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])
+:is(.note,.empty,.task small){color:#536466}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])
+:is(input,textarea,select){background:#fffdfa;color:#13363b;border-color:#cdbb9c}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])
+:is(.action-button,.week-controls button,.backup-actions button,.notes-actions button){
+ --button-fill:#0d535a;--button-text:#fff;
+ border:1px solid #c09a5a;border-radius:11px;box-shadow:none
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])
+:is(.secondary-action,.notes-actions button:nth-child(2n)){--button-fill:#961b51;--button-text:#fff}
+.app:has(.screen.active:not([data-work-page])) :is(button,input,textarea,select,summary):focus-visible{
+ outline:3px solid #e63888;outline-offset:3px
+}
+/* Home becomes a collection of clean illustrated cabinet tiles rather than folk-art plaques. */
+#home.active .home-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+#home.active .home-tiles .tile,
+#home.active .home-tiles .tile:nth-child(3n+2),
+#home.active .home-tiles .tile:nth-child(3n+3){
+ min-width:0;position:relative;display:flex;align-items:center;flex-direction:column;
+ gap:8px;justify-content:center;min-height:172px;padding:15px 8px;
+ background:linear-gradient(155deg,#fffaf0,#f6ebdb)!important;
+ border:1px solid #c8a86d!important;border-radius:16px!important;
+ box-shadow:0 4px 14px #081e2433!important
+}
+#home.active .home-tiles .tile::before,
+#home.active .home-tiles .tile::after{content:none!important}
+#home.active .home-tiles .tile:nth-child(3n+2){background:linear-gradient(150deg,#fff9f3,#f3e5e9)!important}
+#home.active .home-tiles .tile:nth-child(3n+3){background:linear-gradient(150deg,#fbfcf4,#e8eee6)!important}
+#home.active .home-tiles .tile img{
+ display:block;width:min(100%,150px);height:94px;max-height:94px;
+ object-fit:contain;margin:0 auto 6px;filter:none
+}
+#home.active .home-tiles .tile span{
+ color:#113d40;font:700 clamp(16px,2vw,21px)/1.15 Georgia,serif;text-align:center
+}
+/* Notes and Brain Bank are beautiful on the outside and simple to write in. */
+#wishlist.active :is(.note-index,#noteEditor,#brainBank){
+ background:#fff9f0!important;color:#13383b;border:1px solid #cfb27a!important;
+ border-radius:15px!important;box-shadow:0 3px 12px #021e2720!important
+}
+#wishlist.active #brainBank::before{content:none!important}
+#wishlist.active .note-inline-card{background:#fffcf6;border:1px solid #ddcbaa}
+#wishlist.active :is(#unfiledNotesTitle,#brainBankTitle){
+ font:650 clamp(23px,3vw,30px)/1.15 Georgia,serif;color:#12444a
+}
+/* Wider desktop view is useful without turning mobile into a miniature spreadsheet. */
+@media(min-width:800px){
+ .app:has(.screen.active:not([data-work-page])){padding-top:18px;padding-bottom:55px}
+ .app:has(.screen.active:not([data-work-page])) .page-toolbar{margin-bottom:93px}
+ .app:has(.screen.active:not([data-work-page])) .bottom{
+  position:absolute;top:82px;bottom:auto;left:clamp(15px,3vw,34px);
+  transform:none;width:calc(100% - clamp(30px,6vw,68px));z-index:20
+ }
+ #today.active .today-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ #this-week.active #weekDays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ #home.active .home-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .app:has(.screen.active:not([data-work-page])) .thought-capture{margin-top:5px}
+}
+@media(max-width:799px){
+ .app:has(.screen.active:not([data-work-page])){max-width:560px;padding:12px 14px 135px}
+ .app:has(.screen.active:not([data-work-page])) .bottom{
+  position:fixed;left:50%;top:auto;bottom:env(safe-area-inset-bottom,0px);
+  transform:translateX(-50%);width:min(560px,100%);border-radius:13px 13px 0 0
+ }
+ #home.active .home-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #today.active .cabinet-heading{grid-template-columns:1fr minmax(90px,.55fr);padding:10px!important}
+ #today.active .cabinet-art{max-height:125px!important}
+}
+@media(max-width:390px){
+ .app:has(.screen.active:not([data-work-page])) .bottom{gap:2px;padding:5px 3px}
+ .app:has(.screen.active:not([data-work-page])) .bottom>button{padding:7px 0;font-size:10px;min-height:54px}
+ #home.active .home-tiles .tile{min-height:135px}
+ #home.active .home-tiles .tile img{height:74px}
+}
+@media(prefers-reduced-motion:reduce){
+ .app:has(.screen.active:not([data-work-page])) *{scroll-behavior:auto!important;transition:none!important}
+}
