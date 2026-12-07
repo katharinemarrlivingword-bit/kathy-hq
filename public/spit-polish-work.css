@@ -158,3 +158,138 @@ body:has(.screen[data-work-page].active) { background:#eee2c9; }
   .screen[data-work-page].active > h2::before {font-size:10px}
   #work.active .work-tiles .tile {padding-inline:6px}
 }
+
+
+/* Standalone Spit & Polish Work experience. Existing personal pages are unmodified. */
+.app:has([data-work-page].active) {
+ --sap-green:#385321;--sap-navy:#102654;--sap-cerise:#ed0068;
+ --sap-gold:#c69735;--sap-cream:#f8f7f3;--sap-paper:#fff;
+ --sap-cream-deep:#eff0e9;--sap-line:#dddcd3;
+}
+body:has([data-work-page].active){background:#f8f7f3}
+.sap-sidebar{display:none}
+.app:has([data-work-page].active) .sap-sidebar{
+ display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;
+ width:275px;z-index:40;overflow-y:auto;padding:21px 16px 25px;
+ background:linear-gradient(180deg,#415c28,#344d1e);color:#fff;
+ box-shadow:3px 0 15px #172a1720;
+}
+.sap-side-brand{display:flex;align-items:center;gap:12px;padding:4px 2px 13px}
+.sap-brand-mark{width:63px;height:63px;min-width:63px;display:grid;place-items:center;
+ border:3px solid #e6cc85;border-radius:50%;background:#fffaf0;color:#102654;
+ box-shadow:inset 0 0 0 3px #fff,0 2px 6px #0002}
+.sap-brand-mark b{font:800 21px Georgia,serif}.sap-brand-mark span{color:#ed0068}
+.sap-side-brand strong{display:block;font:800 22px/1.1 Arial,sans-serif}
+.sap-side-brand small{display:block;color:#ff8dbd;letter-spacing:.1em;font-size:10px;font-weight:900;margin-top:7px}
+.sap-side-brand div>span{display:block;font-size:13px;font-weight:750;margin-top:6px}
+.sap-side-motto{background:#102654;border:1px solid #7d89a5;border-radius:10px;
+ padding:13px 10px;text-align:center;font-size:13px;letter-spacing:.035em;font-weight:850;line-height:1.55}
+.sap-side-motto span{color:#ffcb54}
+.sap-profile{display:flex;align-items:center;gap:11px;padding:13px;
+ border:1px solid #aeb99575;border-radius:14px;margin-top:13px;background:#ffffff0b}
+.sap-profile-avatar{height:47px;width:47px;display:grid;place-items:center;background:#ffeff6;
+ color:#ed0068;border:3px solid #ed0068;border-radius:50%;font-weight:900;font-size:22px}
+.sap-profile small{display:block;color:#e5e9d9;font-size:10px;letter-spacing:.12em;font-weight:900}
+.sap-profile strong{display:block;margin-top:4px;font-size:22px}
+.sap-nav-caption{font-size:12px;letter-spacing:.13em;color:#e5e9d9;font-weight:900;margin:19px 10px 8px}
+.sap-nav{display:grid;gap:5px}
+.app:has([data-work-page].active) .sap-nav button,
+.app:has([data-work-page].active) .sap-exit{
+ width:100%;text-align:left;min-height:44px;background:transparent;color:#fff;
+ border:0;border-left:5px solid transparent;border-radius:10px;padding:10px 12px;
+ box-shadow:none;font-size:16px;font-weight:800;
+}
+.app:has([data-work-page].active) .sap-nav button[aria-current="page"]{
+ background:#ed0068;color:#fff;border-left-color:#fff;
+}
+.app:has([data-work-page].active) .sap-nav button:hover,
+.app:has([data-work-page].active) .sap-exit:hover{background:#ffffff22}
+.app:has([data-work-page].active) .sap-exit{margin-top:auto;border-top:1px solid #ffffff3d;border-radius:0;padding-top:22px}
+.app:has([data-work-page].active){max-width:none;min-height:100vh;padding:0 28px 130px 303px}
+.app:has([data-work-page].active) .page-toolbar{margin:0 -28px 18px;padding:12px 28px;
+ background:#fff;border-bottom:5px solid #ed0068}
+.app:has([data-work-page].active) .today-brand{font-size:21px;color:#102654}
+.app:has([data-work-page].active) .google-calendar-link{border:1px solid #dddcd3;color:#102654;background:#fff}
+.app:has([data-work-page].active) .thought-capture{max-width:970px;margin:0 auto 15px}
+.app:has([data-work-page].active) .thought-capture label{color:#102654}
+.app:has([data-work-page].active) .thought-capture input{background:#fff;color:#102654;border:1px solid #dddcd3}
+.app:has([data-work-page].active) .thought-capture button{background:#ed0068;color:#fff}
+.app:has([data-work-page].active) .screen.active[data-work-page]{max-width:970px;margin-inline:auto}
+.screen[data-work-page].active>h2{font:800 clamp(28px,4vw,36px)/1.2 Arial,sans-serif;color:#102654;
+ background:#fff;border:1px solid #dddcd3;border-top:5px solid #ed0068;border-bottom:1px solid #dddcd3}
+.screen[data-work-page].active>h2::before{color:#ed0068}
+.sap-work-intro{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(145px,.6fr);gap:10px;
+ align-items:center;background:#fff;border:1px solid #d5d6d0;border-radius:22px;
+ padding:27px clamp(18px,4vw,39px);box-shadow:0 6px 21px #1c2b3510;overflow:hidden}
+.sap-strap{font-size:12px;letter-spacing:.14em;color:#ed0068;font-weight:900;margin-bottom:19px}
+.sap-overline{font-size:13px;letter-spacing:.11em;color:#ed0068;font-weight:900}
+.sap-work-intro h2{color:#102654!important;font:850 clamp(30px,5vw,47px)/1.08 Arial,sans-serif;margin:12px 0 21px}
+.sap-lead{font:800 clamp(19px,2.4vw,25px)/1.3 Arial,sans-serif;color:#102654}
+.sap-lead strong{color:#ed0068}
+.sap-intro-detail{font-size:17px;color:#6b6d6c;margin-top:11px;line-height:1.5}
+.sap-hero-badge{display:inline-flex;gap:8px;align-items:center;margin-top:22px;
+ padding:10px 13px;border:1px solid #c69735;border-radius:999px;
+ color:#102654;font-size:13px;font-weight:850}
+.sap-hero-badge span{color:#c69735}
+.sap-hero-art{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ border-radius:17px;background:linear-gradient(135deg,#edf4e5,#fff);border:1px solid #e3e7dd;
+ min-height:200px}
+.sap-hero-art img{width:min(100%,190px);height:auto;object-fit:contain}
+.sap-hero-art span{color:#385321;font-size:10px;font-weight:900;letter-spacing:.16em;margin-top:3px}
+.sap-next-action{display:flex;gap:18px;align-items:center;justify-content:space-between;
+ border:1px solid #c69735;border-left:7px solid #ed0068;
+ border-radius:17px;background:#fff;padding:22px 24px;margin-top:20px;box-shadow:0 4px 15px #0000000c}
+.sap-next-action h3{color:#102654;font-size:24px;margin-top:9px}
+.sap-next-action p:last-child{color:#666b6b;font-size:14px;margin-top:7px}
+.app:has([data-work-page].active) .sap-next-action button{background:#ed0068;color:#fff;border:0;border-radius:12px;min-width:130px}
+.sap-section-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:31px 0 12px}
+.sap-section-heading h3{font-size:27px;color:#102654;margin-top:6px}
+.sap-section-heading>p{font-size:14px;color:#6b6d6c}
+#work.active .work-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:10px}
+#work.active .work-tiles .tile,
+#work.active .work-tiles .tile:nth-child(2n){grid-column:auto;min-height:143px;
+ background:#fff;border:1px solid #dbdbd5;border-top:4px solid #c69735;
+ padding:13px 11px;box-shadow:0 5px 15px #0000000b}
+#work.active .work-tiles .tile:first-child{grid-column:span 2}
+#work.active .work-tiles .tile:nth-child(3n){border-top-color:#ed0068}
+#work.active .work-tiles .tile img{width:64px;height:63px}
+#work.active .work-tiles .tile span{color:#102654;font-size:17px}
+#work.active .work-tiles .tile small{color:#616966}
+#work.active .crm-import{margin-top:20px;background:#fff}
+.screen[data-work-page].active :is(.panel,.crm-card,.task:not(.inbox-item),.empty){background:#fff;color:#102654;border-color:#dddcd3}
+.screen[data-work-page].active :is(h3,h4){color:#102654}
+.app:has([data-work-page].active) .bottom{left:calc(50% + 137px);width:min(600px,calc(100% - 285px));
+ background:#fff;border-top:2px solid #ed0068;border-radius:14px 14px 0 0}
+.app:has([data-work-page].active) .bottom button.active{background:#ed0068;box-shadow:none}
+.app:has([data-work-page].active) .bottom button:not(.active){color:#102654}
+@media(min-width:1200px){
+ .app:has([data-work-page].active){padding-left:325px;padding-right:44px}
+ .app:has([data-work-page].active) .sap-sidebar{width:290px}
+ .app:has([data-work-page].active) .bottom{left:calc(50% + 145px);width:min(700px,calc(100% - 300px))}
+}
+@media(max-width:850px){
+ .app:has([data-work-page].active){padding:0 16px 125px;max-width:560px;margin:auto}
+ .app:has([data-work-page].active) .sap-sidebar{display:none}
+ .app:has([data-work-page].active) .page-toolbar{margin:0 -16px 16px;padding:12px 16px}
+ .app:has([data-work-page].active) .bottom{left:50%;width:min(560px,100%)}
+ .sap-work-intro{padding:21px 17px}
+ .sap-hero-art{min-height:150px}
+ .sap-hero-art img{width:min(100%,150px)}
+ .sap-next-action{padding:17px;gap:12px}
+ .sap-next-action h3{font-size:21px}
+ #work.active .work-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #work.active .work-tiles .tile:first-child{grid-column:span 2}
+}
+@media(max-width:460px){
+ .sap-work-intro{grid-template-columns:1fr}
+ .sap-hero-art{display:none}
+ .sap-strap{margin-bottom:13px}
+ .sap-work-intro h2{font-size:32px;margin-bottom:14px}
+ .sap-intro-detail{font-size:15px}
+ .sap-next-action{flex-direction:column;align-items:stretch}
+ .sap-next-action button{width:100%}
+ #work.active .work-tiles .tile{min-height:133px}
+}
+@media(prefers-reduced-motion:reduce){
+ .app:has([data-work-page].active) .sap-nav button{transition:none}
+}
