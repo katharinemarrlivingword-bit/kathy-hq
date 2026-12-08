@@ -426,9 +426,10 @@ body:has(.app .screen.active:not([data-work-page])) { background: #041f1e !impor
   margin: 6px 0 0 !important;
   min-width: 0;
 }
-/* Keep diary entries and the two All Tasks groups in full-width rows. */
+/* Keep the dashboard lists in full-width rows. */
 #today #diaryEvents,
-#all-tasks .cabinet-task-panel > .tasklist {
+#all-tasks .cabinet-task-panel > .tasklist,
+#this-week #cabinetWeekFocus {
   grid-template-columns: minmax(0, 1fr);
 }
 .cabinet-dashboard .cabinet-paper .tasklist > :is(.task, .calendar-event, .empty, .no-events) {
@@ -454,17 +455,18 @@ body:has(.app .screen.active:not([data-work-page])) { background: #041f1e !impor
 .cabinet-dashboard .cabinet-paper .tasklist .today-task-summary { align-items: baseline; }
 .cabinet-dashboard .cabinet-paper .tasklist .calendar-event summary { padding: 3px !important; }
 #today #diaryEvents > .calendar-event,
-#all-tasks .cabinet-task-panel .tasklist > .cabinet-task-row {
+#all-tasks .cabinet-task-panel .tasklist > .cabinet-task-row,
+#this-week :is(#weekDays, #cabinetWeekFocus) :is(.calendar-event, .cabinet-task-row) {
   padding-block: 0 !important;
 }
-#today #diaryEvents .calendar-event summary {
+:is(#today #diaryEvents, #this-week #weekDays) .calendar-event summary {
   grid-template-columns: minmax(54px, auto) minmax(0, 1fr);
   gap: 7px;
   min-height: 44px;
   padding: 4px 26px 4px 3px !important;
 }
-#today #diaryEvents .calendar-event summary::after { right: 7px; }
-#today #diaryEvents .calendar-event summary :is(strong, .event-time) { line-height: 1.25; }
+:is(#today #diaryEvents, #this-week #weekDays) .calendar-event summary::after { right: 7px; }
+:is(#today #diaryEvents, #this-week #weekDays) .calendar-event summary :is(strong, .event-time) { line-height: 1.25; }
 .cabinet-dashboard .cabinet-paper .tasklist button { overflow-wrap: anywhere; }
 .cabinet-dashboard .cabinet-paper .tasklist .today-task-when { color: #7d133b; }
 .cabinet-dashboard .cabinet-paper .tasklist > .cabinet-task-row {
@@ -603,13 +605,40 @@ body:has(.app .screen.active:not([data-work-page])) { background: #041f1e !impor
 .cabinet-week-days .week-day > h3 {
   align-items: flex-start !important;
   font: 700 clamp(13px, 1.4vw, 18px)/1.2 var(--cabinet-ui-font) !important;
-  padding: 11px !important;
+  padding: 7px 8px !important;
   border-right: 1px solid var(--cabinet-rule);
+  overflow-wrap: anywhere;
 }
-.cabinet-week-days .week-day > div { min-width: 0; padding: 3px 7px; }
+.cabinet-week-days .week-day > div { min-width: 0; padding: 0 6px; }
 .cabinet-week-days .week-day > div + div { border-left: 1px solid #d7b88f66; }
+#this-week #weekDays .tasklist { margin: 0 !important; }
 .cabinet-dashboard .cabinet-week-days .tasklist > :first-child { border-top-color: transparent !important; }
-.cabinet-dashboard .cabinet-week-days .tasklist .empty { font-size: .82rem; }
+#this-week #weekDays .tasklist > .empty {
+  padding: 4px 2px !important;
+  font-size: .82rem;
+}
+#this-week :is(#weekDays, #cabinetWeekFocus) .cabinet-task-row {
+  grid-template-columns: 39px minmax(0, 1fr) 39px;
+  align-items: center;
+  column-gap: 3px;
+  row-gap: 0;
+}
+#this-week #weekDays .today-task-summary {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-content: center;
+  align-items: baseline;
+  gap: 0 5px;
+  min-height: 44px;
+  line-height: 1.2;
+}
+#this-week #weekDays .today-task-summary > strong { grid-area: 1 / 1 / 2 / -1; }
+#this-week #weekDays .today-task-when { grid-area: 2 / 1; }
+#this-week #weekDays .today-task-group { grid-area: 2 / 2; }
+#this-week :is(#weekDays, #cabinetWeekFocus) :is(.cabinet-task-complete, .today-task-actions > summary) {
+  width: 39px;
+  min-height: 44px;
+}
+#this-week #weekDays .today-task-actions > summary { position: static; }
 
 .cabinet-home-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .cabinet-home-tiles button {
@@ -732,11 +761,25 @@ body:has(.app .screen.active:not([data-work-page])) { background: #041f1e !impor
   .cabinet-columns, .cabinet-task-layout { grid-template-columns: minmax(0, 1fr); }
   .cabinet-dashboard .cabinet-title { margin: 12px 0 10px; }
   .cabinet-date { min-height: 33px; padding: 5px 10px; }
-  .cabinet-week-days .week-day { grid-template-columns: minmax(76px, .41fr) minmax(0, 1fr); }
-  .cabinet-week-days .week-day > h3 { grid-row: span 2; }
+  .cabinet-week-days .week-day { grid-template-columns: clamp(78px, 21vw, 88px) minmax(0, 1fr); }
+  .cabinet-week-days .week-day > h3 {
+    grid-row: span 2;
+    padding-inline: 6px !important;
+    font-size: clamp(11px, 3vw, 13px) !important;
+  }
   .cabinet-week-days .week-day > div + div { grid-column: 2; border-left: 0; }
   .cabinet-filters > div:first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
   .cabinet-filters > div + div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .cabinet-filters .cabinet-quick-add { width: auto; margin: 0; }
   .cabinet-glance button, .cabinet-quick-actions :is(a, button), .cabinet-task-summary button { min-height: 45px; }
+}
+
+@media (max-width: 350px) {
+  #this-week #weekDays .calendar-event summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-content: center;
+  }
+  #this-week #weekDays .calendar-event summary > strong { grid-row: 1; }
+  #this-week #weekDays .calendar-event summary .event-time { font-size: 12px; }
 }
