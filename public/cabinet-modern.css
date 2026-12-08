@@ -473,3 +473,22 @@ body:has(.screen.active:not([data-work-page])){background:radial-gradient(ellips
   #this-week.active #weekDays {display:grid!important;grid-template-columns:1fr!important}
   #home.active .home-tiles {grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Mobile approved navigation: keep the six main destinations in a fixed bottom bar. */
+@media(max-width:799px){
+  .app:has(.screen.active:not([data-work-page])) .bottom{
+    position:fixed!important;
+    left:50%!important;
+    bottom:env(safe-area-inset-bottom,0px)!important;
+    top:auto!important;
+    width:min(560px,100%)!important;
+    margin:0!important;
+    transform:translateX(-50%)!important;
+    z-index:80!important;
+    border-radius:13px 13px 0 0!important;
+  }
+  .app:has(.screen.active:not([data-work-page])){
+    padding-bottom:135px!important;
+  }
+}
