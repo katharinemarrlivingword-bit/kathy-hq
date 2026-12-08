@@ -311,11 +311,6 @@ body:has(.screen.active:not([data-work-page])){background:radial-gradient(ellips
 }
 
 
-/* Keep the Thought label readable above the light personal input panel. */
-.app:has(.screen.active:not([data-work-page]):not(#today)) .thought-capture label {
-  color:#173e40!important;
-  font-weight:800;
-}
 
 
 /* 2026-12-08 approved mockup rebuild.
