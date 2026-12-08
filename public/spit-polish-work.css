@@ -158,3 +158,16 @@ body:has(.screen[data-work-page].active) { background:#eee2c9; }
   .screen[data-work-page].active > h2::before {font-size:10px}
   #work.active .work-tiles .tile {padding-inline:6px}
 }
+
+
+/* Accessibility contrast repair for Work navigation. */
+.app:has(.screen[data-work-page].active) .bottom > button[data-screen="today"],
+.app:has(.screen[data-work-page].active) .bottom > button[data-screen="this-week"],
+.app:has(.screen[data-work-page].active) .bottom > button[data-screen="wishlist"] {
+  color:var(--sap-paper)!important;
+}
+.app:has(.screen[data-work-page].active) .bottom > button[data-screen="today"] {background:#0b3c43!important;}
+.app:has(.screen[data-work-page].active) .bottom > button[data-screen="this-week"] {background:#2f6271!important;}
+.app:has(.screen[data-work-page].active) .bottom > button[data-screen="wishlist"] {background:#8e3157!important;}
+.app:has(.screen[data-work-page].active) .bottom > button[data-screen="home"] {background:#ffe16a!important;color:#23483b!important;}
+.app:has(.screen[data-work-page].active) .bottom > button[data-screen="all-tasks"] {background:#c79b24!important;color:#23483b!important;}
