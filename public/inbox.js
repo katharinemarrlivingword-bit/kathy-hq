@@ -349,6 +349,56 @@ function fileLocally(item, target, dueDate) {
 
 let currentTasks = [];
 let lastTaskDay;
+let cabinetTaskView = 'all';
+let cabinetTaskGroups = [];
+let cabinetWeekEnd = '';
+
+function setCabinetCounts(counts) {
+  for (const target of document.querySelectorAll('[data-cabinet-count]')) {
+    if (Object.hasOwn(counts, target.dataset.cabinetCount)) {
+      target.textContent = counts[target.dataset.cabinetCount];
+    }
+  }
+}
+
+function cabinetTaskDue(task) {
+  return dateKey(task.dueDate);
+}
+
+function cabinetTaskInWeek(task, start, end) {
+  return [cabinetTaskDue(task), dateKey(task.startDate)].some(key => key && key >= start && key < end);
+}
+
+function renderCabinetTaskLists() {
+  const title = task => task.localItem?.title || task.title || '';
+  const query = document.getElementById('cabinetTaskSearch').value.trim().toLocaleLowerCase();
+  const today = todayKey();
+  const filters = {
+    all: () => true,
+    work: (_, group) => group === 'work',
+    home: (_, group) => group === 'home',
+    today: task => cabinetTaskDue(task) === today,
+    week: task => cabinetTaskInWeek(task, today, cabinetWeekEnd),
+    undated: task => !cabinetTaskDue(task),
+  };
+  for (const { key, list, items } of cabinetTaskGroups) {
+    const matches = items.filter(task => filters[cabinetTaskView](task, key) && title(task).toLocaleLowerCase().includes(query));
+    const panel = document.getElementById(key === 'work' ? 'cabinetWorkTaskPanel' : 'cabinetHomeTaskPanel');
+    panel.hidden = (cabinetTaskView === 'work' || cabinetTaskView === 'home') && cabinetTaskView !== key;
+    renderTasks(list, matches, 'No matching tasks.');
+  }
+}
+
+document.getElementById('cabinetTaskSearch').addEventListener('input', renderCabinetTaskLists);
+for (const button of document.querySelectorAll('[data-cabinet-filter]')) {
+  button.addEventListener('click', () => {
+    cabinetTaskView = button.dataset.cabinetFilter;
+    for (const filter of document.querySelectorAll('[data-cabinet-filter]')) {
+      filter.setAttribute('aria-pressed', String(filter.dataset.cabinetFilter === cabinetTaskView));
+    }
+    renderCabinetTaskLists();
+  });
+}
 
 function renderTaskOverview(tasks = currentTasks) {
   currentTasks = tasks.map(task => ({ ...task,
@@ -375,10 +425,13 @@ function renderTaskOverview(tasks = currentTasks) {
   const endOfWeek = dateKey(thisWeekEnd(today));
   lastTaskDay = first;
   const all = remote.concat(local);
-  renderTasks('todayTasks', all.filter(task => {
-    const due = dateKey(task.dueDate);
+  const myDay = all.filter(task => {
+    const due = cabinetTaskDue(task);
     return (due && due <= first) || dateKey(task.startDate) === first;
-  }), 'Nothing due today.');
+  });
+  renderTasks('todayTasks', myDay, 'Nothing due today.');
+  const priority = task => Number(task.priority) > 0;
+  renderTasks('cabinetTodayFocus', myDay.filter(priority), 'No priority tasks today.');
   const isWithinWeek = key => key && key >= first && key < endOfWeek;
   const weekTasks = new Map();
   for (const task of all) {
@@ -393,13 +446,37 @@ function renderTaskOverview(tasks = currentTasks) {
     renderTasks(day.querySelector('.compact-agenda-tasks').id, [...dates.keys()], 'No tasks scheduled.', task => dates.get(task));
   }
 
-  const groupedTasks = taskGroups.flatMap(group => {
-    const projectTasks = remote.filter(task => group.matches(task._projectName)).concat(
+  const projects = taskGroups.map(group => {
+    const items = remote.filter(task => group.matches(task._projectName)).concat(
       local.filter(task => [group.dated, group.undated].includes(sectionId(task.localItem))));
-    renderProjectTasks(group, projectTasks);
-    return projectTasks;
+    renderProjectTasks(group, items);
+    return items;
   });
-  renderProjectTasks({ datedList: 'allTasksDated', undatedList: 'allTasksUndated' }, [...new Set(groupedTasks)]);
+  const [work, home] = projects;
+  const personalWeek = home.filter(task => cabinetTaskInWeek(task, first, endOfWeek));
+  const allWeek = [...weekTasks.values()].flatMap(dates => [...dates.keys()]);
+  renderTasks('cabinetWeekFocus', allWeek.filter(priority), 'No priority tasks this week.');
+  renderTasks('cabinetHomeToday', home.filter(task => myDay.includes(task)), 'No home tasks due today.');
+  renderTasks('cabinetHomeWeek', personalWeek, 'No home tasks this week.');
+
+  cabinetWeekEnd = endOfWeek;
+  cabinetTaskGroups = [
+    { key: 'work', list: 'cabinetWorkTasks', items: work },
+    { key: 'home', list: 'cabinetHomeTasks', items: home },
+  ];
+  const grouped = [...new Set(projects.flat())];
+  setCabinetCounts({
+    all: grouped.length,
+    work: work.length,
+    home: home.length,
+    today: grouped.filter(task => cabinetTaskDue(task) === first).length,
+    week: grouped.filter(task => cabinetTaskInWeek(task, first, endOfWeek)).length,
+    undated: grouped.filter(task => !cabinetTaskDue(task)).length,
+    backburner: entries.filter(item => sectionId(item) === 'backburner').length,
+    todayTasks: myDay.length,
+    weekTasks: allWeek.length,
+  });
+  renderCabinetTaskLists();
 }
 
 function renderProjectTasks({ datedList, undatedList }, tasks) {
@@ -914,7 +991,7 @@ function renderTasks(id, tasks, emptyText, weekDate) {
     return;
   }
   const isTodayList = id === 'todayTasks';
-  const isAllTasksList = id === 'allTasksDated' || id === 'allTasksUndated';
+  const isAllTasksList = list.hasAttribute('data-cabinet-task-list');
   const today = todayKey();
   function todayDate(task) {
     return task.dueDate && dateKey(task.dueDate) <= today ? task.dueDate : task.startDate;
@@ -1098,14 +1175,40 @@ function renderTasks(id, tasks, emptyText, weekDate) {
     return card;
   });
   if (agendaDate) cards.forEach((card, index) => compactTask(card, ordered[index]));
-  if (isAllTasksList) {
+  if (isAllTasksList || (agendaDate && list.closest('.cabinet-dashboard'))) {
     for (const card of cards) {
-      const edit = card.querySelector('.task-edit-button');
-      if (!edit) continue;
-      const title = card.querySelector('.task-heading strong');
-      edit.className = 'task-title-button';
-      title.replaceWith(edit);
-      edit.replaceChildren(title);
+      const fields = card.querySelector('.inbox-actions');
+      if (!fields) continue;
+      card.classList.add('cabinet-task-row');
+      const heading = card.querySelector('.task-heading');
+      const edit = fields.querySelector('.task-edit-button');
+      if (heading && edit) {
+        const title = heading.querySelector('strong');
+        edit.className = 'task-title-button';
+        title.replaceWith(edit);
+        edit.replaceChildren(title);
+      }
+
+      const done = fields.querySelector('.done-link');
+      if (done) {
+        const complete = document.createElement('button');
+        complete.type = 'button';
+        complete.className = 'cabinet-task-complete';
+        complete.setAttribute('aria-label', 'Mark done: ' + card.querySelector('strong').textContent);
+        complete.addEventListener('click', () => done.click());
+        card.prepend(complete);
+        done.hidden = true;
+      }
+
+      if (fields.parentElement === card) {
+        const actions = document.createElement('details');
+        actions.className = 'cabinet-task-actions today-task-actions';
+        const summary = document.createElement('summary');
+        summary.textContent = '⋯';
+        summary.setAttribute('aria-label', fields.getAttribute('aria-label'));
+        actions.append(summary, fields);
+        card.append(actions);
+      }
     }
   }
   if (cards.length !== list.children.length || cards.some((card, index) => card !== list.children[index])) {

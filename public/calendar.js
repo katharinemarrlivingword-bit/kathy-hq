@@ -313,6 +313,7 @@ const loadTaskDiary = (() => {
       return true;
     });
     renderEvents(diary, eventsBetween(remaining, today, midnight), 'No more events today.');
+    setCabinetCounts({ todayAppointments: eventsBetween(agendaEvents, today, midnight).length });
     agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(0, nextRefresh - Date.now()));
   }
 
@@ -320,6 +321,7 @@ const loadTaskDiary = (() => {
     const load = ++latestLoad;
     clearTimeout(agendaRefreshTimer);
     agendaEvents = undefined;
+    setCabinetCounts({ todayAppointments: '—', weekAppointments: '—' });
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     loadedDay = dateKey(today);
@@ -361,6 +363,7 @@ const loadTaskDiary = (() => {
         agendaEvents = events;
         renderEvents(list, eventsBetween(events, today, monthEnd), 'No events in the next 30 days.', true);
         renderWeekDiary(today, events, 'No diary events.');
+        setCabinetCounts({ weekAppointments: eventsBetween(events, today, thisWeekEnd(today)).length });
         refreshAgenda();
         note.textContent = connected === loaded.length
           ? 'Showing the next 30 days from your connected calendars.'

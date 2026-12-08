@@ -304,10 +304,35 @@
     }
   }
 
+  function drawCabinetReminders(notes) {
+    const pinned = notes.filter(([, note]) => note.pinned && !note.deleted && !note.filed).slice(0, 5);
+    for (const list of document.querySelectorAll('[data-cabinet-notes]')) {
+      const items = pinned.map(([id, note]) => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = note.title || note.lines.find(line => line.text.trim())?.text.split(/\r?\n/, 1)[0] || 'Pinned note';
+        button.addEventListener('click', () => {
+          show('wishlist');
+          select(id, true);
+        });
+        item.append(button);
+        return item;
+      });
+      if (!items.length) {
+        const message = document.createElement('li');
+        message.textContent = 'No pinned notes.';
+        items.push(message);
+      }
+      list.replaceChildren(...items);
+    }
+  }
+
   function drawList() {
     const query = element('noteSearch').value.trim().toLowerCase();
     const all = Object.entries(notesFoodActions.read('notes'))
       .sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
+    drawCabinetReminders(all);
     const notes = all.filter(([, note]) => !note.deleted && !note.filed && (!query || noteText(note).toLowerCase().includes(query)));
     const deleted = all.filter(([, note]) => note.deleted && !note.filed);
     drawUnfiledNotes(notes.filter(([, note]) => !note.brainBank), query);
@@ -464,11 +489,28 @@
       if (!readCapturedInbox().some(item => item.id === taskId)) {
         fileLocally({ id: taskId, title: name, note: noteText(draft).trim(), created: Date.now() }, target, due || undefined);
       }
-      finishFiling(id, 'Added “' + name + '” to ' + target.name + '.', card, true);
+      const message = 'Added “' + name + '” to ' + target.name + '.';
+      if (notesFoodActions.read('notes')[id]) {
+        finishFiling(id, message, card, true);
+      } else {
+        clearEditor();
+        actionStatus.textContent = message;
+        document.querySelector('#wishlist [data-cabinet-new="note"]').focus();
+      }
     } catch {
       feedback.textContent = 'Could not save your task. Try again.';
     }
   };
+
+  for (const button of document.querySelectorAll('[data-cabinet-new]')) {
+    button.addEventListener('click', () => {
+      if (dirty && !save()) return;
+      show('wishlist');
+      const task = button.dataset.cabinetNew === 'task';
+      select(crypto.randomUUID(), !task);
+      if (task) openTaskForm(editor.querySelector('[data-note-destination="home-tasks"]'), '');
+    });
+  }
 
   element('noteTaskCancel').onclick = () => {
     const origin = taskOrigin;
