@@ -1,0 +1,343 @@
+/* Kathy HQ 2026-12-08: Approved Curious Cabinet layout.
+   Design source: Kathy-approved refined teal, gold, cream, cerise mock-ups.
+   Presentation only; leave Work CRM, scripts, records and navigation destinations alone. */
+:root{--hq-peacock:#07393c;--hq-deep:#062d33;--hq-gold:#d6ac68;--hq-paper:#fff8ec;--hq-pink:#aa1450;--hq-ink:#13363b}
+/* The old nav was a bottom toolbar floating over the entry field.
+   It is now a real first-class row immediately after the brand. */
+.app:has(.screen.active:not([data-work-page])){
+ max-width:1280px!important;width:100%!important;
+ padding:0 clamp(16px,2.4vw,36px) 65px!important;
+ background:
+ radial-gradient(ellipse at 60% 13%,#18606788 0,transparent 34%),
+ radial-gradient(ellipse at 10% 75%,#12535888 0,transparent 34%),
+ linear-gradient(160deg,#072e33,#0a4348 70%,#072d33)!important;
+ color:#fcefd7!important;
+ box-shadow:0 10px 38px #03181c70!important
+}
+body:has(.screen.active:not([data-work-page])){background:#052a2f!important}
+.app:has(.screen.active:not([data-work-page])) .page-toolbar{
+ margin:0!important;padding:25px 10px 17px!important;
+ min-height:125px;display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:18px!important;position:relative!important;
+ background:transparent!important;border:0!important
+}
+.app:has(.screen.active:not([data-work-page])) .page-toolbar:before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.4;
+ background:url("/images/curious-cabinet-ornate.svg") right center / auto 116px no-repeat
+}
+.app:has(.screen.active:not([data-work-page])) .hq-brand{
+ position:relative;z-index:1;flex:0 1 auto
+}
+.app:has(.screen.active:not([data-work-page])) .today-brand{
+ font:normal 500 clamp(42px,5.6vw,67px)/1.08 Georgia,serif!important;
+ font-style:normal!important;color:#ffe5b8!important;
+ letter-spacing:.015em!important;text-shadow:0 2px 6px #0006!important
+}
+.app:has(.screen.active:not([data-work-page])) .hq-tagline{
+ font:500 clamp(13px,1.3vw,18px)/1.3 Georgia,serif;
+ letter-spacing:.11em;color:#ffefcd;margin:10px 0 0
+}
+.app:has(.screen.active:not([data-work-page])) .google-calendar-link{
+ position:relative;z-index:1;margin:0!important;
+ background:#fff6e8!important;color:#143a3d!important;
+ border:1px solid #d5ab68!important;border-radius:12px!important;
+ min-height:48px!important;padding:12px 19px!important;
+ font:750 14px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important
+}
+/* Full-width main tabs, no overlap with the capture box. */
+.app:has(.screen.active:not([data-work-page]))>nav.bottom{
+ position:relative!important;
+ left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ transform:none!important;width:100%!important;max-width:100%!important;
+ display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ gap:6px!important;padding:6px!important;margin:0 0 20px!important;
+ border:1px solid #c99d57!important;border-radius:17px!important;
+ background:#082e35!important;box-shadow:0 6px 15px #00151d66!important;
+ z-index:20!important
+}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button:not([hidden]){
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ min-width:0!important;min-height:84px!important;
+ padding:10px 4px!important;
+ border:1px solid #bb9459!important;border-radius:13px!important;
+ background:linear-gradient(150deg,#0c4d50,#06353b)!important;
+ box-shadow:inset 0 1px 0 #fff2!important;
+ color:#fff0d4!important;opacity:1!important;
+ font:650 clamp(14px,1.65vw,20px)/1.15 Georgia,serif!important;
+ text-align:center!important;text-shadow:0 1px 3px #0019!important;
+ overflow-wrap:normal!important;white-space:normal!important
+}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button.active:not([data-screen="work"]){
+ background:linear-gradient(155deg,#b81858,#810c3b)!important;
+ color:#fff8e9!important;border:2px solid #e6bb76!important;
+ box-shadow:inset 0 0 0 1px #ffffff38,0 3px 8px #0004!important
+}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="work"]{
+ background:linear-gradient(155deg,#185842,#0c3f31)!important;color:#ffefd4!important
+}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="today"]::before{content:"▣"!important}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="this-week"]::before{content:"▦"!important}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="work"]::before{content:"▤"!important}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="home"]::before{content:"⌂"!important}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="all-tasks"]::before{content:"☑"!important}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="today"]::before,
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="this-week"]::before,
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="work"]::before,
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="home"]::before,
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[data-screen="all-tasks"]::before{
+ display:block!important;color:inherit!important;font:normal 30px/1 Georgia,serif!important;margin:0 0 7px!important
+}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom .notes-nav img{
+ width:27px!important;height:27px!important;object-fit:contain!important;margin:0 auto 7px!important
+}
+.app:has(.screen.active:not([data-work-page]))>nav.bottom>button[hidden]{display:none!important}
+/* Thought capture is one deliberately quiet, clearly legible row. */
+.app:has(.screen.active:not([data-work-page])) .thought-capture{
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+ gap:10px!important;
+ background:#0a3b4088!important;border:1px solid #b78f52!important;
+ border-radius:17px!important;padding:14px 18px!important;
+ margin:0 0 24px!important
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture label{
+ color:#ffeac4!important;flex:0 0 100%;font:600 16px/1.2 Georgia,serif!important
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture .thought-entry{
+ width:100%!important;display:flex!important;align-items:stretch!important;gap:12px!important
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture input{
+ flex:1 1 auto!important;min-width:0!important;
+ background:#fffaf0!important;color:#13363a!important;
+ border:1px solid #d9b986!important;border-radius:10px!important;
+ font:500 17px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ padding:15px!important
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture button{
+ flex:0 0 auto!important;background:#a31450!important;color:#fff!important;
+ border:1px solid #dfb177!important;border-radius:10px!important;
+ padding:13px 20px!important;min-height:54px!important
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page]){
+ padding:0 0 24px!important;margin:0 auto!important;max-width:1200px
+}
+/* Today: recognizable image-led cover, functional diary and tasks side by side. */
+#today.active .cabinet-heading{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(200px,43%)!important;
+ gap:20px!important;align-items:center!important;
+ background:linear-gradient(130deg,#09343b,#13535a)!important;
+ border:1px solid #d3aa67!important;border-radius:19px!important;
+ padding:28px 32px!important;margin:0 0 23px!important;min-height:236px!important;
+ box-shadow:0 8px 26px #001c2380!important
+}
+#today.active .cabinet-heading-copy{
+ grid-column:1!important;grid-row:1!important;padding:0!important;
+ text-align:left!important;border:0!important;background:transparent!important
+}
+#today.active .cabinet-heading h2{
+ font:500 clamp(49px,6.4vw,76px)/1.02 Georgia,serif!important;color:#ffdfaa!important
+}
+#today.active .cabinet-heading-copy p{
+ font:500 clamp(15px,1.6vw,19px)/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ color:#fff6dd!important;margin-top:12px!important
+}
+#today.active .cabinet-heading-copy time{
+ display:inline-block!important;background:#ffe7b9!important;color:#0c3639!important;
+ border-radius:28px!important;padding:8px 17px!important;margin-top:18px!important;
+ font-weight:800!important;font-size:17px!important
+}
+#today.active .cabinet-art{
+ grid-column:2!important;grid-row:1!important;display:block!important;
+ width:100%!important;height:186px!important;max-height:186px!important;
+ object-fit:contain!important;background:transparent!important;
+ border:0!important;border-radius:12px!important;
+ filter:drop-shadow(0 8px 12px #0005)!important
+}
+#today.active .today-sections{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:20px!important;align-items:start!important
+}
+#today.active :is(.today-panel,.cabinet-quick){
+ background:#fff8eb!important;border:1px solid #d5b37f!important;
+ color:#12383b!important;border-radius:18px!important;padding:24px!important;
+ box-shadow:0 7px 20px #021d243b!important
+}
+#today.active :is(.today-panel,.cabinet-quick)>h3{
+ color:#123d42!important;font:600 clamp(26px,3vw,36px)/1.15 Georgia,serif!important;
+ border-bottom:1px solid #d7be94!important;padding-bottom:15px!important;margin:0 0 16px!important
+}
+#today.active .today-panel .tasklist{margin-top:12px!important}
+#today.active .compact-diary :is(.calendar-event,.task,.empty){
+ background:#fffef9!important;color:#12383c!important;
+ border:1px solid #e0ceb4!important;border-radius:13px!important;
+ box-shadow:0 3px 8px #092f3412!important
+}
+#today.active .cabinet-quick{margin-top:20px!important}
+#today.active .cabinet-quick-grid{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:12px!important
+}
+#today.active .cabinet-quick-grid button{
+ background:linear-gradient(160deg,#10535b,#06373c)!important;
+ border:1px solid #c8a05d!important;border-radius:12px!important;
+ color:#ffebc5!important;font:650 clamp(15px,2vw,20px)/1.2 Georgia,serif!important;
+ min-height:83px!important;text-align:center!important
+}
+#today.active .cabinet-quick-grid button span{display:block;font:27px/1.1 Georgia,serif!important;margin-bottom:6px}
+/* Other personal screens: compact title band, paper working areas and tactile brass outlines. */
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page]):not(#today)>h2,
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header{
+ margin:0 0 23px!important;
+ min-height:120px!important;
+ padding:30px 35px!important;
+ border:1px solid #d0a967!important;border-radius:18px!important;
+ background:linear-gradient(115deg,#093940,#12545a)!important;
+ box-shadow:0 7px 18px #001a235c!important;
+ text-align:left!important
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page]):not(#today)>h2,
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header h2{
+ color:#ffdfaf!important;font:500 clamp(39px,5vw,63px)/1.08 Georgia,serif!important
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header .note{
+ color:#ffe7bf!important;font-size:16px!important
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>h2::after,
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header::after{
+ content:none!important
+}
+/* Seven-day agenda: two roomy columns on desktop, one clear sequence on phone. */
+#this-week.active #weekDays{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ align-items:start!important;gap:18px!important
+}
+#this-week.active .week-day{
+ padding:20px!important;min-width:0!important;
+ border:1px solid #d1ab70!important;border-radius:17px!important;
+ background:#fff8ec!important;color:#12373c!important;
+ box-shadow:0 5px 16px #041e262b!important
+}
+#this-week.active .week-day h3{
+ color:#144349!important;font:600 clamp(22px,2.5vw,28px)/1.2 Georgia,serif!important;
+ border-bottom:1px solid #d9b986!important;padding-bottom:10px!important
+}
+#this-week.active .week-day h4{
+ color:#8d1d50!important;font:650 16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ margin:2px 0 6px!important
+}
+#this-week.active .calendar-event{background:#fffdf7!important;color:#12383c!important}
+/* Home: symmetrical illustrated entry points, not woodcut plaques. */
+#home.active .home-tiles{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:18px!important;margin:0!important
+}
+#home.active .home-tiles .tile{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ min-height:240px!important;padding:19px 14px!important;
+ border:1px solid #d5b583!important;border-radius:18px!important;
+ background:linear-gradient(155deg,#fffaf0,#f6ebdf)!important;
+ box-shadow:0 6px 20px #021b233d!important
+}
+#home.active .home-tiles .tile img{
+ display:block!important;width:min(100%,170px)!important;
+ height:140px!important;max-height:140px!important;object-fit:contain!important;
+ margin:0 0 10px!important;filter:none!important
+}
+#home.active .home-tiles .tile span{
+ color:#113d40!important;font:650 clamp(20px,2.2vw,27px)/1.15 Georgia,serif!important;
+ text-align:center!important
+}
+#home.active .home-tiles .tile::before,
+#home.active .home-tiles .tile::after{content:none!important}
+/* Notes/Brain Bank and All Tasks keep the actual editable content. */
+:is(#wishlist,#all-tasks,#all-home-tasks,#food,#shopping,#other-shopping).active
+:is(.panel,.note-index,.task-overview > section,.plan-day){
+ border:1px solid #d4b481!important;border-radius:16px!important;
+ background:#fff8ec!important;color:#11373a!important;
+ box-shadow:0 6px 16px #011b233d!important
+}
+#wishlist.active :is(.note-index,#noteEditor,#brainBank){padding:20px!important}
+#wishlist.active :is(#unfiledNotesTitle,#brainBankTitle){
+ font:650 clamp(25px,3vw,32px)/1.14 Georgia,serif!important;color:#113d40!important
+}
+#wishlist.active #brainBank::before{content:none!important}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])
+:is(.panel,.week-day,.plan-day)>h3::before{content:none!important}
+/* Mobile: preserve the six tabs and legibility without horizontal scrolling. */
+@media(max-width:799px){
+ .app:has(.screen.active:not([data-work-page])){padding:0 12px 120px!important}
+ .app:has(.screen.active:not([data-work-page])) .page-toolbar{
+   padding:16px 7px 12px!important;min-height:98px!important
+ }
+ .app:has(.screen.active:not([data-work-page])) .page-toolbar:before{
+   opacity:.18;background-size:auto 78px
+ }
+ .app:has(.screen.active:not([data-work-page])) .today-brand{
+   font-size:clamp(35px,8vw,48px)!important
+ }
+ .app:has(.screen.active:not([data-work-page])) .hq-tagline{
+   font-size:clamp(10px,2.4vw,13px)!important;letter-spacing:.03em!important;margin-top:5px!important
+ }
+ .app:has(.screen.active:not([data-work-page])) .google-calendar-link{
+   font-size:11px!important;padding:7px!important;min-height:37px!important
+ }
+ .app:has(.screen.active:not([data-work-page]))>nav.bottom{
+   position:fixed!important;top:auto!important;left:50%!important;
+   bottom:env(safe-area-inset-bottom,0px)!important;
+   transform:translateX(-50%)!important;
+   width:min(560px,100%)!important;max-width:100%!important;
+   border-radius:12px 12px 0 0!important;gap:3px!important;
+   padding:5px 3px!important;margin:0!important;z-index:100!important
+ }
+ .app:has(.screen.active:not([data-work-page]))>nav.bottom>button:not([hidden]){
+   min-height:55px!important;font:700 clamp(9px,2.1vw,12px)/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+   padding:5px 0!important
+ }
+ .app:has(.screen.active:not([data-work-page]))>nav.bottom>button::before{
+   font-size:19px!important;margin-bottom:3px!important
+ }
+ .app:has(.screen.active:not([data-work-page]))>nav.bottom .notes-nav img{
+   width:19px!important;height:19px!important;margin-bottom:3px!important
+ }
+ .app:has(.screen.active:not([data-work-page])) .thought-capture{
+   padding:10px!important;margin:8px 0 17px!important
+ }
+ .app:has(.screen.active:not([data-work-page])) .thought-capture .thought-entry{gap:7px!important}
+ .app:has(.screen.active:not([data-work-page])) .thought-capture input{
+   padding:10px!important;font-size:15px!important
+ }
+ .app:has(.screen.active:not([data-work-page])) .thought-capture button{
+   padding:8px!important;font-size:13px!important;min-height:45px!important
+ }
+ #today.active .cabinet-heading{
+   min-height:0!important;grid-template-columns:minmax(0,1fr) minmax(85px,34%)!important;
+   gap:10px!important;padding:16px!important;margin:0 0 16px!important
+ }
+ #today.active .cabinet-heading h2{font-size:clamp(35px,9vw,50px)!important}
+ #today.active .cabinet-heading-copy p{font-size:12px!important}
+ #today.active .cabinet-heading-copy time{font-size:13px!important;margin-top:8px!important;padding:5px 10px!important}
+ #today.active .cabinet-art{height:110px!important;max-height:110px!important}
+ #today.active .today-sections{grid-template-columns:1fr!important;gap:13px!important}
+ #today.active :is(.today-panel,.cabinet-quick){padding:15px!important;border-radius:14px!important}
+ #today.active :is(.today-panel,.cabinet-quick)>h3{font-size:25px!important}
+ #today.active .cabinet-quick-grid{gap:5px!important}
+ #today.active .cabinet-quick-grid button{font-size:12px!important;min-height:69px!important;padding:7px 3px!important}
+ #this-week.active #weekDays{grid-template-columns:1fr!important;gap:12px!important}
+ #home.active .home-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #home.active .home-tiles .tile{min-height:160px!important;padding:12px 8px!important}
+ #home.active .home-tiles .tile img{width:min(100%,108px)!important;height:92px!important;max-height:92px!important}
+ #home.active .home-tiles .tile span{font-size:16px!important}
+ .app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page]):not(#today)>h2,
+ .app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header{
+   min-height:0!important;padding:20px!important
+ }
+ .app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page]):not(#today)>h2,
+ .app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header h2{
+   font-size:clamp(32px,8vw,43px)!important
+ }
+}
+@media(max-width:350px){
+ .app:has(.screen.active:not([data-work-page]))>nav.bottom>button:not([hidden]){font-size:9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .app:has(.screen.active:not([data-work-page])) *{transition:none!important}
+}
