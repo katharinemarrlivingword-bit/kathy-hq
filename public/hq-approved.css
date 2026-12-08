@@ -453,10 +453,18 @@ body:has(.app .screen.active:not([data-work-page])) { background: #041f1e !impor
 .cabinet-dashboard .cabinet-paper .tasklist strong { overflow-wrap: anywhere; }
 .cabinet-dashboard .cabinet-paper .tasklist .today-task-summary { align-items: baseline; }
 .cabinet-dashboard .cabinet-paper .tasklist .calendar-event summary { padding: 3px !important; }
+#today #diaryEvents > .calendar-event,
+#all-tasks .cabinet-task-panel .tasklist > .cabinet-task-row {
+  padding-block: 0 !important;
+}
 #today #diaryEvents .calendar-event summary {
   grid-template-columns: minmax(54px, auto) minmax(0, 1fr);
-  padding: 3px 28px 3px 3px !important;
+  gap: 7px;
+  min-height: 44px;
+  padding: 4px 26px 4px 3px !important;
 }
+#today #diaryEvents .calendar-event summary::after { right: 7px; }
+#today #diaryEvents .calendar-event summary :is(strong, .event-time) { line-height: 1.25; }
 .cabinet-dashboard .cabinet-paper .tasklist button { overflow-wrap: anywhere; }
 .cabinet-dashboard .cabinet-paper .tasklist .today-task-when { color: #7d133b; }
 .cabinet-dashboard .cabinet-paper .tasklist > .cabinet-task-row {
@@ -475,6 +483,40 @@ body:has(.app .screen.active:not([data-work-page])) { background: #041f1e !impor
 .cabinet-task-row .task-title-button { display: block; padding: 0 !important; min-height: 28px !important; }
 .cabinet-task-row .task-metadata { display: flex; flex-wrap: wrap; font-size: .79rem; }
 .cabinet-task-row .task-list-label { display: none; }
+#all-tasks .cabinet-task-panel .cabinet-task-row {
+  grid-template-columns: 39px minmax(0, 1fr) 39px;
+  align-items: center;
+  column-gap: 3px;
+  row-gap: 0;
+}
+#all-tasks .cabinet-task-panel .task-heading {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(6.5rem);
+  align-items: center;
+  column-gap: 7px;
+  padding: 0 !important;
+}
+#all-tasks .cabinet-task-panel .task-title-button {
+  grid-area: 1 / 1;
+  min-height: 44px !important;
+  padding-block: 4px !important;
+}
+#all-tasks .cabinet-task-panel .task-metadata {
+  grid-area: 1 / 2;
+  justify-content: flex-end;
+  text-align: right;
+}
+#all-tasks .cabinet-task-panel .task-metadata small { margin: 0; }
+#all-tasks .cabinet-task-panel .overdue-label {
+  grid-column: 1;
+  justify-self: start;
+  margin-bottom: 4px;
+}
+#all-tasks .cabinet-task-panel :is(.cabinet-task-complete, .today-task-actions > summary) {
+  width: 39px;
+  min-height: 44px;
+}
 .cabinet-task-row > .cabinet-task-complete {
   display: grid;
   place-content: center;
@@ -517,6 +559,31 @@ body:has(.app .screen.active:not([data-work-page])) { background: #041f1e !impor
   margin: 3px 0 0;
 }
 
+
+@media (max-width: 480px) {
+  #all-tasks .cabinet-task-panel .task-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: stretch;
+    justify-content: center;
+    min-height: 44px;
+    padding: 3px 0 !important;
+  }
+  #all-tasks .cabinet-task-panel .task-title-button {
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+  #all-tasks .cabinet-task-panel .task-title-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  #all-tasks .cabinet-task-panel .task-metadata {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
 
 .cabinet-week-days { display: block; padding: 0; }
 .cabinet-week-days .week-day {
