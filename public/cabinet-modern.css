@@ -316,3 +316,160 @@ body:has(.screen.active:not([data-work-page])){background:radial-gradient(ellips
   color:#173e40!important;
   font-weight:800;
 }
+
+
+/* 2026-12-08 approved mockup rebuild.
+   Personal screens only. Work screens, data, navigation IDs and integrations remain unchanged. */
+.app:has(.screen.active:not([data-work-page])) {
+  max-width:1180px!important;
+  background:
+    radial-gradient(circle at 12% 0%,#1e6669 0,transparent 30%),
+    radial-gradient(circle at 92% 10%,#174f55 0,transparent 33%),
+    linear-gradient(145deg,#082d33,#0d4449 72%,#072b32)!important;
+  color:#fff5df!important;
+  padding-inline:clamp(12px,3vw,34px)!important;
+}
+.app:has(.screen.active:not([data-work-page])) .page-toolbar {
+  min-height:92px!important;
+  margin:0 0 0!important;
+  padding:15px 20px 12px!important;
+  background:
+    linear-gradient(90deg,#0b343bdb,#0b343b55),
+    url("/images/curious-cabinet-ornate.svg") right center/auto 100% no-repeat!important;
+  border:1px solid #c9a05a!important;
+  border-radius:17px 17px 0 0!important;
+  box-shadow:0 7px 20px #021d2380!important;
+}
+.app:has(.screen.active:not([data-work-page])) .today-brand {
+  color:#f8dfac!important;
+  font:500 clamp(31px,5vw,52px)/1 Georgia,serif!important;
+  letter-spacing:.02em!important;
+}
+.app:has(.screen.active:not([data-work-page])) .google-calendar-link {
+  color:#173e40!important;
+  background:#fff8e9!important;
+  border:1px solid #c9a05a!important;
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture {
+  margin:0 0 12px!important;
+  padding:10px 16px!important;
+  background:#fff8e91c!important;
+  border:1px solid #c9a05a!important;
+  border-top:0!important;
+  border-radius:0 0 13px 13px!important;
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture label {color:#f5deae!important}
+.app:has(.screen.active:not([data-work-page])) .bottom {
+  position:relative!important;
+  inset:auto!important;
+  left:auto!important;
+  top:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  width:100%!important;
+  margin:0 0 18px!important;
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  background:#082e35!important;
+  border:1px solid #c9a05a!important;
+  border-radius:13px!important;
+  box-shadow:0 5px 16px #021d2380!important;
+  padding:5px!important;
+  gap:4px!important;
+  order:0!important;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom > button {
+  min-height:58px!important;
+  color:#f9e9c4!important;
+  background:#0d454c!important;
+  border:1px solid #b69155!important;
+  border-radius:9px!important;
+  font:700 clamp(10px,1.35vw,15px)/1.15 Georgia,serif!important;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom > button.active:not([data-screen="work"]) {
+  background:linear-gradient(145deg,#b6195c,#801039)!important;
+  color:#fff9eb!important;
+  border:2px solid #e0b56c!important;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom > button[data-screen="work"] {
+  background:#164c3d!important;color:#fff7e3!important;border-color:#b99a61!important;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom > button::before {display:block!important}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>h2,
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>header.week-header {
+  margin:0 0 15px!important;
+  padding:24px clamp(18px,3vw,34px)!important;
+  background:linear-gradient(120deg,#0b3b42,#16575c)!important;
+  border:1px solid #c9a05a!important;
+  border-radius:15px!important;
+  color:#f7dfad!important;
+  box-shadow:0 5px 17px #021d2380!important;
+}
+.app:has(.screen.active:not([data-work-page])) .screen.active:not([data-work-page])>h2 {
+  font:500 clamp(32px,5vw,56px)/1.05 Georgia,serif!important;
+}
+#all-tasks.active > section {
+  min-width:0!important;
+  margin:0!important;
+  padding:15px!important;
+  background:#fff8eb!important;
+  color:#173e40!important;
+  border:1px solid #cfad70!important;
+  border-radius:14px!important;
+  box-shadow:0 4px 14px #021d2330!important;
+}
+#all-tasks.active > section > h3 {
+  margin:0 0 10px!important;
+  padding-bottom:8px!important;
+  color:#17454a!important;
+  border-bottom:1px solid #d6bd91!important;
+  font:700 22px/1.1 Georgia,serif!important;
+}
+#all-tasks.active > section .tasklist {gap:7px!important}
+#all-tasks.active .tasklist .inbox-item {
+  border-radius:9px!important;
+  border:1px solid #d7c39e!important;
+  background:#fffdf7!important;
+  color:#173e40!important;
+  box-shadow:none!important;
+}
+#all-tasks.active .tasklist .inbox-item[data-task-group="Work"] {
+  background:#2b574e!important;color:#fff8e9!important;border-color:#2b574e!important;
+}
+#all-tasks.active .tasklist .inbox-item[data-task-group="Home"] {
+  background:#9e164d!important;color:#fff8e9!important;border-color:#9e164d!important;
+}
+#all-tasks.active .tasklist .inbox-item :is(button,summary) {color:inherit!important}
+#all-tasks.active .tasklist .inbox-item .task-list-label,
+#all-tasks.active .tasklist .inbox-item .overdue-label {
+  background:#f0d7a2!important;color:#173e40!important;border-radius:6px!important;
+}
+#home.active .home-tiles,
+#this-week.active #weekDays {
+  gap:14px!important;
+}
+#home.active .home-tiles .tile {
+  min-height:165px!important;
+  background:linear-gradient(155deg,#fffaf0,#f1e4d4)!important;
+  border:1px solid #c9a05a!important;
+  border-radius:14px!important;
+  box-shadow:0 4px 14px #021d2330!important;
+}
+#home.active .home-tiles .tile span {
+  color:#173e40!important;
+  font:700 clamp(16px,2vw,21px)/1.15 Georgia,serif!important;
+}
+@media(min-width:800px){
+  .app:has(.screen.active:not([data-work-page])) .bottom {margin-top:0!important}
+  #all-tasks.active,
+  #this-week.active #weekDays {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important}
+  #all-tasks.active > h2 {grid-column:1/-1!important}
+  #home.active .home-tiles {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:799px){
+  .app:has(.screen.active:not([data-work-page])) .page-toolbar {min-height:78px!important}
+  .app:has(.screen.active:not([data-work-page])) .bottom > button {min-height:55px!important}
+  #all-tasks.active,
+  #this-week.active #weekDays {display:grid!important;grid-template-columns:1fr!important}
+  #home.active .home-tiles {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
