@@ -219,3 +219,93 @@ body:has(.screen.active:not([data-work-page])){background:radial-gradient(ellips
 @media(prefers-reduced-motion:reduce){
  .app:has(.screen.active:not([data-work-page])) *{scroll-behavior:auto!important;transition:none!important}
 }
+
+/* 2026-12-08 live screenshot correction.
+   Older cabinet-finish.css has stronger :not([data-screen="work"]) selectors.
+   The old cream background survives unless the full navigation state is reset.
+   Scope excludes all Work screens and all user data. */
+.app:has(.screen.active:not([data-work-page])) .bottom {
+  background:#092f35 !important;
+  border:1px solid #c9a05a !important;
+  box-shadow:0 6px 22px #001c2380 !important;
+  padding:6px !important;
+  gap:5px !important;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom > button:not([data-screen="work"]),
+.app:has(.screen.active:not([data-work-page])) .bottom > button:not([data-screen="work"]):not(.active) {
+  background:#0b3c43 !important;
+  color:#fff1cf !important;
+  border:1px solid #a78349 !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+  opacity:1 !important;
+  font-size:clamp(11px,1.35vw,15px) !important;
+  font-weight:750 !important;
+  letter-spacing:0 !important;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom > button.active:not([data-screen="work"]),
+.app:has(.screen.active:not([data-work-page])) .bottom > button.active:not([data-screen="work"]):not(:disabled) {
+  background:linear-gradient(145deg,#b6195c,#85113d) !important;
+  color:#fff9eb !important;
+  border:2px solid #d6aa66 !important;
+  box-shadow:inset 0 0 0 1px #ffffff20 !important;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom > button[data-screen="work"] {
+  background:#16513f !important;
+  color:#fff5da !important;
+  border:1px solid #bba06c !important;
+  box-shadow:none !important;
+  font-size:clamp(11px,1.35vw,15px) !important;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom > button[hidden] {display:none!important}
+.app:has(.screen.active:not([data-work-page])) .bottom > button:focus-visible {
+  outline:3px solid #f4c35d!important;
+  outline-offset:2px;
+}
+.app:has(.screen.active:not([data-work-page])) .bottom > button[data-screen="today"]::before {content:"◷" !important; color:inherit!important}
+.app:has(.screen.active:not([data-work-page])) .bottom > button[data-screen="this-week"]::before {content:"▦" !important; color:inherit!important}
+.app:has(.screen.active:not([data-work-page])) .bottom > button[data-screen="home"]::before {content:"⌂" !important; color:inherit!important}
+.app:has(.screen.active:not([data-work-page])) .bottom > button[data-screen="all-tasks"]::before {content:"✓" !important; color:inherit!important}
+.app:has(.screen.active:not([data-work-page])) .bottom > button[data-screen="work"]::before {content:"▣" !important; color:inherit!important}
+/* Keep a distinct visual hierarchy and avoid burying the thought-capture field. */
+@media(min-width:800px){
+ .app:has(.screen.active:not([data-work-page])) .page-toolbar {
+   margin-bottom:114px!important;
+ }
+ .app:has(.screen.active:not([data-work-page])) .bottom {
+   top:90px !important;
+   bottom:auto !important;
+   position:absolute !important;
+   grid-template-columns:repeat(6,minmax(0,1fr)) !important;
+ }
+ .app:has(.screen.active:not([data-work-page])) .bottom > button {
+   min-height:68px !important;
+   font-family:Georgia,serif !important;
+   font-size:clamp(13px,1.55vw,18px) !important;
+ }
+}
+@media(max-width:799px){
+ .app:has(.screen.active:not([data-work-page])) .bottom {
+   position:fixed !important;
+   top:auto!important;
+   bottom:env(safe-area-inset-bottom,0px)!important;
+   grid-template-columns:repeat(6,minmax(0,1fr))!important;
+   width:min(560px,100%)!important;
+   padding:5px 3px!important;
+   gap:2px!important;
+ }
+ .app:has(.screen.active:not([data-work-page])) .bottom > button {
+   font-size:clamp(10px,2.4vw,12px)!important;
+   min-height:55px!important;
+   padding:7px 1px!important;
+   overflow-wrap:normal!important;
+ }
+}
+/* Ensure buttons and labels in the thought capture never vanish against teal. */
+.app:has(.screen.active:not([data-work-page])) .thought-capture label {color:#ffe6ad!important}
+.app:has(.screen.active:not([data-work-page])) .thought-capture input {
+ background:#fffaf0!important;color:#16373c!important;
+}
+.app:has(.screen.active:not([data-work-page])) .thought-capture button {
+ background:#9e164d!important;color:#fff!important;
+}
