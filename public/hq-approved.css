@@ -611,6 +611,13 @@ body:has(.app .screen.active:not([data-work-page])) { background: #041f1e !impor
 }
 .cabinet-week-days .week-day > div { min-width: 0; padding: 0 6px; }
 .cabinet-week-days .week-day > div + div { border-left: 1px solid #d7b88f66; }
+/* An occupied diary can use the space from an empty task list. */
+.cabinet-week-days .week-day:has(> .week-day-diary .calendar-event):has(> .week-day-tasks .empty:only-child) > .week-day-tasks {
+  display: none;
+}
+.cabinet-week-days .week-day:has(> .week-day-diary .calendar-event):has(> .week-day-tasks .empty:only-child) > .week-day-diary {
+  grid-column: 2 / -1;
+}
 #this-week #weekDays .tasklist { margin: 0 !important; }
 .cabinet-dashboard .cabinet-week-days .tasklist > :first-child { border-top-color: transparent !important; }
 #this-week #weekDays .tasklist > .empty {
