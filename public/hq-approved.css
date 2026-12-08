@@ -426,6 +426,11 @@ body:has(.app .screen.active:not([data-work-page])) { background: #041f1e !impor
   margin: 6px 0 0 !important;
   min-width: 0;
 }
+/* Keep diary entries and the two All Tasks groups in full-width rows. */
+#today #diaryEvents,
+#all-tasks .cabinet-task-panel > .tasklist {
+  grid-template-columns: minmax(0, 1fr);
+}
 .cabinet-dashboard .cabinet-paper .tasklist > :is(.task, .calendar-event, .empty, .no-events) {
   margin: 0 !important;
   padding: 6px 3px !important;
@@ -448,6 +453,10 @@ body:has(.app .screen.active:not([data-work-page])) { background: #041f1e !impor
 .cabinet-dashboard .cabinet-paper .tasklist strong { overflow-wrap: anywhere; }
 .cabinet-dashboard .cabinet-paper .tasklist .today-task-summary { align-items: baseline; }
 .cabinet-dashboard .cabinet-paper .tasklist .calendar-event summary { padding: 3px !important; }
+#today #diaryEvents .calendar-event summary {
+  grid-template-columns: minmax(54px, auto) minmax(0, 1fr);
+  padding: 3px 28px 3px 3px !important;
+}
 .cabinet-dashboard .cabinet-paper .tasklist button { overflow-wrap: anywhere; }
 .cabinet-dashboard .cabinet-paper .tasklist .today-task-when { color: #7d133b; }
 .cabinet-dashboard .cabinet-paper .tasklist > .cabinet-task-row {
