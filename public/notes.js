@@ -100,7 +100,7 @@
     if (!text) { thoughtInput.focus(); return; }
     const id = crypto.randomUUID();
     const notes = { ...notesFoodActions.read('notes'), [id]: noteFromText(text, Date.now()) };
-    if (!notesFoodActions.update('notes', notes, thoughtStatus, 'Saved to Notes.')) return;
+    if (!notesFoodActions.update('notes', notes, thoughtStatus, 'Saved to Inbox.')) return;
     thoughtForm.reset();
     if (screen.classList.contains('active')) {
       element('noteSearch').value = '';
@@ -147,9 +147,8 @@
     drawBankTitle();
     if (!draft.lines.length) draft.lines = [emptyLine()];
     const due = element('noteInboxDue');
-    const date = draft.inboxDue && new Date(draft.inboxDue.length === 10 ? draft.inboxDue + 'T12:00:00' : draft.inboxDue);
-    due.hidden = !date || Number.isNaN(+date);
-    due.textContent = due.hidden ? '' : 'Original Inbox due date · ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+    due.textContent = noteDueLabel(draft.inboxDue);
+    due.hidden = !due.textContent;
     editor.hidden = Boolean(card || draft.deleted || draft.filed);
     share.hidden = true;
     closeTaskForm();
@@ -164,6 +163,10 @@
   function save(feedback = status) {
     if (!active || (!lastSaved && !draft.title.trim() && !draft.lines.some(line => line.text.trim()))) return true;
     dirty = true;
+    if (draft.brainBank && !draft.title.trim()) {
+      feedback.textContent = 'Brain Bank notes need a title.';
+      return false;
+    }
     const notes = notesFoodActions.read('notes');
     if (notes[active] !== lastSaved && JSON.stringify(notes[active]) !== JSON.stringify(lastSaved)) {
       feedback.textContent = 'This note changed on another device. Your draft is still open.';
@@ -236,6 +239,14 @@
     if (input.scrollHeight) input.style.height = input.scrollHeight + 2 + 'px';
   }
 
+  function noteDueKey(value) {
+    if (typeof value !== 'string' || !Number.isFinite(Date.parse(value)) || Date.parse(value) <= 0) return '';
+    return dateKey(value.length === 10 ? value + 'T12:00:00' : value) || '';
+  }
+  function noteDueLabel(value) {
+    const key = noteDueKey(value);
+    return key ? 'Due ' + new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(key + 'T12:00:00')) : '';
+  }
   function drawNotePreview(button, id, note, deleted = false) {
     const preview = document.createElement('span');
     preview.className = 'note-preview';
@@ -252,6 +263,13 @@
     } else preview.textContent = noteText(note).trim() || 'Empty note';
     info.textContent = deleted ? 'Restore' : note.pinned ? 'Pinned' : '';
     button.replaceChildren(preview);
+    const dueLabel = noteDueLabel(note.inboxDue);
+    if (dueLabel) {
+      const due = document.createElement('small');
+      due.className = 'note-due';
+      due.textContent = dueLabel;
+      button.append(due);
+    }
     if (info.textContent) button.append(info);
     if (!deleted && id === active && !editor.hidden) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
@@ -299,13 +317,13 @@
     if (!notes.length) {
       const empty = document.createElement('p');
       empty.className = 'note';
-      empty.textContent = query ? 'No matching notes.' : 'No unfiled notes.';
+      empty.textContent = query ? 'No matching notes.' : 'Inbox is empty.';
       noteList.append(empty);
     }
   }
 
   function drawCabinetReminders(notes) {
-    const pinned = notes.filter(([, note]) => note.pinned && !note.deleted && !note.filed).slice(0, 5);
+    const pinned = notes.filter(([, note]) => note.pinned && !note.deleted && !note.filed);
     for (const list of document.querySelectorAll('[data-cabinet-notes]')) {
       const items = pinned.map(([id, note]) => {
         const item = document.createElement('li');
@@ -330,7 +348,7 @@
 
   function drawList() {
     const query = element('noteSearch').value.trim().toLowerCase();
-    const all = Object.entries(notesFoodActions.read('notes'))
+    const all = Object.entries(notesFoodActions.read('notes')).filter(([, note]) => !note.monthEndQuery)
       .sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
     drawCabinetReminders(all);
     const notes = all.filter(([, note]) => !note.deleted && !note.filed && (!query || noteText(note).toLowerCase().includes(query)));
@@ -396,7 +414,7 @@
     const feedback = card?.querySelector('.note-inline-feedback .note') || actionStatus;
     if (!note || !notesFoodActions.update('notes', { ...notes, [id]: { ...note, filed: true, edited: Date.now() } }, feedback, '') ||
         notesFoodActions.read('notes')[id]?.filed !== true) {
-      feedback.textContent = message + ' The note is still in Notes because it couldn’t be updated.';
+      feedback.textContent = message + ' The note is still in Inbox because it couldn’t be updated.';
       return false;
     }
     const resume = card?.isConnected ? resumeAtNote(card, keepPlace) : null;
@@ -441,7 +459,7 @@
     delete taskForm.dataset.workTask;
   }
 
-  taskDate.onchange = () => showTaskDiary(taskDate.value || todayKey());
+  taskDate.onchange = () => { if (taskSchedule.open) showTaskDiary(taskDate.value || todayKey()); };
   taskSchedule.ontoggle = () => {
     if (taskSchedule.open && !taskForm.hidden) showTaskDiary(taskDate.value || todayKey());
   };
@@ -456,6 +474,7 @@
     taskForm.toggleAttribute('data-work-task', work);
     element('noteTaskHeading').textContent = work ? 'Add a Work task' : 'Add a Home task';
     taskTitle.value = name;
+    taskDate.value = noteDueKey(draft.inboxDue);
     actionStatus.textContent = '';
     taskForm.hidden = false;
     const picker = dateChoices('Choose a day', day => {
@@ -463,7 +482,7 @@
       showTaskDiary(day);
     });
     element('noteTaskDiaryControls').replaceChildren(picker);
-    picker.open = true;
+    taskSchedule.open = false;
     taskTitle.focus();
     taskTitle.select();
   }
@@ -654,6 +673,103 @@
   for (const button of editor.querySelectorAll('[data-note-destination]')) {
     button.onclick = () => addFromNote(button);
   }
+
+  const bankNewForm = element('brainBankNewForm');
+  bankNewForm.onsubmit = event => {
+    event.preventDefault();
+    if (dirty && !save()) return;
+    const title = element('brainBankNewTitle').value.trim();
+    const format = element('brainBankNewFormat').value === 'check' ? 'check' : 'text';
+    if (!title) return;
+    const id = crypto.randomUUID();
+    const note = { title, brainBank: true, lines: [{ ...emptyLine(), style: format }], pinned: false, edited: Date.now() };
+    const feedback = element('brainBankNewStatus');
+    const notes = { ...notesFoodActions.read('notes'), [id]: note };
+    if (!notesFoodActions.update('notes', notes, feedback, 'Note created.')) return;
+    bankNewForm.reset();
+    element('noteSearch').value = '';
+    select(id);
+    editor.scrollIntoView({ block: 'start' });
+    focusLine(0);
+  };
+
+  // Independent synced note records, excluded from the Inbox and Brain Bank.
+  const queryForm = element('monthEndQueryForm');
+  const queryInput = element('monthEndQueryInput');
+  const queryStatus = element('monthEndQueryStatus');
+  const queryList = element('monthEndQueryList');
+  const querySave = element('monthEndQuerySave');
+  const queryCancel = element('monthEndQueryCancel');
+  let editingQuery;
+  function resetQueryForm() {
+    editingQuery = undefined;
+    queryForm.reset();
+    querySave.textContent = 'Add';
+    queryCancel.hidden = true;
+  }
+  queryCancel.onclick = () => { resetQueryForm(); queryStatus.textContent = ''; };
+  function renderMonthQueries() {
+    const queries = Object.entries(notesFoodActions.read('notes')).filter(([, note]) => note.monthEndQuery && !note.deleted)
+      .sort(([, a], [, b]) => (a.queryCreated || a.edited) - (b.queryCreated || b.edited));
+    queryList.replaceChildren(...queries.map(([id, note]) => {
+      const li = document.createElement('li');
+      const words = document.createElement('span');
+      words.textContent = note.lines.map(line => line.text).join('\n');
+      const edit = document.createElement('button');
+      edit.type = 'button'; edit.className = 'hq-query-action'; edit.textContent = 'Edit';
+      edit.setAttribute('aria-label', 'Edit ' + words.textContent);
+      edit.onclick = () => {
+        if (queryInput.value.trim() && (!editingQuery || editingQuery.id !== id) &&
+            !window.confirm('Replace the unsaved query text?')) return;
+        editingQuery = { id, original: JSON.stringify(note) };
+        queryInput.value = words.textContent;
+        querySave.textContent = 'Save';
+        queryCancel.hidden = false;
+        queryInput.focus();
+      };
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.className = 'hq-query-action'; remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove ' + words.textContent);
+      remove.onclick = () => {
+        const notes = notesFoodActions.read('notes');
+        if (JSON.stringify(notes[id]) !== JSON.stringify(note)) {
+          queryStatus.textContent = 'This query changed. Review it and try again.';
+          renderMonthQueries();
+          return;
+        }
+        if (!window.confirm('Remove this month end query?')) return;
+        if (notesFoodActions.update('notes', { ...notes, [id]: { ...note, deleted: Date.now(), edited: Date.now() } }, queryStatus, 'Query removed.')) {
+          if (editingQuery?.id === id) resetQueryForm();
+          renderMonthQueries();
+        }
+      };
+      li.append(words, edit, remove);
+      return li;
+    }));
+    if (!queries.length) {
+      const empty = document.createElement('li'); empty.className = 'note'; empty.textContent = 'No month end queries yet.';
+      queryList.append(empty);
+    }
+  }
+  queryForm.onsubmit = event => {
+    event.preventDefault();
+    const text = queryInput.value.trim();
+    if (!text) return;
+    const notes = notesFoodActions.read('notes');
+    const id = editingQuery?.id || crypto.randomUUID();
+    if (editingQuery && JSON.stringify(notes[id]) !== editingQuery.original) {
+      queryStatus.textContent = 'This query changed on another device. Your draft is still here. Cancel and reopen it.';
+      return;
+    }
+    const note = { ...notes[id], title: '', lines: [{ ...emptyLine(), text }], pinned: false, monthEndQuery: true, queryCreated: notes[id]?.queryCreated || Date.now(), edited: Date.now() };
+    if (!notesFoodActions.update('notes', { ...notes, [id]: note }, queryStatus, 'Query saved.')) return;
+    resetQueryForm();
+    renderMonthQueries();
+    queryInput.focus();
+  };
+  document.addEventListener('kathy-sync-applied', renderMonthQueries);
+  element('today').addEventListener('screen-shown', renderMonthQueries);
+  renderMonthQueries();
 
   function savedNumbers() {
     try { return JSON.parse(localStorage.getItem(numbersKey) || '{}'); } catch { return {}; }
