@@ -376,15 +376,13 @@
     drawList();
   }
 
-  function resumeAtNote(card, message, keepPlace = false) {
+  function resumeAtNote(card, keepPlace = false) {
     const next = card.nextElementSibling;
     const nearby = next || card.previousElementSibling;
     const holdPosition = screen.classList.contains('active') && (keepPlace || card.contains(document.activeElement));
     const top = Math.max(12, card.getBoundingClientRect().top);
     return () => {
-      if (nearby?.isConnected) nearby.querySelector('.note-inline-feedback').append(filedStatus);
-      else noteList.before(filedStatus);
-      filedStatus.textContent = message;
+      // Keep confirmation in its own status region, never in another note's card.
       if (!holdPosition) return;
       if (next?.isConnected) window.scrollBy(0, next.getBoundingClientRect().top - top);
       (nearby?.querySelector('[data-note-destination="work-undated"]') || element('noteSearch'))
@@ -396,19 +394,18 @@
     const notes = notesFoodActions.read('notes');
     const note = notes[id];
     const feedback = card?.querySelector('.note-inline-feedback .note') || actionStatus;
-    if (!note || !notesFoodActions.update('notes', { ...notes, [id]: { ...note, filed: true } }, feedback, '')) {
+    if (!note || !notesFoodActions.update('notes', { ...notes, [id]: { ...note, filed: true, edited: Date.now() } }, feedback, '') ||
+        notesFoodActions.read('notes')[id]?.filed !== true) {
       feedback.textContent = message + ' The note is still in Notes because it couldn’t be updated.';
       return false;
     }
-    const resume = card?.isConnected ? resumeAtNote(card, message, keepPlace) : null;
+    const resume = card?.isConnected ? resumeAtNote(card, keepPlace) : null;
     const wasOpen = active === id;
     if (wasOpen) clearEditor();
     drawList();
+    filedStatus.textContent = message;
     if (resume) resume();
-    else {
-      actionStatus.textContent = message;
-      if (wasOpen && screen.classList.contains('active')) element('noteSearch').focus({ preventScroll: true });
-    }
+    else if (wasOpen && screen.classList.contains('active')) element('noteSearch').focus({ preventScroll: true });
     return true;
   }
 
@@ -532,28 +529,44 @@
     const previous = draft;
     const wasDirty = dirty;
     const card = inlineCard;
-    const resume = card ? resumeAtNote(card, 'Added to Brain Bank.', true) : null;
+    const resume = card?.isConnected ? resumeAtNote(card, true) : null;
     draft = { ...draft, title, brainBank: true };
     if (!save(bankSaveStatus)) {
       draft = previous;
       dirty = wasDirty;
       return;
     }
+    if (notesFoodActions.read('notes')[active]?.brainBank !== true) {
+      bankSaveStatus.textContent = 'Could not confirm the Brain Bank save. Your note is still available.';
+      return;
+    }
     bankDialog.close();
-    if (resume) {
+    const message = 'Added “' + title + '” to Brain Bank.';
+    if (card) {
       clearEditor();
-      resume();
+      drawList();
+      filedStatus.textContent = message;
+      if (resume) resume();
       return;
     }
     drawBankTitle();
     status.textContent = draft.pinned ? 'Saved · Pinned' : 'Saved';
     bankTitle.focus();
-    actionStatus.textContent = 'Added to Brain Bank.';
+    actionStatus.textContent = message;
   };
 
   async function addFromNote(button, id = active, card) {
     const destination = button.dataset.noteDestination;
     if (!id || filingNotes.has(id)) return;
+    // A card can become stale when another device updates the same note.
+    if (card) {
+      const current = notesFoodActions.read('notes')[id];
+      if (!current || current.deleted || current.filed || current.brainBank) {
+        refreshNotes();
+        return;
+      }
+    }
+    filedStatus.textContent = '';
     if (card && (id !== active || card !== inlineCard)) {
       if (dirty && !save()) return;
       const top = card.getBoundingClientRect().top;
@@ -624,8 +637,11 @@
         }
       } else {
         const target = hqLists.find(list => list.id === destination);
-        fileLocally({ title: name, note: fullText, created: Date.now() }, target);
-        finishFiling(id, 'Added to ' + target.name + '.', card);
+        const taskId = 'note-backburner:' + id;
+        if (!readCapturedInbox().some(item => item.id === taskId)) {
+          fileLocally({ id: taskId, title: name, note: fullText, created: Date.now() }, target);
+        }
+        finishFiling(id, 'Added “' + name + '” to ' + target.name + '.', card);
       }
     } catch (error) {
       feedback.textContent = error.message || 'Could not add that item.';
