@@ -65,20 +65,35 @@
     const saved = notesFoodActions.read('notes');
     const notes = { ...saved };
     const seen = new Map();
+    const seenRemote = new Set();
+    let changed = false;
     const localInbox = readCapturedInbox().filter(item => sectionId(item) === 'inbox');
     for (const [source, items] of [['ticktick', tickTickInbox], ['local', localInbox]]) {
       for (const item of items) {
         if (typeof item.title !== 'string' || !item.title.trim()) continue;
         const remoteId = source === 'ticktick' ? item.id : item.source?.id;
+        if (remoteId && seenRemote.has(remoteId)) continue;
+        if (remoteId) seenRemote.add(remoteId);
         const identity = remoteId ? 'ticktick:' + remoteId
           : 'local:' + (item.id || JSON.stringify([item.title, item.created]));
         const occurrence = remoteId ? 0 : (seen.get(identity) || 0);
         if (!remoteId) seen.set(identity, occurrence + 1);
         const id = 'inbox:' + JSON.stringify([identity, occurrence]);
-        if (Object.hasOwn(notes, id)) continue;
+        const due = taskDateValue(item.dueDate);
+        if (Object.hasOwn(notes, id)) {
+          const previous = notes[id];
+          // Refresh only the imported deadline, never the user's edited note content.
+          if (!previous.deleted && !previous.filed && !previous.brainBank &&
+              !(id === active && noteEditorBusy()) &&
+              (previous.inboxDue || undefined) !== due) {
+            notes[id] = { ...previous, inboxDue: due, edited: Date.now() };
+            changed = true;
+          }
+          continue;
+        }
         const edited = Number(item.created) || Date.parse(item.createdTime) || 0;
         const note = noteFromText(item.title, edited);
-        if (typeof item.dueDate === 'string' && dateKey(item.dueDate)) note.inboxDue = item.dueDate;
+        if (due) note.inboxDue = due;
         const descriptions = new Set([item.note, item.content, item.desc, item.description]
           .filter(value => typeof value === 'string' && value.trim()));
         for (const description of descriptions) {
@@ -95,9 +110,10 @@
         }
         note.lines = note.lines.slice(0, 1000);
         notes[id] = note;
+        changed = true;
       }
     }
-    if (Object.keys(notes).length === Object.keys(saved).length) return;
+    if (!changed) return;
     copyStatus.hidden = notesFoodActions.update('notes', notes, copyStatus, '');
     refreshNotes();
   }
@@ -255,8 +271,7 @@
   }
 
   function noteDueKey(value) {
-    if (typeof value !== 'string' || !Number.isFinite(Date.parse(value)) || Date.parse(value) <= 0) return '';
-    return dateKey(value.length === 10 ? value + 'T12:00:00' : value) || '';
+    return taskDateKey(value);
   }
   function noteDueLabel(value) {
     const key = noteDueKey(value);
