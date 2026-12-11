@@ -39,6 +39,21 @@
   let dirty = false;
   let copyQueued = false;
   const filingNotes = new Set();
+  // A confirmed remote write must not be repeated if the local note cannot yet be filed.
+  const groceryReceiptKey = 'kathy_note_grocery_receipts_v1';
+  const groceryReceipts = new Map();
+  try {
+    const saved = JSON.parse(localStorage.getItem(groceryReceiptKey) || '[]');
+    if (Array.isArray(saved)) for (const [id, receipt] of saved) {
+      if (typeof id === 'string' && typeof receipt?.title === 'string' &&
+          typeof receipt?.project === 'string') groceryReceipts.set(id, receipt);
+    }
+  } catch { /* Continue with an in-memory receipt if device storage is unavailable. */ }
+  function rememberGroceryReceipt(id, receipt) {
+    if (receipt) groceryReceipts.set(id, receipt);
+    else groceryReceipts.delete(id);
+    try { localStorage.setItem(groceryReceiptKey, JSON.stringify([...groceryReceipts])); } catch {}
+  }
 
   function noteFromText(text, edited) {
     const body = text.match(/[\s\S]{1,20000}/g) || [];
@@ -281,6 +296,7 @@
     button.className = 'note-row';
     drawNotePreview(button, id, note, deleted);
     button.onclick = () => {
+      if (active !== id && dirty && !save()) return;
       if (!deleted) { select(id, true); return; }
       select(id);
       delete draft.deleted;
@@ -331,6 +347,7 @@
         button.type = 'button';
         button.textContent = note.title || note.lines.find(line => line.text.trim())?.text.split(/\r?\n/, 1)[0] || 'Pinned note';
         button.addEventListener('click', () => {
+          if (active !== id && dirty && !save()) return;
           show('wishlist');
           select(id, true);
         });
@@ -385,11 +402,29 @@
     closeTaskForm();
   }
 
+  function noteEditorBusy() {
+    return dirty || !taskForm.hidden || bankDialog.open || filingNotes.size > 0;
+  }
+
   function refreshNotes() {
     if (active && draft) {
       const saved = notesFoodActions.read('notes')[active];
+      // A new note/quick-add draft is intentionally absent from storage until the first save.
+      // Refreshing TickTick or syncing another note must not close that draft.
+      if (!saved && !lastSaved) {
+        drawList();
+        return;
+      }
+      const changed = JSON.stringify(saved) !== JSON.stringify(lastSaved);
+      if (changed && noteEditorBusy()) {
+        status.textContent = 'This note changed on another device. Your draft has been kept.';
+        return;
+      }
       if (!saved || saved.filed || saved.deleted) clearEditor();
-      else if (JSON.stringify(saved) !== JSON.stringify(lastSaved)) select(active, false, inlineCard);
+      else if (changed) {
+        // A note filed to Brain Bank elsewhere no longer has a regular Inbox card.
+        select(active, false, saved.brainBank ? undefined : inlineCard);
+      }
     }
     drawList();
   }
@@ -494,6 +529,12 @@
     if (filingNotes.has(active)) return;
     if (dirty && !save()) return;
     const id = active;
+    const latest = notesFoodActions.read('notes')[id];
+    if ((latest && (latest.filed || latest.deleted)) || JSON.stringify(latest) !== JSON.stringify(lastSaved)) {
+      status.textContent = 'This note changed. Your task draft has been kept; reopen the note before filing.';
+      if (inlineCard) inlineCard.querySelector('.note-inline-feedback .note').textContent = status.textContent;
+      return;
+    }
     const card = inlineCard;
     const feedback = card?.querySelector('.note-inline-feedback .note') || actionStatus;
     const due = taskDate.value;
@@ -510,7 +551,7 @@
         finishFiling(id, message, card, true);
       } else {
         clearEditor();
-        actionStatus.textContent = message;
+        filedStatus.textContent = message;
         document.querySelector('#wishlist [data-cabinet-new="note"]').focus();
       }
     } catch {
@@ -577,6 +618,12 @@
   async function addFromNote(button, id = active, card) {
     const destination = button.dataset.noteDestination;
     if (!id || filingNotes.has(id)) return;
+    const previousGrocery = groceryReceipts.get(id);
+    if (previousGrocery && destination !== 'groceries') {
+      const feedback = card?.querySelector('.note-inline-feedback .note') || actionStatus;
+      feedback.textContent = 'Already saved to Groceries. Finish filing there before choosing another destination.';
+      return;
+    }
     // A card can become stale when another device updates the same note.
     if (card) {
       const current = notesFoodActions.read('notes')[id];
@@ -643,10 +690,20 @@
     button.disabled = true;
     try {
       if (destination === 'groceries') {
-        const project = tickTickGroceries.projectId;
-        if (!project) throw new Error('Connect TickTick and make sure it has a list named Groceries.');
-        await changeTickTickTask({ action: 'create', destination: project, title: grocery });
-        finishFiling(id, 'Added “' + grocery + '” to Groceries.', card);
+        let receipt = groceryReceipts.get(id);
+        if (!receipt) {
+          const project = tickTickGroceries.projectId;
+          if (!project) throw new Error('Connect TickTick and make sure it has a list named Groceries.');
+          await changeTickTickTask({ action: 'create', destination: project, title: grocery });
+          receipt = { title: grocery, project };
+          rememberGroceryReceipt(id, receipt);
+        }
+        if (receipt.title !== grocery) {
+          throw new Error('“' + receipt.title + '” was already saved to Groceries. The note text has since changed. Keep the note and check Groceries before filing.');
+        }
+        if (finishFiling(id, 'Added “' + receipt.title + '” to Groceries.', card)) {
+          rememberGroceryReceipt(id, null);
+        }
         loadTickTick();
       } else if (destination === 'other') {
         const { week, label, alreadyPresent } = notesFoodActions.addOtherShopping(name);
@@ -821,7 +878,7 @@
     for (const input of lines.querySelectorAll('textarea')) sizeLine(input);
   });
   document.addEventListener('kathy-sync-apply', event => {
-    if (event.detail.food && dirty) event.preventDefault();
+    if (event.detail.food && noteEditorBusy()) event.preventDefault();
   });
   document.addEventListener('kathy-sync-applied', refreshNotes);
   document.addEventListener('kathy-local-inbox', queueInboxCopy);

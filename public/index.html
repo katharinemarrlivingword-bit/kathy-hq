@@ -487,6 +487,7 @@ function show(id) {
   currentScreen = id;
   const hasTab = [...nav].some(button => !button.hidden && button.dataset.screen === id);
   const parent = hasTab ? id
+    : ['sync', 'backup', 'calendar'].includes(id) ? 'today'
     : document.querySelector(`#home [data-go="${id}"]`) ? 'home'
     : document.querySelector(`#work [data-go="${id}"]`) ? 'work'
     : id === 'done' ? 'all-tasks' : id;

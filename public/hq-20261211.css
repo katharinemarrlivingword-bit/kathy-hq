@@ -140,3 +140,9 @@
 @media(max-width:850px) {
   .app:has([data-work-page].active) .bottom { transform: translateX(-50%); }
 }
+
+/* Match the page's accessible tap targets without returning to oversized list cards. */
+:is(#today,#this-week) .hq-velvet .task-quick-fields > button { min-height: 36px !important; }
+:is(#today,#this-week) .hq-velvet .task-quick-fields > button:focus-visible { outline: 2px solid #ffe1a5; }
+#wishlist .note-due { white-space: normal; }
+#today .hq-maintenance button { min-height: 40px !important; }
