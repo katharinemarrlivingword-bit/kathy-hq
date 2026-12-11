@@ -84,6 +84,7 @@
           const previous = notes[id];
           // Refresh only the imported deadline, never the user's edited note content.
           if (!previous.deleted && !previous.filed && !previous.brainBank &&
+              (source === 'ticktick' || !remoteId) &&
               !(id === active && noteEditorBusy()) &&
               (previous.inboxDue || undefined) !== due) {
             notes[id] = { ...previous, inboxDue: due, edited: Date.now() };

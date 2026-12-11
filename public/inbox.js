@@ -164,12 +164,17 @@ taskEditForm.onsubmit = async event => {
   } finally { controls.forEach(control => { control.disabled = false; }); }
 };
 
-function tickTickEdit(task, { title, details, due }, original) {
+function tickTickEditSnapshot(task) {
+  return { title: task.title, details: (task.kind === 'CHECKLIST' ? task.desc : task.content) ?? '', due: taskDateKey(task.dueDate) };
+}
+
+function tickTickEdit(task, { title, details, due }, original, remoteOriginal = original) {
   const description = task.kind === 'CHECKLIST' ? 'desc' : 'content';
-  // Reject a known concurrent change to an edited field. Unchanged fields are never sent.
-  const current = { title: task.title, details: task[description] ?? '', due: taskDateKey(task.dueDate) };
+  // A locally filed task may intentionally have a different date from its source.
+  // Compare changes in the source with the source snapshot, not with the local filing date.
+  const current = tickTickEditSnapshot(task);
   for (const [field, value] of Object.entries({ title, details, due })) {
-    if (value !== original[field] && current[field] !== original[field] && current[field] !== value) {
+    if (value !== original[field] && current[field] !== remoteOriginal[field] && current[field] !== value) {
       throw new Error('This task changed in TickTick. Close the editor, refresh and reopen it before editing.');
     }
   }
@@ -602,7 +607,8 @@ function renderLocalTask(item, list) {
         remote = project.tasks?.find(task => task.id === item.source.id);
       }
       if (!remote) throw new Error('This task could not be found in TickTick.');
-      await tickTickEdit({ ...remote, projectId: remote.projectId || item.source.projectId }, changes, original);
+      await tickTickEdit({ ...remote, projectId: remote.projectId || item.source.projectId }, changes, original,
+        sourceTask ? tickTickEditSnapshot(sourceTask) : original);
     }
     const { current, index } = update();
     const previous = current[index];
