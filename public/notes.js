@@ -83,7 +83,7 @@
         if (Object.hasOwn(notes, id)) {
           const previous = notes[id];
           // Refresh only the imported deadline, never the user's edited note content.
-          if (!previous.deleted && !previous.filed && !previous.brainBank &&
+          if (!previous.deleted && !previous.filed && !previous.brainBank && !previous.manualDate &&
               (source === 'ticktick' || !remoteId) &&
               !(id === active && noteEditorBusy()) &&
               (previous.inboxDue || undefined) !== due) {
@@ -154,15 +154,13 @@
           else note.lines.splice(index, 1);
         }
       }
-    } else if (!note.brainBank && note.title) {
-      note.lines.unshift({ ...emptyLine(), text: note.title });
-      note.title = '';
     }
     return note;
   }
 
   function drawBankTitle() {
-    bankTitleField.hidden = !draft.brainBank;
+    bankTitleField.hidden = false;
+    element('noteDate').value = noteDueKey(draft.inboxDue) || '';
     bankTitle.value = draft.title;
   }
 
@@ -189,7 +187,7 @@
     viewShopping.hidden = true;
     drawLines();
     drawList();
-    if (focus) { if (draft.brainBank) bankTitle.focus(); else focusLine(0); }
+    if (focus) { bankTitle.focus(); editor.scrollIntoView({block:"start"}); }
   }
 
   function save(feedback = status) {
@@ -227,6 +225,8 @@
   }
 
   function drawLines() {
+    for(const option of editor.querySelectorAll('[data-mode]'))
+      option.setAttribute('aria-pressed',String(option.dataset.mode === (draft.lines.every(line=>line.style==='check')?'check':'text')));
     lines.replaceChildren(...draft.lines.map((line, index) => {
       const row = document.createElement('div');
       row.className = 'note-line';
@@ -291,7 +291,7 @@
       preview.classList.add('bank-note-preview');
       preview.append(title);
       if (text.textContent) preview.append(text);
-    } else preview.textContent = noteText(note).trim() || 'Empty note';
+    } else preview.textContent = note.title || note.lines.find(line=>line.text.trim())?.text.split('\n')[0] || 'Empty note';
     info.textContent = deleted ? 'Restore' : note.pinned ? 'Pinned' : '';
     button.replaceChildren(preview);
     const dueLabel = noteDueLabel(note.inboxDue);
@@ -302,6 +302,9 @@
       button.append(due);
     }
     if (info.textContent) button.append(info);
+    if(!deleted){
+      const edit=document.createElement('span');edit.className='editTag';edit.textContent='Edit';button.append(edit);
+    }
     if (!deleted && id === active && !editor.hidden) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
   }
@@ -380,7 +383,7 @@
   }
 
   function drawList() {
-    const query = element('noteSearch').value.trim().toLowerCase();
+    const query = element(screen.classList.contains('bankView')?'bankSearch':'noteSearch').value.trim().toLowerCase();
     const all = Object.entries(notesFoodActions.read('notes')).filter(([, note]) => !note.monthEndQuery)
       .sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
     drawCabinetReminders(all);
@@ -389,8 +392,21 @@
     drawUnfiledNotes(notes.filter(([, note]) => !note.brainBank), query);
     const bankNotes = notes.filter(([, note]) => note.brainBank === true);
     const bankList = element('brainBankList');
-    bankList.replaceChildren(...bankNotes.map(([id, note]) => noteCard(id, note)));
-    if (!bankNotes.length) {
+    const pinned=element('bankPinned');
+    pinned.replaceChildren();
+    for(const [id,note] of bankNotes.filter(([,n])=>n.pinned)){
+      if(!pinned.children.length){const h=document.createElement('h3');h.textContent='Pinned';pinned.append(h)}
+      pinned.append(noteCard(id,note))
+    }
+    bankList.replaceChildren(...bankNotes.filter(([,n])=>!n.pinned).map(([id, note]) => noteCard(id, note)));
+    const parked=element('parked');
+    parked.replaceChildren();
+    for(const entry of readCapturedInbox().filter(e=>sectionId(e)==='backburner' && [e.title,e.note,e.content].join(' ').toLowerCase().includes(query))){
+      const card=renderLocalTask(entry,parked);
+      formatTaskRow(card,{localItem:entry,dueDate:entry.dueDate},false);
+      parked.append(card);
+    }
+    if (!bankNotes.length && !parked.children.length) {
       const empty = document.createElement('p');
       empty.className = 'note';
       empty.textContent = query ? 'No matching Brain Bank notes.' : 'Notes you add to Brain Bank will appear here.';
@@ -488,7 +504,7 @@
       if (!save()) { delete draft.deleted; return; }
     }
     clearEditor();
-    thoughtInput.focus();
+    element('noteSearch').focus();
   };
   for (const button of screen.querySelectorAll('[data-note-format]')) {
     button.onclick = () => {
@@ -578,7 +594,7 @@
   for (const button of document.querySelectorAll('[data-cabinet-new]')) {
     button.addEventListener('click', () => {
       if (dirty && !save()) return;
-      show('wishlist');
+      openNotes(false);
       const task = button.dataset.cabinetNew === 'task';
       select(crypto.randomUUID(), !task);
       if (task) openTaskForm(editor.querySelector('[data-note-destination="home-tasks"]'), '');
@@ -747,24 +763,50 @@
     button.onclick = () => addFromNote(button);
   }
 
-  const bankNewForm = element('brainBankNewForm');
-  bankNewForm.onsubmit = event => {
-    event.preventDefault();
-    if (dirty && !save()) return;
-    const title = element('brainBankNewTitle').value.trim();
-    const format = element('brainBankNewFormat').value === 'check' ? 'check' : 'text';
-    if (!title) return;
-    const id = crypto.randomUUID();
-    const note = { title, brainBank: true, lines: [{ ...emptyLine(), style: format }], pinned: false, edited: Date.now() };
-    const feedback = element('brainBankNewStatus');
-    const notes = { ...notesFoodActions.read('notes'), [id]: note };
-    if (!notesFoodActions.update('notes', notes, feedback, 'Note created.')) return;
-    bankNewForm.reset();
-    element('noteSearch').value = '';
-    select(id);
-    editor.scrollIntoView({ block: 'start' });
-    focusLine(0);
+  function openNotes(bank) {
+    if(dirty && !save()) return false;
+    clearEditor();
+    screen.classList.toggle('bankView',bank);
+    screen.querySelector('h2 span').textContent=bank?'Brain Bank':'Inbox';
+    element('noteSearch').value=element('bankSearch').value='';
+    filedStatus.textContent='';
+    show('wishlist');
+    drawList();
+    window.scrollTo(0,0);
+    return true;
+  }
+  element('bankSearch').oninput=drawList;
+  document.querySelectorAll('[data-bank]').forEach(b=>b.onclick=()=>openNotes(true));
+  document.querySelector('[data-screen="wishlist"]').onclick=()=>openNotes(false);
+  element('newBank').onclick=()=>{
+    if(dirty && !save())return;
+    select(crypto.randomUUID(),true);
+    draft.brainBank=true;
+    drawBankTitle();drawList();
   };
+  element('noteDate').onchange=e=>{
+    draft.manualDate=true;
+    draft.inboxDue=e.target.value||'';
+    save();
+  };
+  for(const button of editor.querySelectorAll('[data-mode]')){
+    button.onclick=()=>{
+      draft.lines.forEach(line=>line.style=button.dataset.mode);
+      drawLines();save();
+    };
+  }
+  element('saveClose').onclick=()=>{
+    if(!draft.title.trim()&&!draft.lines.some(line=>line.text.trim())){status.textContent='Enter a title or note.';return}
+    if(!save())return;
+    const bank=screen.classList.contains('bankView') && draft.brainBank;
+    openNotes(bank);
+    const notice=element('savedNotice');
+    notice.textContent='✓ Changes saved';
+    clearTimeout(notice.timer);
+    notice.timer=setTimeout(()=>notice.textContent='',2600);
+  };
+  document.addEventListener('kathy-local-inbox',drawList);
+  screen.addEventListener('screen-shown',drawList);
 
   // Independent synced note records, excluded from the Inbox and Brain Bank.
   const queryForm = element('monthEndQueryForm');
@@ -902,3 +944,4 @@
   screen.addEventListener('screen-shown', queueInboxCopy);
   queueInboxCopy();
 })();
+

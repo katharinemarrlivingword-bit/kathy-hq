@@ -7,6 +7,8 @@ const loadTaskDiary = (() => {
   const note = document.getElementById('calendarNote');
   const list = document.getElementById('calendarEvents');
   const diary = document.getElementById('diaryEvents');
+  const changes = document.getElementById('changeoverEvents');
+  document.getElementById('changeovers').addEventListener('screen-shown',loadInspections);
   const inspections = document.getElementById('inspectionEvents');
   const inspectionScreen = document.getElementById('inspections');
   const notices = ['calendarMonthNotice', 'weekCalendarNotice']
@@ -197,18 +199,24 @@ const loadTaskDiary = (() => {
         time.textContent = event.start.date ? 'All day' : day && start < day ? 'Continues' : new Intl.DateTimeFormat('en-GB', {
           hour: '2-digit', minute: '2-digit',
         }).format(start);
-        summary.append(time, title);
+        if(showDate) {
+          time.textContent=start.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+          source.textContent='View';
+
+        }
+        source.className='calendarName';
+        summary.append(time, title, source);
         const info = document.createElement('div');
         info.className = 'compact-diary-details';
         const duration = document.createElement('p');
         duration.textContent = eventTime(event, start, false);
-        info.append(duration, location);
+        info.append(duration, location); if(showDate) info.append(event.calendarName);
         if (event.description?.trim()) {
           const description = document.createElement('p');
           description.textContent = event.description;
           info.append(description);
         }
-        info.append(source);
+
         card.dataset.eventKey = JSON.stringify([event.calendarName, event.start, event.summary, event.location]);
         card.open = previouslyOpen.has(card.dataset.eventKey);
         card.append(summary, info);
@@ -283,11 +291,12 @@ const loadTaskDiary = (() => {
       const empty = !calendars.length ? 'Connect Google Calendar to see inspections.' :
         !connected ? 'Your calendars could not load.' : 'No inspection events in the next 30 days.';
       renderEvents(inspections, events, empty, true);
+      renderEvents(changes, eventsBetween(calendarEvents(calendars), today, end).filter(e=>/\bchange[ -]?overs?\b/i.test(e.summary+' '+e.calendarName)),empty.replace('inspection','changeover'),true);
 
     } catch {
       if (load === latestInspectionLoad) {
         showRecovery(recovery[2]);
-        renderEvents(inspections, [], 'Inspections could not load.');
+        renderEvents(inspections, [], 'Inspections could not load.');renderEvents(changes, [], 'Changeovers could not load.');
       }
     }
   }
@@ -344,6 +353,12 @@ const loadTaskDiary = (() => {
       if (load !== latestLoad) return;
       for (const target of recovery.slice(0, 2)) showRecovery(target, loaded);
       const events = calendarEvents(loaded);
+      const names=['Kathy Work',"Mick's Work",'SAP Bookings','SAP Provisional bookings'];
+      const key=s=>String(s).toLowerCase().replace(/['’]/g,'').trim().replace(/^micks work$/,'mick work').replace(/^provisional sap bookings$/,'sap provisional bookings');
+      const wanted=new Set(names.map(key));
+      const missing=names.filter(name=>!loaded.some(c=>c.loaded&&key(c.name)===key(name)));
+      document.getElementById('missingSources').textContent=missing.length?'Unavailable: '+missing.join(', '):'';
+      renderEvents(document.getElementById('focusDiary'),eventsBetween(events.filter(e=>wanted.has(key(e.calendarName))),today,midnight),'No work appointments today.',false,today);
       const connected = loaded.filter(calendar => calendar.loaded).length;
       renderSources(loaded);
       if (firstView) {
@@ -371,7 +386,7 @@ const loadTaskDiary = (() => {
       } else {
         const todayMessage = loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see today’s events.';
         renderEvents(list, [], loaded.length ? 'Your calendars could not load.' : 'Connect Google Calendar to see the month ahead.');
-        renderEvents(diary, [], todayMessage);
+        renderEvents(diary, [], todayMessage);renderEvents(document.getElementById('focusDiary'),[],todayMessage);
         renderWeekDiary(today, [], loaded.length ? 'Calendar could not load.' : 'Calendar is disconnected.');
         note.textContent = loaded.length
           ? 'Your calendars could not load. Check the private links or try refreshing.'
@@ -419,3 +434,4 @@ const loadTaskDiary = (() => {
     };
   };
 })();
+

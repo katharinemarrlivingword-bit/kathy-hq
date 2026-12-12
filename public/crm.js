@@ -98,7 +98,8 @@
     const name = document.createElement('strong');
     const identifier = document.createElement('span');
     name.textContent = record.name;
-    identifier.textContent = id;
+    const owner=all.clients?.[record.fields['Client ID']]?.fields;
+    identifier.textContent = [record.fields['Town / Village']||owner?.['Town / Village'],record.fields['Trade']||record.fields['Property Address']|| (group==='properties' && owner?.['Property Address']),id].filter(Boolean).join(' · ');
     summary.append(name, identifier);
     card.append(summary);
     const details = document.createElement('dl');
@@ -164,8 +165,43 @@
     search.oninput = () => renderDirectory(group);
     list.className = 'stack';
     directories.set(group, { list, search });
-    region.append(search, list);
+    const add=document.createElement('button');
+    add.textContent='+ '+({clients:'Client',properties:'Property',contractors:'Contractor'})[group];
+    const form=document.createElement('form');form.hidden=true;form.className='stack panel';
+    const message=document.createElement('p');message.setAttribute('role','status');
+    const def=groups[group];
+    add.onclick=()=>{
+      if(!form.hidden){form.hidden=true;return}
+      form.replaceChildren();form.hidden=false;
+      const fields=group==='contractors'?['Trade','Contact Person','Mobile Number']:['Property Address','Town / Village'];
+      if(group==='clients')fields.push('Mobile Number');
+      if(group==='properties')fields.unshift('Client ID');
+      for(const field of [def.name,...fields]){
+        const label=document.createElement('label');label.textContent=field==='Client ID'?'Client':field;
+        const input=document.createElement(field==='Client ID'?'select':'input');input.name=field;
+        input.required=field===def.name||field==='Client ID';input.maxLength=500;
+        if(field==='Client ID'){
+          input.add(new Option('Choose client',''));
+          for(const [id,c] of Object.entries(notesFoodActions.read('crm').clients||{}))input.add(new Option(c.name,id));
+        }
+        label.append(input);form.append(label);
+      }
+      const submit=document.createElement('button');submit.textContent='Save';form.append(submit);
+    };
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const fields=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]).filter(([,v])=>v));
+      const name=fields[def.name];if(!name)return;
+      const all=notesFoodActions.read('crm'),id=group.slice(0,3).toUpperCase()+crypto.randomUUID().slice(0,8);
+      fields[def.id]=id;
+      if(group==='properties')fields['Owner Name']=all.clients[fields['Client ID']].name;
+      if(notesFoodActions.update('crm',{...all,[group]:{...all[group],[id]:{name,fields}}},message,'Saved.')){
+        form.hidden=true;search.value='';renderDirectory(group);
+      }
+    };
+    region.append(add,form,message,search,list);
     region.closest('.screen').addEventListener('screen-shown', () => renderDirectory(group));
   }
   document.addEventListener('kathy-sync-applied', renderDirectories);
 })();
+

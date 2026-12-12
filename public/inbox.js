@@ -330,10 +330,11 @@ const pendingGroceryFiling = new Set();
 const filingLists = [
   ...taskLists,
   { id: 'wishlist', name: 'Inbox' },
-  { id: 'backburner', name: 'Back Burner' },
+
 ];
 const hqLists = [
   ...filingLists,
+  { id: "backburner", name:"Brain Bank" },
   { id: 'inbox', name: 'Inbox' },
   { id: 'properties', name: 'Properties' },
   { id: 'inspections', name: 'Inspections' },
@@ -470,7 +471,7 @@ function renderTaskOverview(tasks = currentTasks) {
   const remote = currentTasks.filter(task => !filed.has(task.id));
   const local = entries.filter(item => {
     const section = sectionId(item);
-    return section !== 'done' && !shoppingSections.has(section);
+    return section !== 'backburner' && section !== 'done' && !shoppingSections.has(section);
   }).map(item => {
     const time = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(item.dueTime) ? item.dueTime : '';
     return {
@@ -511,11 +512,13 @@ function renderTaskOverview(tasks = currentTasks) {
     return items;
   });
   const [work, home] = projects;
+  const focus=work.concat(local.filter(t=>workSections.has(sectionId(t.localItem))));
+  renderTasks('focusTasks',focus.filter(t=>cabinetTaskDue(t)===first||taskDateKey(t.startDate)===first),'No work tasks today.');
   const personalWeek = home.filter(task => cabinetTaskInWeek(task, first, endOfWeek));
   const allWeek = [...weekTasks.values()].flatMap(dates => [...dates.keys()]);
   renderTasks('cabinetWeekFocus', allWeek.filter(priority), 'No priority tasks this week.');
   renderTasks('cabinetHomeToday', home.filter(task => myDay.includes(task)), 'No home tasks due today.');
-  renderTasks('cabinetHomeWeek', personalWeek, 'No home tasks this week.');
+  renderTasks('cabinetHomeWeek', personalWeek.filter(t=>!myDay.includes(t)), 'No home tasks this week.');
 
   cabinetWeekEnd = endOfWeek;
   cabinetTaskGroups = [
@@ -553,7 +556,11 @@ function renderLocalInbox() {
       empty.textContent = section === 'inbox' ? 'Nothing captured in Kathy HQ yet.' : 'Nothing added here yet.';
       list.replaceChildren(empty);
     } else {
-      const cards = items.map(item => renderLocalTask(item, list));
+      const cards = items.sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999')).map(item=>{
+        const card=renderLocalTask(item,list);
+        if(workSections.has(section))formatTaskRow(card,{localItem:item,dueDate:item.dueDate},false);
+        return card;
+      });
       if (section === 'inspections') {
         const heading = document.createElement('h3');
         heading.textContent = 'Previously saved in Kathy HQ';
@@ -781,12 +788,12 @@ function projectTaskChoices(input, saveTask) {
 
 function setupTaskSections() {
   for (const section of hqLists) {
-    if (section.id === 'wishlist' || section.id === 'inbox' || taskGroups.some(group => group.dated === section.id)) continue;
+    if (section.id === 'backburner' || section.id === 'wishlist' || section.id === 'inbox' || taskGroups.some(group => group.dated === section.id)) continue;
     const sharedList = document.getElementById(projectListIds.get(section.id));
     const screen = sharedList?.closest('.screen') || document.getElementById(section.id);
     const heading = screen.querySelector('h2');
     const listName = sharedList ? heading.textContent : section.name;
-    if (section.id === 'inspections') {
+    if (['clients','properties','contractors','inspections','changeovers'].includes(section.id)) {
       const list = document.createElement('div');
       list.className = 'tasklist';
       localViews.set(section.id, list);
@@ -1043,6 +1050,33 @@ function taskDateCalendar(label, selected, choose) {
 
 const inboxCardRevisions = new WeakMap();
 
+function formatTaskRow(card,task,hideDay) {
+  const fields=card.querySelector('.inbox-actions');
+  const edit=fields?.querySelector('.task-edit-button');
+  const done=fields?.querySelector('.done-link');
+  if(!edit||!done||card.classList.contains('tinyRow'))return;
+  const due=taskDateKey(task.dueDate||task.startDate);
+  const title=card.querySelector('.task-heading strong');
+  const info=document.createElement('div');
+  info.className='tinyInfo';info.append(title);
+  const detail=task.localItem?.note||task.localItem?.content||task.content||task.desc;
+  if(detail&&detail!==title.textContent){
+    const small=document.createElement('small');small.textContent=detail;info.append(small);
+  }
+  if(due&&due<todayKey()){
+    const tag=document.createElement('small');tag.textContent='Overdue · '+compactTaskDate.format(new Date(due+'T12:00:00'));info.append(tag);
+  }
+  const date=document.createElement('time');
+  date.textContent=due?compactTaskDate.format(new Date(due+'T12:00:00')):'No date';
+  const change=actionButton('Change date');
+  change.onclick=()=>{edit.click();taskEditDate.focus();};
+  done.textContent='Done';
+  fields.replaceChildren(edit,change,done);
+  card.classList.add('tinyRow');
+  if(hideDay)card.classList.add('noDay');
+  card.replaceChildren(...(hideDay?[]:[date]),info,fields);
+}
+
 function renderTasks(id, tasks, emptyText, weekDate) {
   const list = document.getElementById(id);
   if (!tasks.length) {
@@ -1107,6 +1141,8 @@ function renderTasks(id, tasks, emptyText, weekDate) {
       const dayOrder = taskDateKey(left).localeCompare(taskDateKey(right));
       return dayOrder || (!!taskClock(b, right) - !!taskClock(a, left)) || Date.parse(left) - Date.parse(right);
     }
+    const rank=t=>!t.dueDate?3:taskDateKey(t.dueDate)<today?2:taskDateKey(t.dueDate)===today?0:1;
+    if(rank(a)!==rank(b))return rank(a)-rank(b);
     const first = deadlineTime(a);
     const second = deadlineTime(b);
     return (Number.isFinite(first) ? first : Number.MAX_VALUE) -
@@ -1242,43 +1278,7 @@ function renderTasks(id, tasks, emptyText, weekDate) {
     card.append(fields);
     return card;
   });
-  if (agendaDate) cards.forEach((card, index) => compactTask(card, ordered[index]));
-  if (isAllTasksList || (agendaDate && list.closest('.cabinet-dashboard'))) {
-    for (const card of cards) {
-      const fields = card.querySelector('.inbox-actions');
-      if (!fields) continue;
-      card.classList.add('cabinet-task-row');
-      const heading = card.querySelector('.task-heading');
-      const edit = fields.querySelector('.task-edit-button');
-      if (heading && edit) {
-        const title = heading.querySelector('strong');
-        edit.className = 'task-title-button';
-        title.replaceWith(edit);
-        edit.replaceChildren(title);
-      }
-
-      const done = fields.querySelector('.done-link');
-      if (done) {
-        const complete = document.createElement('button');
-        complete.type = 'button';
-        complete.className = 'cabinet-task-complete';
-        complete.setAttribute('aria-label', 'Mark done: ' + card.querySelector('strong').textContent);
-        complete.addEventListener('click', () => done.click());
-        card.prepend(complete);
-        done.hidden = true;
-      }
-
-      if (fields.parentElement === card) {
-        const actions = document.createElement('details');
-        actions.className = 'cabinet-task-actions today-task-actions';
-        const summary = document.createElement('summary');
-        summary.textContent = '⋯';
-        summary.setAttribute('aria-label', fields.getAttribute('aria-label'));
-        actions.append(summary, fields);
-        card.append(actions);
-      }
-    }
-  }
+  if(id!=='tickInbox') cards.forEach((card,i)=>formatTaskRow(card,ordered[i],!!agendaDate||id==='cabinetHomeToday'||id==='focusTasks'));
   if (cards.length !== list.children.length || cards.some((card, index) => card !== list.children[index])) {
     list.replaceChildren(...cards);
   }
@@ -1301,3 +1301,4 @@ window.addEventListener('storage', event => {
 });
 document.addEventListener('kathy-data-restored', renderLocalInbox);
 document.addEventListener('kathy-sync-applied', renderLocalInbox);
+

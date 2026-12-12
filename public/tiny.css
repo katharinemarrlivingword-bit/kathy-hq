@@ -1,0 +1,91 @@
+:root{--ink:#103e3e;--gold:#dcbb76;--cream:#fff7e7;--pink:linear-gradient(#b20c47,#84012d);--green:#064539;--paper:#fffaf0;--bg:radial-gradient(ellipse at 50% 0,#135751,#043634 70%);--fg:#fff5df}
+body:has(#all-home-tasks.active){--bg:radial-gradient(ellipse at 50% 0,#743657,#431b39 85%)}
+body:has(#all-work-tasks.active){--bg:radial-gradient(ellipse at 50% 0,#203c62,#091933 85%)}
+body:has(#home.active){--bg:radial-gradient(ellipse at 50% 0,#146441,#023d29 82%)}
+body:has(#wishlist.active){--bg:radial-gradient(ellipse at 50% 0,#a41c50,#68072f 85%)}
+body:has(#wishlist.active.bankView){--bg:radial-gradient(ellipse at 50% 0,#542d67,#2d153d 85%)}
+body:has(#this-week.active){--bg:radial-gradient(ellipse at 50% 0,#345a88,#203356 85%)}
+body:has(#food.active){--bg:radial-gradient(ellipse at 50% 0,#884633,#542521 88%)}
+body:has(#shopping.active){--bg:radial-gradient(ellipse at 50% 0,#64743b,#344420 88%)}
+body:has(#other-shopping.active){--bg:radial-gradient(ellipse at 50% 0,#435c79,#24354c 85%)}
+body:has([data-work-page].active){--bg:#faf1de;--fg:#103e37}
+body:has(#clients.active){--bg:#dce7d7}body:has(#properties.active){--bg:#dceaf5}body:has(#contractors.active){--bg:#f0dfc7}body:has(#inspections.active){--bg:#e8e2f5}body:has(#changeovers.active){--bg:#f9ded0}
+body{background:var(--bg) fixed;color:var(--fg);font:16px/1.35 "Avenir Next",Avenir,"Segoe UI",Arial,sans-serif}
+body .app{max-width:1020px;padding:0 20px 60px;background:none;color:inherit;min-height:100dvh}
+button,input,textarea,select,summary,.action-button{font-family:inherit;min-width:0}button,summary{cursor:pointer}
+.app button,.app .action-button,dialog button{background:#075951;color:white;border:1px solid #a68e60;padding:8px 13px;border-radius:9px;font-size:15px;font-weight:650;min-height:34px;width:auto;line-height:1.25;box-shadow:none;text-decoration:none}
+button:disabled{opacity:.6}button:hover{filter:brightness(1.09)}:focus-visible{outline:3px solid #efad35;outline-offset:2px}
+.app :is(input:not([type=checkbox],[type=radio]),textarea,select){background:var(--paper);color:var(--ink);border:1px solid #d6c6ab;border-radius:9px;font-size:16px;padding:9px 11px;max-width:100%;min-width:0}
+[hidden],.hq-tagline,.cabinet-glance,.cabinet-quick-actions,.cabinet-dark-panel,.cabinet-sr,.operations,#capture>label,.cabinet-icon:not(.cabinet-focus h3 svg),.hq-brand p,.note:empty,#missingSources:empty,#savedNotice:empty,.note-inline-card .note-destinations,.note-inline-card .note-inline-feedback:empty,[data-note-destination=backburner],#this-week .cabinet-sidebar,.app:has([data-work-page].active) #capture,.app:has(#wishlist.active:not(.bankView)) #capture,#wishlist:not(.bankView) :is(#brainBank,#newBank),#wishlist.bankView :is(.cabinet-new-note,.note-index:not(#brainBank)),#wishlist:has(#noteEditor:not([hidden])) :is(.note-index,#newBank,.cabinet-new-note,#recentlyDeletedNotes,#oldWishList),#noteInboxDue,#brainBankTitle,[data-note-format=check]{display:none!important}
+.app .page-toolbar,.cabinet-title,.thought-entry,.hq-query-form,.hq-maintenance,.format,.meal-plan-cover,.week-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.page-toolbar{min-height:60px}.page-toolbar h1{font-size:28px;color:#ffe1a0;letter-spacing:-.7px}body:has([data-work-page].active) h1{color:var(--ink)}
+.app .google-calendar-link,.app .cabinet-date button{color:#fff3d4;background:#063d39;font-size:14px;padding:7px 10px;border-color:var(--gold)}.google-calendar-link:before{content:'▦  '}
+.app .bottom,.app:has([data-work-page].active) .operations,.cabinet-home-tiles{position:static;transform:none;width:100%;max-width:none;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:0;background:none;border:0;margin:0 0 12px;box-shadow:none}
+.app .bottom button,.app .cabinet-home-tiles button{background:linear-gradient(#12534d,#042d2d);color:#fff7e6;padding:8px 2px;font-size:15px;border:1px solid #ae9056;min-height:38px;display:block;border-radius:10px}
+.app .bottom button.active,.app #capture button[type=submit],.app #foodPlanForm>button[type=submit],.app #otherShoppingForm button[type=submit]{background:var(--pink);color:white}
+.app:has([data-work-page].active) .operations,.cabinet-home-tiles{grid-template-columns:repeat(5,1fr);gap:8px}
+.operations button{color:var(--ink);background:white;border-top:3px solid #b88d40}.operations [aria-current=page]{background:var(--green);color:white}.app [data-bank]{background:#63304f!important}
+.app #capture{margin:0 0 12px;display:block}.thought-entry{flex-wrap:nowrap}.thought-entry input,.hq-query-form input{flex:1}.app .aqua,.app .cabinet-new-note,.app .local-tools>button,.app .cabinet-title>button:not([data-go=today]){background:#087e80;color:white;border-color:#65d5ca}
+.screen.active{margin:0 auto;padding:0;background:transparent;max-width:100%}.screen.active>h2,.cabinet-title,.meal-plan-cover{margin:14px 0}.screen h2{color:inherit;font-size:25px;margin:0}.screen h3,.screen h4{margin:0}
+.cabinet-columns,#shops{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:15px}.cabinet-columns>*{min-width:0}
+#home .cabinet-columns>.cabinet-sidebar,#today .cabinet-today-main{background:none;border:0;padding:0;box-shadow:none}
+.paper,.cabinet-sidebar .cabinet-paper,.cabinet-lined,.hq-velvet,.week-day,.task-overview>section,.app .panel,.crm-directory details,.shop,.plan-day,.app .local-tools form,.app .screen>details,.screen .note-inline-card{background:var(--cream);border:1px solid var(--gold);color:var(--ink);border-radius:14px;margin:0 0 14px;padding:0;min-width:0;overflow-wrap:anywhere}
+.app .panel,.app .local-tools form,.app .screen>details,.crm-directory details,.plan-day{padding:14px}.app .paper,.work .paper,.crm-directory details{background:white}
+:is(.paper,.cabinet-paper,.hq-velvet,.week-day,.task-overview>section,.shop)>h3,.hq-velvet>h4,#brainBank h3,#unfiledNotesTitle{border-radius:13px 13px 0 0;background:var(--green);color:white;font-size:18px;padding:10px 14px;display:flex;align-items:center;gap:6px}
+#today .hq-velvet-tasks>h3,.cabinet-lined h3,.pinned h3,#bankPinned h3{background:#63304f}.cabinet-focus>h3,.week-day:first-child>h3{background:var(--pink)}
+.cabinet-focus h3 svg{height:22px;width:22px}.source{margin-left:auto}.hq-query-form,.hq-maintenance{padding:10px;justify-content:flex-start}.hq-maintenance button{font-size:13px}.app ul:is([data-cabinet-notes],.hq-query-list){padding:0 12px;list-style:none}.app [data-cabinet-notes] button{background:none;color:var(--ink);border:0;text-align:left}
+.app .tasklist{display:block;padding:0;margin:0}.app .empty,.app .note{font-size:15px;color:inherit;padding:9px;margin:0}.app .task.tinyRow{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:9px;align-items:center;padding:10px 12px;border:0;border-bottom:1px solid #dbcdbb;background:#ffdfec;color:var(--ink);box-shadow:inset 4px 0 #ba1551;border-radius:0;margin:0;text-align:left}
+.app .task.tinyRow[data-task-group=Work]{background:#ccedeb;box-shadow:inset 4px 0 #078079}.app .task.tinyRow.noDay{grid-template-columns:minmax(0,1fr) auto}.tinyRow:last-child{border-radius:0 0 12px 12px!important}.tinyRow time{font-weight:bold;font-size:14px}.tinyInfo{overflow-wrap:anywhere;line-height:1.25}.tinyInfo small,.note-row small,.format small{display:block;font-weight:400;font-size:14px}.tinyInfo small{white-space:pre-line}.tinyRow .inbox-actions{display:flex;align-items:center;gap:6px;padding:0;margin:0;border:0;min-width:0;width:auto}.app .tinyRow .inbox-actions button,.app .editTag,.app .notes-actions button,.app .format button{background:#edf5ef;border:1px solid #aac7bc;color:var(--ink);padding:8px 10px;font-size:14px;display:block;width:auto;border-radius:9px}
+.app .tinyRow .inbox-actions .done-link,.app #saveClose,.app .format [aria-pressed=true]{background:#075951;color:white}
+.app .compact-diary .calendar-event{display:block;margin:0;padding:0;background:var(--cream);border:0;border-bottom:1px solid #dfcfb7;color:var(--ink);border-radius:0 0 12px 12px}
+.compact-diary .calendar-event summary{display:grid;align-items:center;grid-template-columns:62px minmax(0,1fr) 32%;gap:8px;padding:12px 14px;overflow-wrap:anywhere}.calendarName{text-align:right;font-size:15px}.compact-diary-details{padding:10px 14px}.app .calendar-event .event-time{font-size:15px;color:inherit}.app .calendar-event{color:var(--ink)}
+#this-week .cabinet-columns{display:block}#weekDays{columns:2;column-gap:14px}.week-day{break-inside:avoid}.week-day .hq-velvet{border:0;margin:0}.week-day .hq-velvet h4{font-size:15px;border-radius:0}.week-day .hq-velvet:has(.empty){display:none}.week-day:not(:has(.task)):after{content:'No plans yet';display:block;padding:12px}
+#work .paper{margin-bottom:14px}.screen:is(#clients,#contractors,#properties,#changeovers,#inspections,#wishlist,#backup,#sync,#other-shopping){max-width:750px}.app .screen:is(#all-home-tasks,#all-work-tasks){max-width:840px}.local-tools{margin:10px 0}.local-tools button{margin-bottom:8px}.app .screen>input[type=search],.crm-directory input,.app #bankSearch,.app #noteSearch{width:100%;margin:8px 0}.crm-directory summary{font-weight:bold}.crm-directory summary small{display:block}.crm-directory dl{overflow-wrap:anywhere}
+.app .note-row{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;padding:12px;background:var(--cream);color:var(--ink);border:0;border-bottom:1px solid #e6d9c2;border-radius:6px}.note-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.note-row .editTag{grid-column:2;grid-row:1/4;align-self:center}.note-row small{grid-column:1}.bank-note-preview span{display:none}.app #noteList,.app #brainBankList{gap:0}.app .note-inline-card{margin:0;border:none}.app #noteEditor{max-width:680px;margin:0 auto 16px}.format{margin:12px 0}.app .format button{flex:1;padding:10px;text-align:left}.note-line{display:flex;align-items:center;gap:6px;margin:6px 0}.app #noteLines textarea,.app #noteDate,.app #bankNoteTitle{width:100%}.notes-actions{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.app .note-destinations{display:grid;grid-template-columns:1fr 1fr}.app .note-destinations form{grid-column:1/-1}.app #noteTrash{color:#912042;margin-left:auto}.app #savedNotice{background:#d7f0dc;color:#125132;padding:10px;border-radius:9px}.note-editor label{font-weight:600}.note-line textarea{min-height:45px}
+#shops{grid-template-columns:1fr 1fr}.shop .row{padding:10px;border-bottom:1px solid #eadbc7;display:flex;align-items:center;gap:8px}.shop .row input:not([type=checkbox]){flex:1}.shop input[type=checkbox]{width:21px;height:21px;accent-color:#075951}.shop b{flex:1}.shop h3 small{margin-left:auto}.week-controls,.portion-controls{margin-bottom:12px}.app .plan-day{margin:0}.app .plan-day>h3{color:var(--ink)}.app .meal-previews{display:grid;grid-template-columns:1fr 1fr;gap:10px}.app .meal-slot{min-width:0}.app .meal-preview{background:#e8f4eb;color:var(--ink);width:100%}.app .plan-day .meal-editor{color:var(--ink)}.screen>p,.screen>div>p{color:inherit}.app .screen:not(#work)>.panel{color:var(--ink)}.app .screen>details>summary{color:var(--ink)}
+@media(max-width:760px){
+body .app{padding:0 10px 42px}.page-toolbar{min-height:55px}.page-toolbar h1{font-size:22px}.app .google-calendar-link{font-size:13px;padding:7px}.app .bottom{grid-template-columns:repeat(3,1fr);gap:4px}.app .bottom button{padding:10px 1px;font-size:14px}
+.app:has([data-work-page].active) .operations,.cabinet-home-tiles{grid-template-columns:repeat(6,1fr);gap:5px}.operations button,.cabinet-home-tiles button{grid-column:span 2;font-size:14px;padding:8px 1px}.operations button:nth-child(n+4),.cabinet-home-tiles button:nth-child(n+4){grid-column:span 3}
+.thought-entry{gap:5px}.app #capture button{font-size:14px;padding:8px 6px}.app #capture input{padding:8px 5px;width:0}.screen h2{font-size:22px}.cabinet-columns,#shops{grid-template-columns:1fr;gap:0}#weekDays{columns:1}.app .task.tinyRow{grid-template-columns:46px minmax(0,1fr) auto;padding:10px 7px 10px 11px;gap:5px}.tinyRow .inbox-actions{gap:4px}.app .tinyRow .inbox-actions button{padding:0 2px;font-size:13px;width:43px;min-height:44px}.app .tinyRow .inbox-actions button:nth-child(2){width:58px}.app .tinyRow .inbox-actions .done-link{width:48px}.tinyInfo{font-size:15px}.compact-diary .calendar-event summary{grid-template-columns:48px minmax(0,1fr) 32%;gap:5px;padding:11px;font-size:15px}.calendarName{font-size:14px}.app .meal-previews{grid-template-columns:1fr}.week-controls button{font-size:13px;padding:7px}.app .week-controls strong{font-size:14px}
+}
+body{background:var(--bg) fixed!important}
+body .app{background:transparent!important;color:var(--fg)!important}
+.app .page-toolbar{background:transparent!important;margin:0!important;padding:6px 0!important}
+.app h1.today-brand{font:700 clamp(22px,5vw,29px)/1.2 'Avenir Next',Avenir,Arial,sans-serif!important;color:var(--fg)!important}
+.app .screen.active h2{color:var(--fg)!important;outline:none}
+.app .screen.active .paper>h3{color:white!important}
+.app .thought-capture .thought-entry{display:flex}
+.app #capture .thought-entry button{min-height:40px;border-radius:10px}
+.app #capture .aqua{background:#087e80!important}
+.app:has([data-work-page].active) .operations{display:grid!important}
+.app .operations button{padding-inline:2px}
+.app .operations [aria-current=page]{background:#92304e}
+#today .tinyRow[data-task-group=Home]{background:#ffdfec;color:var(--ink)}
+#today .tinyRow[data-task-group=Work]{background:#ccedeb;color:var(--ink)}
+.app .tinyRow .inbox-actions button{background:#e2f2ef;color:#143936}
+.app .tinyRow .inbox-actions button:last-child{background:#075951;color:white}
+.app .meal-plan-cover{background:none;padding:0}
+.app .screen .week-controls strong,.app .screen .week-controls{color:var(--fg)}
+.app .screen .empty{color:var(--ink);background:var(--cream)}
+.app .screen .shop{color:var(--ink)}
+.shop span{flex:1;overflow-wrap:anywhere}
+.shop input:checked+span{text-decoration:line-through}
+.app .crm-directory summary span{margin-left:8px;font-size:14px}
+.app .screen[data-work-page] .tasklist:not(:has(.task)):not(#inspectionEvents,#changeoverEvents,#focusTasks){display:none}
+.app .screen[data-work-page] input[type=search]{width:100%;margin:8px 0}
+.app .screen .crm-directory summary{overflow-wrap:anywhere}
+.app .screen .crm-directory details{margin:0}
+.app .screen .crm-directory form{margin:10px 0}
+.app .screen.active .meal-plan-cover h2{background:none;border:none;padding:0;box-shadow:none}
+.app .meal-plan-cover{min-height:0}
+#today .tinyRow[data-task-group=Home]{background:#ffdfec!important;color:#103e3e!important}
+#today .tinyRow[data-task-group=Work]{background:#ccedeb!important;color:#103e3e!important}
+#today .tinyRow strong{color:inherit!important}
+.app #focusTasks:has(.empty){display:block}
+.app .hq-query-list li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.app .hq-query-list li button{font-size:13px;padding:6px 9px;min-height:30px}
+.app .hq-query-list li span{flex-basis:100%}
+.app .screen.active .week-day h3{color:white}
+.app .screen.active .shop h3{color:white}
+.app .screen.active .shop input[type=checkbox]{width:24px;flex:none}
+.app :is(h1,h2,h3,h4,button,input,textarea,select,summary){font-family:"Avenir Next",Avenir,"Segoe UI",Arial,sans-serif!important;font-style:normal!important}

@@ -1061,7 +1061,68 @@ const addInboxItemToOtherShopping = (() => {
   const otherShoppingKey = () => selectedWeek + '/other';
   const otherShoppingItems = element('otherShoppingItems');
 
+
+  element('shopPrev').onclick=()=>element('otherShoppingPrev').click();
+  element('shopNext').onclick=()=>element('otherShoppingNext').click();
+  function shopPanel(day) {
+    const week=selectedWeek, key=week+'/'+day;
+    const panel=document.createElement('section');
+    panel.className='shop';
+    const title=document.createElement('h3');
+    const status=document.createElement('p');
+    status.setAttribute('role','status');
+    const form=document.createElement('form');
+    form.className='row';
+    form.innerHTML='<input required placeholder="Add item" aria-label="Add item"><button>Add</button>';
+    const input=form.querySelector('input');
+    const old=element('list-'+day);
+    panel.id='list-'+day;
+    panel.dataset.week=week;
+    if(old?.dataset.week===week)input.value=old.querySelector('form input').value;
+    panel.append(title);
+    const lines=(state.shopping[key]||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const seen=new Map();
+    const count=()=>title.textContent=(day==='other'?'Other Shopping':day==='monday'?'Monday':'Thursday')+' · '+panel.querySelectorAll('input:checked').length+' of '+lines.length;
+    for(const line of lines){
+      const index=seen.get(line)||0;seen.set(line,index+1);
+      const item='tiny-'+JSON.stringify([day,line,index]);
+      const row=document.createElement('label');row.className='row';
+      const box=document.createElement('input');box.type='checkbox';
+      box.checked=!!state.groceryChecks?.[week]?.[item];
+      box.onchange=()=>{
+        const checks={...state.groceryChecks?.[week]};
+        if(box.checked)checks[item]=1;else delete checks[item];
+        if(!save('',status,{...state,groceryChecks:{...state.groceryChecks,[week]:checks}}))box.checked=!box.checked;
+        count();
+      };
+      const label=document.createElement('span');label.textContent=line;
+      row.append(box,label);panel.append(row);
+    }
+    count();
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(!input.value.trim())return;
+      if(day==='other'&&otherShoppingItems.value.trim()!==(state.shopping[key]||'').trim()){
+        status.textContent='Save your full list edits first.';return;
+      }
+      const value=[state.shopping[key],input.value.trim()].filter(Boolean).join('\n');
+      if(save('',status,{...state,shopping:{...state.shopping,[key]:value}})){
+        input.value='';
+        if(day==='other')otherShoppingItems.value=value;
+        panel.replaceWith(shopPanel(day));
+        element('list-'+day).querySelector('form input').focus();
+      }
+    };
+    panel.append(form,status);return panel;
+  }
+  function drawShops(){
+    element('shopWeek').textContent=weekLabel(selectedWeek);
+    element('shops').replaceChildren(shopPanel('monday'),shopPanel('thursday'));
+    element('otherList').replaceChildren(shopPanel('other'));
+  }
+  element('other-shopping').addEventListener('screen-shown',drawShops);
   function renderOtherShopping() {
+    drawShops();
     element('otherShoppingWeek').textContent = weekLabel(selectedWeek);
     otherShoppingItems.value = state.shopping[otherShoppingKey()] || '';
     element('otherShoppingStatus').textContent = '';
@@ -1072,7 +1133,7 @@ const addInboxItemToOtherShopping = (() => {
   element('otherShoppingForm').onsubmit = event => {
     event.preventDefault();
     const shopping = { ...state.shopping, [otherShoppingKey()]: otherShoppingItems.value.trim() };
-    save('Shopping list saved.', 'otherShoppingStatus', { ...state, shopping });
+    if(save('Shopping list saved.', 'otherShoppingStatus', { ...state, shopping })) drawShops();
   };
 
   function addInboxItem(identity, title) {
@@ -1155,3 +1216,4 @@ const addInboxItemToOtherShopping = (() => {
   renderGroceries();
   return addInboxItem;
 })();
+
