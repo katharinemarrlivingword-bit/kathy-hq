@@ -1,16 +1,32 @@
+// TickTick's empty date is the Unix epoch; do not treat it as a deadline.
+function taskDateValue(value) {
+  return typeof value === 'string' && value.trim() && Number.isFinite(Date.parse(value)) &&
+    Date.parse(value) > 0 ? value : undefined;
+}
+
+function taskDateKey(value) {
+  if (value instanceof Date) return Number.isFinite(+value) && +value > 0 ? dateKey(value) : '';
+  const valid = taskDateValue(value);
+  return valid ? dateKey(valid.length === 10 ? valid + 'T12:00:00' : valid) || '' : '';
+}
+
+function normaliseTaskDates(task) {
+  return { ...task, dueDate: taskDateValue(task.dueDate), startDate: taskDateValue(task.startDate) };
+}
+
 function tickTickDate(date) {
   return date.toISOString().replace(/\.\d{3}Z$/, '.000+0000');
 }
 
 function inboxDueDate(task, value) {
   const [year, month, day] = value.split('-').map(Number);
-  const previous = new Date(task.dueDate || task.startDate || NaN);
+  const previous = new Date(taskDateValue(task.dueDate) || taskDateValue(task.startDate) || NaN);
   const hasTime = !task.isAllDay && !Number.isNaN(previous.getTime());
   const due = new Date(year, month - 1, day, hasTime ? previous.getHours() : 0, hasTime ? previous.getMinutes() : 0);
-  const start = new Date(task.startDate || NaN);
+  const start = new Date(taskDateValue(task.startDate) || NaN);
   const update = { dueDate: tickTickDate(due) };
   if (Number.isNaN(start.getTime()) || start > due) update.startDate = update.dueDate;
-  if (!task.dueDate && !task.startDate) {
+  if (!taskDateValue(task.dueDate) && !taskDateValue(task.startDate)) {
     update.isAllDay = true;
     update.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   }
@@ -38,7 +54,7 @@ const pendingTasks = new Set();
 let currentTickTickTasks = new Map();
 
 function rememberTickTickTasks(tasks) {
-  currentTickTickTasks = new Map(tasks.filter(task => task.id).map(task => [task.id, task]));
+  currentTickTickTasks = new Map(tasks.filter(task => task.id).map(task => [task.id, normaliseTaskDates(task)]));
 }
 
 function readCapturedInbox() {
@@ -70,8 +86,7 @@ function taskEditButton(list, task, group, save) {
   button.setAttribute('aria-label', 'Edit task: ' + task.title);
   button.setAttribute('aria-haspopup', 'dialog');
   button.onclick = () => {
-    const due = task.dueDate && Date.parse(task.dueDate) > 0
-      ? dateKey(task.dueDate.length === 10 ? task.dueDate + 'T12:00:00' : task.dueDate) : '';
+    const due = taskDateKey(task.dueDate);
     const original = { title: task.title, details: task.details || '', due: due || '' };
     editTask = { list, save, original };
     taskEditor.dataset.taskGroup = group || '';
@@ -83,6 +98,36 @@ function taskEditButton(list, task, group, save) {
     taskEditor.showModal();
   };
   return button;
+}
+
+// Full details and due date are visible and separately editable without expanding a row.
+function addTaskQuickFields(card, edit, task) {
+  const panel = document.createElement('div');
+  panel.className = 'task-quick-fields';
+  const date = taskDateKey(task.dueDate);
+  const due = date ? 'Due ' + new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(date + 'T12:00:00')) : 'No due date';
+  const details = String(task.details ?? task.note ?? task.content ?? task.desc ?? task.description ?? '').trim();
+  function field(text, label, focus) {
+    const row = document.createElement(edit ? 'button' : 'div');
+    if (edit) {
+      row.type = 'button';
+      row.setAttribute('aria-label', label + ' for ' + task.title);
+      row.onclick = () => { edit.click(); if (taskEditor.open) focus.focus({ preventScroll: true }); };
+    }
+    const value = document.createElement('span');
+    value.textContent = text;
+    row.append(value);
+    if (edit) {
+      const hint = document.createElement('small');
+      hint.className = 'task-quick-hint';
+      hint.textContent = 'Edit';
+      row.append(hint);
+    }
+    return row;
+  }
+  panel.append(field(due, 'Edit due date', taskEditDate),
+    field(details ? 'Details: ' + details : 'No details', 'Edit details', taskEditDetails));
+  card.append(panel);
 }
 
 function renderTaskEditCalendar() {
@@ -97,6 +142,7 @@ function renderTaskEditCalendar() {
   taskEditCalendar.replaceChildren(taskDateCalendar(null, date, setDueDate));
 }
 
+taskEditDate.onchange = renderTaskEditCalendar;
 document.getElementById('taskEditCancel').onclick = () => taskEditor.close();
 taskEditor.oncancel = event => {
   if (taskEditForm.querySelector('button[type="submit"]').disabled) event.preventDefault();
@@ -118,8 +164,20 @@ taskEditForm.onsubmit = async event => {
   } finally { controls.forEach(control => { control.disabled = false; }); }
 };
 
-function tickTickEdit(task, { title, details, due }, original) {
+function tickTickEditSnapshot(task) {
+  return { title: task.title, details: (task.kind === 'CHECKLIST' ? task.desc : task.content) ?? '', due: taskDateKey(task.dueDate) };
+}
+
+function tickTickEdit(task, { title, details, due }, original, remoteOriginal = original) {
   const description = task.kind === 'CHECKLIST' ? 'desc' : 'content';
+  // A locally filed task may intentionally have a different date from its source.
+  // Compare changes in the source with the source snapshot, not with the local filing date.
+  const current = tickTickEditSnapshot(task);
+  for (const [field, value] of Object.entries({ title, details, due })) {
+    if (value !== original[field] && current[field] !== remoteOriginal[field] && current[field] !== value) {
+      throw new Error('This task changed in TickTick. Close the editor, refresh and reopen it before editing.');
+    }
+  }
   const dateChanges = due === original.due ? {} : due
     ? inboxDueDate(task, due)
     : { dueDate: noTickTickDate, startDate: noTickTickDate };
@@ -217,7 +275,7 @@ function taskFilingControls(dueDate, canFile, file, saveDate, includeShopping) {
 
 function taskStatus(dueDate, finished) {
   if (finished) return 'finished';
-  const day = dueDate && dateKey(dueDate);
+  const day = taskDateKey(dueDate);
   return day && day < dateKey(new Date()) ? 'overdue' : 'open';
 }
 
@@ -271,7 +329,7 @@ const shoppingSections = new Set([groceriesList.id, otherShoppingList.id, 'monda
 const pendingGroceryFiling = new Set();
 const filingLists = [
   ...taskLists,
-  { id: 'wishlist', name: 'Notes' },
+  { id: 'wishlist', name: 'Inbox' },
   { id: 'backburner', name: 'Back Burner' },
 ];
 const hqLists = [
@@ -362,11 +420,11 @@ function setCabinetCounts(counts) {
 }
 
 function cabinetTaskDue(task) {
-  return dateKey(task.dueDate);
+  return taskDateKey(task.dueDate);
 }
 
 function cabinetTaskInWeek(task, start, end) {
-  return [cabinetTaskDue(task), dateKey(task.startDate)].some(key => key && key >= start && key < end);
+  return [cabinetTaskDue(task), taskDateKey(task.startDate)].some(key => key && key >= start && key < end);
 }
 
 function renderCabinetTaskLists() {
@@ -390,21 +448,22 @@ function renderCabinetTaskLists() {
 }
 
 document.getElementById('cabinetTaskSearch').addEventListener('input', renderCabinetTaskLists);
+const hqTaskFilter = document.getElementById('hqTaskFilter');
+function selectTaskFilter(value) {
+  cabinetTaskView = value;
+  hqTaskFilter.value = value;
+  for (const filter of document.querySelectorAll('[data-cabinet-filter]')) {
+    filter.setAttribute('aria-pressed', String(filter.dataset.cabinetFilter === cabinetTaskView));
+  }
+  renderCabinetTaskLists();
+}
+hqTaskFilter.onchange = () => selectTaskFilter(hqTaskFilter.value);
 for (const button of document.querySelectorAll('[data-cabinet-filter]')) {
-  button.addEventListener('click', () => {
-    cabinetTaskView = button.dataset.cabinetFilter;
-    for (const filter of document.querySelectorAll('[data-cabinet-filter]')) {
-      filter.setAttribute('aria-pressed', String(filter.dataset.cabinetFilter === cabinetTaskView));
-    }
-    renderCabinetTaskLists();
-  });
+  button.addEventListener('click', () => selectTaskFilter(button.dataset.cabinetFilter));
 }
 
 function renderTaskOverview(tasks = currentTasks) {
-  currentTasks = tasks.map(task => ({ ...task,
-    dueDate: Date.parse(task.dueDate) === 0 ? undefined : task.dueDate,
-    startDate: Date.parse(task.startDate) === 0 ? undefined : task.startDate,
-  }));
+  currentTasks = tasks.map(normaliseTaskDates);
   const entries = readCapturedInbox();
   document.getElementById('oldWishList').hidden = !entries.some(item => sectionId(item) === 'wishlist');
   const filed = classifiedTaskIds(entries);
@@ -431,7 +490,6 @@ function renderTaskOverview(tasks = currentTasks) {
   });
   renderTasks('todayTasks', myDay, 'Nothing due today.');
   const priority = task => Number(task.priority) > 0;
-  renderTasks('cabinetTodayFocus', myDay.filter(priority), 'No priority tasks today.');
   const isWithinWeek = key => key && key >= first && key < endOfWeek;
   const weekTasks = new Map();
   for (const task of all) {
@@ -514,7 +572,7 @@ const compactTaskDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month
 function renderLocalTask(item, list) {
   const section = sectionId(item);
   const finished = section === 'done';
-  const dueDate = item.dueDate ? new Date(item.dueDate + 'T12:00:00') : null;
+  const dueDate = taskDateValue(item.dueDate) ? new Date(item.dueDate + 'T12:00:00') : null;
   const label = finished ? 'Completed' : dueDate
     ? (list.id === 'todayTasks' ? compactTaskDate.format(dueDate) : dueDate.toLocaleDateString())
     : (item.source ? 'Filed from TickTick' : 'Saved in Kathy HQ');
@@ -549,10 +607,14 @@ function renderLocalTask(item, list) {
         remote = project.tasks?.find(task => task.id === item.source.id);
       }
       if (!remote) throw new Error('This task could not be found in TickTick.');
-      await tickTickEdit({ ...remote, projectId: remote.projectId || item.source.projectId }, changes, original);
+      await tickTickEdit({ ...remote, projectId: remote.projectId || item.source.projectId }, changes, original,
+        sourceTask ? tickTickEditSnapshot(sourceTask) : original);
     }
     const { current, index } = update();
     const previous = current[index];
+    if (JSON.stringify(previous) !== JSON.stringify(before.current[before.index])) {
+      throw new Error('This local task changed while saving. Your draft is still open; reopen the task before retrying.');
+    }
     const section = !finished && group ? (changes.due ? group.dated : group.undated) : previous.section;
     current[index] = {
       ...previous, id: previous.id || crypto.randomUUID(), title: changes.title,
@@ -562,6 +624,7 @@ function renderLocalTask(item, list) {
     renderLocalInbox();
     if (item.source && !finished) await loadTickTick();
   }));
+  addTaskQuickFields(card, fields.querySelector('.task-edit-button'), { ...item, details: item.note ?? item.content ?? sourceDetails });
   if (finished) {
     card.append(fields);
     return card;
@@ -732,7 +795,7 @@ function setupTaskSections() {
     }
     const tools = document.createElement('div');
     tools.className = 'local-tools';
-    const add = actionButton('Add');
+    const add = actionButton(sharedList ? 'Add Task' : 'Add');
     const editor = document.createElement('form');
     editor.className = 'capture';
     editor.hidden = true;
@@ -998,12 +1061,12 @@ function renderTasks(id, tasks, emptyText, weekDate) {
   }
   const agendaDate = isTodayList ? todayDate : weekDate;
   function taskClock(task, value) {
-    if (!value || task.isAllDay) return '';
+    if (!taskDateValue(value) || task.isAllDay) return '';
     return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(value));
   }
   function compactTask(card, task) {
     const value = agendaDate(task);
-    const day = dateKey(value);
+    const day = taskDateKey(value);
     const time = taskClock(task, value);
     const when = document.createElement('span');
     when.className = 'today-task-when';
@@ -1013,6 +1076,7 @@ function renderTasks(id, tasks, emptyText, weekDate) {
     const heading = card.querySelector('.task-heading');
     const name = heading.querySelector('strong');
     const fields = card.querySelector('.inbox-actions');
+    const quickFields = card.querySelector('.task-quick-fields');
     const entry = fields?.querySelector('.task-edit-button') || document.createElement('div');
     entry.className = 'today-task-summary';
     entry.replaceChildren(when, name);
@@ -1023,6 +1087,7 @@ function renderTasks(id, tasks, emptyText, weekDate) {
       entry.append(group);
     }
     card.replaceChildren(entry);
+    if (quickFields) card.append(quickFields);
     if (fields?.childElementCount) {
       const details = document.createElement('details');
       details.className = 'today-task-actions';
@@ -1039,7 +1104,7 @@ function renderTasks(id, tasks, emptyText, weekDate) {
     if (agendaDate) {
       const left = agendaDate(a);
       const right = agendaDate(b);
-      const dayOrder = (dateKey(left) || '').localeCompare(dateKey(right) || '');
+      const dayOrder = taskDateKey(left).localeCompare(taskDateKey(right));
       return dayOrder || (!!taskClock(b, right) - !!taskClock(a, left)) || Date.parse(left) - Date.parse(right);
     }
     const first = deadlineTime(a);
@@ -1054,7 +1119,7 @@ function renderTasks(id, tasks, emptyText, weekDate) {
     if (task.localItem) return renderLocalTask(task.localItem, list);
     const identity = task.projectId + '/' + task.id;
     const revision = existing && task.id && task.projectId
-      ? JSON.stringify([task.title, task.dueDate, task.startDate, task.isAllDay, task.timeZone])
+      ? JSON.stringify([task.title, task.dueDate, task.startDate, task.isAllDay, task.timeZone, task.content, task.desc, task.description, task.kind])
       : null;
     const cached = existing?.get(identity);
     if (revision && cached && inboxCardRevisions.get(cached) === revision) {
@@ -1063,12 +1128,12 @@ function renderTasks(id, tasks, emptyText, weekDate) {
     }
     function subtitle() {
       if (isTodayList) {
-        const due = task.dueDate && dateKey(task.dueDate);
+        const due = taskDateKey(task.dueDate);
         const scheduled = due && due <= today ? task.dueDate : task.startDate;
         if (scheduled) return compactTaskDate.format(new Date(scheduled));
       }
-      if (task.dueDate) return new Date(task.dueDate).toLocaleDateString();
-      if (task.startDate) return 'Starts ' + new Date(task.startDate).toLocaleDateString();
+      if (taskDateValue(task.dueDate)) return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(taskDateKey(task.dueDate) + 'T12:00:00'));
+      if (taskDateValue(task.startDate)) return 'Starts ' + new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(taskDateKey(task.startDate) + 'T12:00:00'));
       return 'No deadline';
     }
     const group = taskGroups.find(group => group.matches(task._projectName));
@@ -1080,7 +1145,10 @@ function renderTasks(id, tasks, emptyText, weekDate) {
       const time = [task.startDate, task.dueDate].find(value => dateKey(value) === today && Date.parse(value) >= Date.now());
       if (time) card.dataset.nextTime = Date.parse(time);
     }
-    if (!task.id || !task.projectId) return card;
+    if (!task.id || !task.projectId) {
+      addTaskQuickFields(card, null, task);
+      return card;
+    }
     if (revision) {
       card.dataset.tickTask = identity;
       inboxCardRevisions.set(card, revision);
@@ -1098,7 +1166,7 @@ function renderTasks(id, tasks, emptyText, weekDate) {
           await loadTickTick();
         } finally { pendingTasks.delete(identity); }
       }));
-
+    addTaskQuickFields(card, fields.querySelector('.task-edit-button'), { ...task, details: task.kind === 'CHECKLIST' ? task.desc : task.content });
 
     async function save({ action, ...changes }, success, destination) {
       if (pendingTasks.has(identity)) return;

@@ -2,7 +2,7 @@
   const foodKey = 'kathy_food_planning_v1';
   const inboxKey = 'kathy_local_inbox';
   const format = 'kathy-hq-backup';
-  const fields = ['weeks', 'recipes', 'cupboard', 'shopping', 'shoppingInboxMoves', 'groceryChecks'];
+  const fields = ['weeks', 'recipes', 'cupboard', 'shopping', 'shoppingInboxMoves', 'groceryChecks', 'notes', 'crm'];
   const listKeys = /^\d{4}-\d{2}-\d{2}\/(?:monday|thursday|other)$/;
   const weekKey = /^\d{4}-\d{2}-\d{2}$/;
   const validWeek = value => weekKey.test(value) && dateKey(value + 'T12:00:00') === value;
@@ -47,7 +47,14 @@
       optionalEntries(food.shopping, (key, value) => listKeys.test(key) && validWeek(key.split('/')[0]) && text(value)) &&
       optionalEntries(food.shoppingInboxMoves, (_, value) => text(value) && listKeys.test(value) && validWeek(value.split('/')[0])) &&
       optionalEntries(food.groceryChecks, (week, checks) => validWeek(week) && entries(checks, (_, amount) =>
-        typeof amount === 'number' && Number.isFinite(amount) && amount > 0));
+        typeof amount === 'number' && Number.isFinite(amount) && amount > 0)) &&
+      optionalEntries(food.notes, (_, note) => record(note) && text(note.title) && note.title.length <= 240 &&
+        Array.isArray(note.lines) && note.lines.length <= 1000 && note.lines.every(line => record(line) && text(line.text) &&
+          line.text.length <= 20000 && ['text', 'heading', 'check'].includes(line.style) && typeof line.checked === 'boolean') &&
+        typeof note.pinned === 'boolean' && Number.isFinite(note.edited) && (note.deleted == null || Number.isFinite(note.deleted))) &&
+      optionalEntries(food.crm, (group, records) => ['clients', 'properties', 'contractors'].includes(group) &&
+        entries(records, (_, entry) => record(entry) && text(entry.name) && entry.name.length <= 1000 &&
+          record(entry.fields) && Object.values(entry.fields).every(value => text(value) || typeof value === 'boolean' || Number.isFinite(value))));
   }
 
   function validInbox(items) {
@@ -89,7 +96,7 @@
   function mergedData(snapshot, backup) {
     const food = { ...snapshot.food };
     const incoming = backup.food;
-    const counts = { 'Thoughts and local tasks': 0, 'Saved recipes': 0, 'Meal slots': 0, 'Shopping lists': 0, 'Cupboard staples': 0, 'Grocery checkmarks': 0 };
+    const counts = { 'Thoughts and local tasks': 0, 'Saved recipes': 0, 'Meal slots': 0, 'Shopping lists': 0, 'Cupboard staples': 0, 'Grocery checkmarks': 0, 'Notes and month end queries': 0, 'CRM records': 0 };
     const inbox = mergeUnique(snapshot.inbox, backup.inbox, item => item.source ? 'ticktick:' + item.source.id
       : item.id || JSON.stringify([item.title, item.created]));
     counts['Thoughts and local tasks'] = inbox.length - snapshot.inbox.length;
@@ -136,6 +143,19 @@
         const combined = { ...checks, ...current };
         counts['Grocery checkmarks'] += Object.keys(combined).length - Object.keys(current).length;
         food.groceryChecks[week] = combined;
+      }
+    }
+    if (Object.keys(incoming.notes || {}).length) {
+      const existing = food.notes || {};
+      food.notes = { ...incoming.notes, ...existing };
+      counts['Notes and month end queries'] = Object.keys(food.notes).length - Object.keys(existing).length;
+    }
+    if (Object.keys(incoming.crm || {}).length) {
+      food.crm = { ...food.crm };
+      for (const [group, records] of Object.entries(incoming.crm)) {
+        const existing = food.crm[group] || {};
+        food.crm[group] = { ...records, ...existing };
+        counts['CRM records'] += Object.keys(food.crm[group]).length - Object.keys(existing).length;
       }
     }
     return { food, inbox, counts };
