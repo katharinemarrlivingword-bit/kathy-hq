@@ -1,13 +1,12 @@
-/* Approved 11 December: B rich colour panels + font 3 EB Garamond. */
-@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&display=swap');
+/* Personal pages: option 4, Avenir Next. */
 .app:has(.screen.active:not([data-work-page])) {
-  --cabinet-title-font: 'EB Garamond', Georgia, serif;
-  --cabinet-ui-font: 'EB Garamond', Georgia, serif;
+  --cabinet-title-font: 'Avenir Next', Avenir, 'Segoe UI', Arial, sans-serif;
+  --cabinet-ui-font: 'Avenir Next', Avenir, 'Segoe UI', Arial, sans-serif;
   font-family: var(--cabinet-ui-font);
   font-size: 17px;
   line-height: 1.35;
 }
-.app:has(.screen.active:not([data-work-page])) :is(button,input,textarea,select,summary) {
+.app:has(.screen.active:not([data-work-page])) :is(header,nav,.screen.active,footer,dialog,form,button,input,textarea,select,summary,h1,h2,h3,h4,h5,h6,span,strong,label,p,small,a,div,li,time,em,b,details) {
   font-family: var(--cabinet-ui-font) !important;
 }
 .app:has(.screen.active:not([data-work-page])) :is(input,textarea,select) { font-size: 17px; }
@@ -146,3 +145,8 @@
 :is(#today,#this-week) .hq-velvet .task-quick-fields > button:focus-visible { outline: 2px solid #ffe1a5; }
 #wishlist .note-due { white-space: normal; }
 #today .hq-maintenance button { min-height: 40px !important; }
+
+/* Older personal panels set Georgia directly on their headings. */
+.app:has(.screen.active:not([data-work-page])) :is(#today, #this-week, .screen.active, header, nav) :is(h1,h2,h3,h4,h5,h6,button,input,textarea,select,summary,span,strong,small,label,p,a,time) {
+  font-family: var(--cabinet-ui-font) !important;
+}
