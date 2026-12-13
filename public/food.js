@@ -60,8 +60,9 @@ const addInboxItemToOtherShopping = (() => {
 
   function showNewerFoodData() {
     element('savedDataWarning').hidden = false;
+    element('savedDataWarning').querySelector('p').textContent='HQ found newer saved changes. Your edits are still here. Copy any unsaved work before loading the newer version.';
     element('backupNewer').hidden = false;
-    const categories = { weeks: 'meal plans', recipes: 'saved recipes', cupboard: 'cupboard staples',
+    const categories = { notes: 'notes', crm: 'work records', weeks: 'meal plans', recipes: 'saved recipes', cupboard: 'cupboard staples',
       shopping: 'shopping lists', groceryChecks: 'grocery checkmarks' };
     try {
       const previous = JSON.parse(savedData || '{}');
@@ -74,16 +75,63 @@ const addInboxItemToOtherShopping = (() => {
     }
   }
 
-  window.addEventListener('storage', event => {
-    if ((event.key === key || event.key === null) && localStorage.getItem(key) !== savedData) showNewerFoodData();
+
+  const warning=element('savedDataWarning');
+  const review=warning.querySelector('button');
+  review.removeAttribute('data-go');
+  review.textContent='Review saved changes';
+  review.onclick=()=>{
+    show('backup');
+    element('backupNewer').scrollIntoView({block:'center'});
+  };
+  function clearWarning(){
+    warning.hidden=true;
+    element('backupNewer').hidden=true;
+  }
+  function planValues(){
+    return JSON.stringify([...element('foodPlanForm').querySelectorAll('input,textarea,select')].map(e=>[e.value,e.checked]));
+  }
+  let originalPlan;
+  async function checkSavedCopy(){
+    if(localStorage.getItem(key)===savedData){clearWarning();return;}
+    try {
+      const {packSyncData}=await import('./sync-data.js?v=notes');
+      const raw=localStorage.getItem(key);
+      if(raw===savedData){clearWarning();return;}
+      if(!raw||storageReadFailed)throw Error();
+      const next=JSON.parse(raw);
+      packSyncData(next,[]);
+      if(!Object.keys(next).length)throw Error();
+      const detail={food:true,inbox:false};
+      if(document.dispatchEvent(new CustomEvent('kathy-sync-apply',{cancelable:true,detail}))){
+        document.dispatchEvent(new CustomEvent('kathy-sync-applied',{detail}));
+        return;
+      }
+      showNewerFoodData();
+    } catch {
+      showNewerFoodData();
+      warning.querySelector('p').textContent='HQ could not check the saved copy. Keep this page open and copy any unfinished work before reloading.';
+    }
+  }
+  window.addEventListener('storage',event=>{
+    if(event.key===key||event.key===null)checkSavedCopy();
   });
-  document.addEventListener('kathy-data-restored', () => {
-    if (localStorage.getItem(key) !== savedData) showNewerFoodData();
-  });
+  document.addEventListener('kathy-data-restored',checkSavedCopy);
+  window.addEventListener('focus',checkSavedCopy);
+  let retry;
+  function retryWhenIdle(){
+    if(warning.hidden)return;
+    clearTimeout(retry);
+    retry=setTimeout(checkSavedCopy,350);
+  }
+  for(const name of ['input','change','click','focusout'])document.addEventListener(name,retryWhenIdle,true);
 
   document.addEventListener('kathy-sync-apply', event => {
     if (!event.detail.food) return;
-    if (savingPlan || recipeRequest || document.querySelector('#food .meal-fields:not([hidden]), #foodRecipeForm:not([hidden])') ||
+    if (savingPlan || recipeRequest || originalPlan!==planValues() ||
+        [...document.querySelectorAll('.shop form input, #monthEndQueryInput')].some(input=>input.value.trim()) ||
+        document.querySelector('.crm-directory form:not([hidden])') ||
+ document.querySelector('#food .meal-fields:not([hidden]), #foodRecipeForm:not([hidden])') ||
         element('cupboardItems').value.trim() !== String(state.cupboard ?? '').trim() ||
         element('otherShoppingItems').value.trim() !== (state.shopping[otherShoppingKey()] || '').trim()) event.preventDefault();
   });
@@ -91,6 +139,7 @@ const addInboxItemToOtherShopping = (() => {
   document.addEventListener('kathy-sync-applied', () => {
     const stored = localStorage.getItem(key);
     if (stored === savedData) return;
+    clearWarning();
     state = { weeks: {}, recipes: [], cupboard: '', shopping: {}, ...JSON.parse(stored || '{}') };
     savedData = stored;
     storageReadFailed = false;
@@ -654,6 +703,7 @@ const addInboxItemToOtherShopping = (() => {
     });
     element('foodDays').replaceChildren(...days);
     renderArchive();
+    originalPlan=planValues();
   }
 
   function setPortions(value) {
