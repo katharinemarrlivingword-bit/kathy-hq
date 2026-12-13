@@ -4,8 +4,6 @@
  q('.cabinet-new-note').textContent='Note';
  q('#wishlist .cabinet-title').append(q('#newBank'));
  q('#today .cabinet-sidebar').insertAdjacentHTML('beforeend','<section class="paper pinned"><h3>Pinned notes</h3><ul data-cabinet-notes="today"></ul></section>');
- q('#today .hq-maintenance').insertAdjacentHTML('afterbegin','<button id="manageCal">Manage calendars</button>');
- q('#manageCal').onclick=()=>{show('calendar');q('#calendarManage').open=true};
  q('#home .cabinet-home-tiles').querySelector('[data-go="wishlist"]').remove();
  q('#home .cabinet-columns').before(q('#home .cabinet-home-tiles'));
  q('#home .cabinet-columns').replaceChildren(q('#home [aria-label="Home overview"]'),q('#home .cabinet-lined'));
@@ -26,7 +24,11 @@
  const homeSlot=document.createElement('div');
  const workSlot=document.createElement('div');
  homeSlot.className=workSlot.className='page-tools';
- q('#home > .cabinet-title').before(day,homeTasks,homeAppointments,homeSlot);
+ const homeHeading=q('#home > .cabinet-title');
+ homeHeading.before(day,homeTasks,homeAppointments,homeSlot);
+ homeHeading.remove();
+ q('#todayDiaryTitle span:not(.source)').textContent='Today’s appointments';
+ q('#focusDiary').closest('section').querySelector('h3').firstChild.textContent='Today’s appointments';
  q('#focusDiary').closest('section').after(workSlot);
  const shared=[q('.findBar'),q('#capture'),q('#captureStatus'),q('.operations')];
  const anchors=shared.map(node=>{
@@ -44,7 +46,11 @@
      if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
    });
    const slot=page.id==='home'?homeSlot:page.id==='work'?workSlot:null;
-   if(slot)shared.forEach(node=>slot.append(node));
+   if(page.id==='home'){
+     day.before(shared[1],shared[2]);
+     homeSlot.append(shared[3]);
+     home.append(shared[0]);
+   } else if(slot)shared.forEach(node=>slot.append(node));
    else shared.forEach((node,i)=>anchors[i].after(node));
    brand.textContent=page.hasAttribute('data-work-page')?'Spit & Polish':'Kathy HQ ♡';
 
