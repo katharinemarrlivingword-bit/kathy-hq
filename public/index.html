@@ -23,15 +23,16 @@
  .app .page-toolbar h1.today-brand{font-size:clamp(16px,4.7vw,22px)!important;letter-spacing:-.6px}
 }
 @media(max-width:365px){.app .google-calendar-link:before{display:none}}
-</style><link rel="stylesheet" href="/team.css"><link rel="stylesheet" href="/work.css?v=13"></head><body><div class="app">
+</style><link rel="stylesheet" href="/team.css"><link rel="stylesheet" href="/work.css?v=13"><link rel="stylesheet" href="/today.css"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p></div>
   <button type="button" id="headerBank" data-bank>Brain Bank</button>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
 </div>
 <nav class="bottom" aria-label="Main navigation">
-<button data-screen="wishlist">Inbox</button><button class="active" data-screen="today" aria-current="page">Today</button><button data-screen="home">Home</button><button data-screen="all-home-tasks">Home Tasks</button><button data-screen="work">Work</button><button data-screen="all-work-tasks">Work Tasks</button>
+<button data-screen="wishlist">Inbox</button><button class="active" aria-current="page" data-screen="home">Home</button><button data-screen="all-home-tasks">Home Tasks</button><button data-screen="work">Work</button><button data-screen="all-work-tasks">Work Tasks</button>
 </nav>
+<div class="findBar"><input id="findAll" type="search" placeholder="Search all of Kathy HQ" aria-label="Search all of Kathy HQ" autocomplete="off" aria-controls="findPanel"><div id="findPanel" hidden><div class="row"><strong role="status" id="findCount"></strong><button id="closeFind">Close</button></div><div id="findResults"></div></div></div>
 <nav class="operations sap-nav" aria-label="Operations">
 <button data-go="clients">Clients</button><button data-go="properties">Properties</button><button data-go="contractors">Contractors</button><button data-go="inspections">Inspections</button><button data-go="changeovers">Changeovers</button></nav>
 <form class="capture thought-capture" id="capture">
@@ -46,7 +47,7 @@
   <p role="status">Newer saved data is available. You can review it before saving again.</p>
   <button type="button" class="action-button" data-go="today">Go to Today to review saved data</button>
 </section>
-<section class="screen active cabinet-dashboard" id="today">
+<section class="screen cabinet-dashboard" id="today" hidden>
   <div id="oauthMessage"></div>
   <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#calendar"></use></svg><span>Today</span></h2><div class="cabinet-date"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#calendar"></use></svg><time id="diaryIconDate"></time> <button data-go="this-week">Weekly diary</button></div></header>
   <div class="cabinet-columns">
@@ -80,7 +81,7 @@
   <div class="hq-maintenance" aria-label="Device and data settings"><button type="button" data-go="sync">Sync devices</button><button type="button" data-go="backup">Backup &amp; restore</button></div>
 </section>
 <section class="screen cabinet-dashboard" id="this-week">
-  <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#week"></use></svg><span>Weekly diary</span></h2><button data-go="today">Back to Today</button><div class="cabinet-date"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#calendar"></use></svg><span id="weekCalendarRange"></span></div></header>
+  <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#week"></use></svg><span>Weekly diary</span></h2><button data-go="home">Back to Home</button><div class="cabinet-date"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#calendar"></use></svg><span id="weekCalendarRange"></span></div></header>
   <div class="calendar-recovery" id="weekCalendarRecovery"></div>
   <p id="weekCalendarNotice" class="note" role="status" hidden></p>
   <div class="cabinet-columns">
@@ -124,7 +125,7 @@
 </div></details></section>
 <section class="screen" id="inbox" hidden><h2>Inbox</h2><div id="localInbox"></div><div class="tasklist" id="tickInbox"></div></section>
 <section class="screen" id="work" data-work-page>
-<header class="cabinet-title"><h2>My Focus</h2><time id="focusDate"></time></header>
+<header class="cabinet-title"><h2>Today</h2><button data-go="this-week">Weekly diary</button><time id="focusDate"></time></header>
 <section class="paper"><h3>Today’s tasks</h3><div class="tasklist" id="focusTasks"></div></section>
 <section class="paper"><h3>Appointments<span class="source">Calendar</span></h3><div class="compact-diary" id="focusDiary"></div><p id="missingSources" role="status"></p></section>
 <details class="panel crm-import" hidden>
@@ -134,7 +135,7 @@
   <p class="note" id="crmImportStatus" role="status"></p>
   <button class="action-button" type="button" id="crmImport" hidden>Import into Kathy HQ</button>
 </details></section>
-<section class="screen cabinet-dashboard" id="home" data-home-page>
+<section class="screen active cabinet-dashboard" id="home" data-home-page>
   <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Home</span></h2></header>
   <div class="cabinet-columns">
     <div class="cabinet-sidebar">
@@ -143,7 +144,7 @@
     </div>
     <aside class="cabinet-sidebar" aria-label="Home overview">
       <section class="cabinet-paper cabinet-focus compact-tasks">
-        <h3><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Home Today</span></h3>
+        <h3><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Today’s tasks</span></h3>
         <div class="tasklist" id="cabinetHomeToday" data-cabinet-task-list></div>
       </section>
       <section class="cabinet-paper cabinet-week-home compact-tasks">
@@ -456,14 +457,15 @@ const nav = document.querySelectorAll('.bottom button');
 let currentScreen = document.querySelector('.screen.active').id;
 
 function show(id) {
+  if(id==='today')id='home';
   if (id === currentScreen || !screens.has(id) || screens.get(id).hidden) return;
   const screen = screens.get(id);
   screens.get(currentScreen).classList.remove('active');
   screen.classList.add('active');
   currentScreen = id;
   const hasTab = [...nav].some(button => !button.hidden && button.dataset.screen === id);
-  const parent = screen.hasAttribute('data-work-page') ? 'work' : id === 'this-week' ? 'today' : hasTab ? id
-    : ['sync', 'backup', 'calendar'].includes(id) ? 'today'
+  const parent = screen.hasAttribute('data-work-page') ? 'work' : id === 'this-week' ? 'home' : hasTab ? id
+    : ['sync', 'backup', 'calendar'].includes(id) ? 'home'
     : document.querySelector(`#home [data-go="${id}"]`) ? 'home'
     : document.querySelector(`#work [data-go="${id}"]`) ? 'work'
     : id === 'done' ? 'all-tasks' : id;
@@ -679,7 +681,7 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/inbox.js?v=work13" defer></script><script src="/calendar.js?v=tiny208" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=tiny208" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=tiny208" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=208" defer></script><script src="/sync.js?v=notes" type="module"></script><script>
+</script><script src="/inbox.js?v=day13" defer></script><script src="/calendar.js?v=day13" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=day13" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=day13" defer></script><script defer src="/find.js"></script><script src="/sync.js?v=notes" type="module"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
  document.getElementById('quickBackup').onclick=()=>{
    document.getElementById('backupDownload').click();
