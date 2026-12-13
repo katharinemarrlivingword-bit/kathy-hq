@@ -45,6 +45,8 @@ body .app nav.bottom button[data-screen]:focus-visible{outline:3px solid #fc5092
  body .app nav.bottom button[data-screen]{font-size:clamp(12px,3.65vw,14px)!important}
  body .app nav.bottom button[data-screen].active{height:51px}
 }
+/* Work Tasks is a dedicated task view. Keep the CRM navigation on the Work screens. */
+body .app:has(#all-work-tasks.active) nav.operations{display:none!important}
 </style></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p></div>
