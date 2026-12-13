@@ -1,4 +1,4 @@
-body .app:has([data-work-page].active) .page-toolbar{
+body .app:has([data-work-page].active) .page-toolbar:has(#headerBank){
  grid-template-columns:24% 1fr 24%;grid-template-rows:auto auto;gap:6px;align-items:center;
  padding:10px 12px!important;background:linear-gradient(135deg,#012917,#07472c,#002616)!important;
  border:2px solid #d5a74a;border-radius:20px;box-shadow:var(--shine)}
@@ -24,7 +24,7 @@ body .app:has(.screen.active) form#capture.thought-capture{display:block!importa
 .app button.quickBackup{display:block;margin:20px auto;background:#fff8e6;color:#124134;border:1px solid #c39647;font-weight:700}
 .app #backupReport{text-align:center}
 @media(max-width:760px){
- body .app:has([data-work-page].active) .page-toolbar{grid-template-columns:1fr 1fr;gap:5px;padding:8px!important}
+ body .app:has([data-work-page].active) .page-toolbar:has(#headerBank){grid-template-columns:1fr 1fr;gap:5px;padding:8px!important}
  .app:has([data-work-page].active) .page-toolbar .hq-brand:first-child{grid-column:1/-1;grid-row:1;padding-left:22%}
  .app:has([data-work-page].active) .page-toolbar::before{height:58%;width:28%;top:0;background-position:center}
  body .app:has([data-work-page].active) .page-toolbar .hq-brand h1.today-brand{font-size:clamp(23px,6.8vw,33px)!important}
