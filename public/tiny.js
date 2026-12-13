@@ -35,6 +35,7 @@
    return anchor;
  });
  q('#all-work-tasks').setAttribute('data-work-page','');
+ home.append(q('#home .cabinet-home-tiles'));
  const brand=q('.today-brand');
  function update(){
    const page=q('.screen.active');
