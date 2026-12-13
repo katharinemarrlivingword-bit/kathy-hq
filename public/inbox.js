@@ -350,7 +350,7 @@ const taskGroups = [
   { title: 'Home', matches: name => /\b(?:personal|home)\b/i.test(name), dated: 'home-dated', undated: 'home-tasks', datedList: 'datedHomeTasks', undatedList: 'homeTaskList' },
 ];
 const projectListIds = new Map(taskGroups.flatMap(group => [
-  [group.dated, group.datedList], [group.undated, group.undatedList],
+  [group.dated, group.datedList], [group.undated, group.datedList],
 ]));
 const workSections = new Set(['properties', 'inspections', 'changeovers', 'contractors', 'clients']);
 const localViews = new Map([['inbox', document.getElementById('localInbox')], ['wishlist', document.getElementById('oldWishListItems')]]);
@@ -542,9 +542,16 @@ function renderTaskOverview(tasks = currentTasks) {
   renderCabinetTaskLists();
 }
 
-function renderProjectTasks({ datedList, undatedList }, tasks) {
-  renderTasks(datedList, tasks.filter(task => task.dueDate && dateKey(task.dueDate)), 'No dated tasks.');
-  renderTasks(undatedList, tasks.filter(task => !task.dueDate || !dateKey(task.dueDate)), 'No tasks without a deadline.');
+// Keep the stored section IDs so existing tasks and backups stay compatible.
+for (const group of taskGroups) {
+  const list = document.getElementById(group.datedList);
+  list.setAttribute('aria-label', group.title + ' tasks');
+  list.closest('section').querySelector('h3')?.remove();
+  document.getElementById(group.undatedList)?.closest('section.undated-tasks')?.remove();
+}
+
+function renderProjectTasks({ datedList }, tasks) {
+  renderTasks(datedList, tasks, 'No tasks yet.');
 }
 
 function renderLocalInbox() {
@@ -847,7 +854,7 @@ function setupTaskSections() {
       editor.reset();
       editor.hidden = true;
       add.setAttribute('aria-expanded', 'false');
-      taskMessage(list).textContent = 'Added to ' + (sharedList ? target.name : listName) + '.';
+      taskMessage(list).textContent = 'Added to ' + (sharedList ? taskGroups.find(g=>[g.dated,g.undated].includes(target.id)).title + ' Tasks' : listName) + '.';
       loadTickTick();
       return true;
     }
@@ -1057,7 +1064,7 @@ function formatTaskRow(card,task,hideDay) {
   const edit=fields?.querySelector('.task-edit-button');
   const done=fields?.querySelector('.done-link');
   if(!edit||!done||card.classList.contains('tinyRow'))return;
-  const due=taskDateKey(task.dueDate||task.startDate);
+  const due=taskDateKey(task.dueDate);
   const title=card.querySelector('.task-heading strong');
   const info=document.createElement('div');
   info.className='tinyInfo';info.append(title);
@@ -1068,8 +1075,9 @@ function formatTaskRow(card,task,hideDay) {
   if(due&&due<todayKey()){
     const tag=document.createElement('small');tag.textContent='Overdue · '+compactTaskDate.format(new Date(due+'T12:00:00'));info.append(tag);
   }
-  const date=document.createElement('time');
-  date.textContent=due?compactTaskDate.format(new Date(due+'T12:00:00')):'No date';
+  const date=document.createElement(due?'time':'span');
+  if(due)date.textContent=compactTaskDate.format(new Date(due+'T12:00:00'));
+  else date.setAttribute('aria-hidden','true');
   const change=actionButton('Change date');
   const openEditor=edit.onclick;
   function openField(field){
