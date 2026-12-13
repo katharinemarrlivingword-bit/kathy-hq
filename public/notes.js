@@ -775,6 +775,10 @@
     window.scrollTo(0,0);
     return true;
   }
+  notesFoodActions.openFoundNote=id=>{
+    const note=notesFoodActions.read('notes')[id];
+    if(note&&!note.deleted&&!note.filed&&openNotes(!!note.brainBank))select(id,true);
+  };
   element('bankSearch').oninput=drawList;
   document.querySelectorAll('[data-bank]').forEach(b=>b.onclick=()=>openNotes(true));
   document.querySelector('[data-screen="wishlist"]').onclick=()=>openNotes(false);
@@ -883,7 +887,7 @@
     queryInput.focus();
   };
   document.addEventListener('kathy-sync-applied', renderMonthQueries);
-  element('today').addEventListener('screen-shown', renderMonthQueries);
+  element('work').addEventListener('screen-shown', renderMonthQueries);
   renderMonthQueries();
 
   function savedNumbers() {

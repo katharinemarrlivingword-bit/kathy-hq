@@ -321,7 +321,7 @@ const loadTaskDiary = (() => {
       if (endsAt < nextRefresh) nextRefresh = endsAt;
       return true;
     });
-    renderEvents(diary, eventsBetween(remaining, today, midnight), 'No more events today.');
+    renderEvents(diary, eventsBetween(agendaEvents, today, midnight), 'No home appointments today.');
     setCabinetCounts({ todayAppointments: eventsBetween(agendaEvents, today, midnight).length });
     agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(0, nextRefresh - Date.now()));
   }
@@ -375,7 +375,7 @@ const loadTaskDiary = (() => {
       button.textContent = loaded.length ? 'Add another calendar' : 'Connect Google Calendar';
 
       if (connected) {
-        agendaEvents = events;
+        agendaEvents = events.filter(e=>!wanted.has(key(e.calendarName)));
         renderEvents(list, eventsBetween(events, today, monthEnd), 'No events in the next 30 days.', true);
         renderWeekDiary(today, events, 'No diary events.');
         setCabinetCounts({ weekAppointments: eventsBetween(events, today, thisWeekEnd(today)).length });
@@ -398,7 +398,7 @@ const loadTaskDiary = (() => {
         status.textContent = 'Unavailable';
         status.classList.remove('on');
         note.textContent = 'Calendar events could not load. Try again from the diary.';
-        for (const target of [list, diary]) {
+        for (const target of [list, diary,document.getElementById("focusDiary")]) {
           renderEvents(target, [], 'Calendar events could not load. Refresh and try again.');
         }
         renderWeekDiary(today, [], 'Calendar could not load.');

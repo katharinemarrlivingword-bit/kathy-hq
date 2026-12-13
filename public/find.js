@@ -1,0 +1,124 @@
+// Search the open browser's data only. Results never leave the device.
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const input=byId('findAll'),panel=byId('findPanel'),results=byId('findResults');
+ const normal=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ function close(){panel.hidden=true;input.value='';results.replaceChildren()}
+ byId('closeFind').onclick=close;
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){close();input.focus()}});
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.findBar'))close()});
+ document.addEventListener('screen-shown',close,true);
+ function point(node){
+   if(!node||!node.isConnected)return;
+   for(let p=node;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+   node.scrollIntoView({block:'center'});
+   node.classList.add('foundEntry');
+   setTimeout(()=>node.classList.remove('foundEntry'),2500);
+ }
+ function search(){
+  const query=normal(input.value).trim();
+  if(!query){close();return}
+  const words=query.split(/\s+/),rows=[];
+  function add(type,label,extra,open){
+    const text=normal([type,label,extra].join(' '));
+    if(!words.every(w=>text.includes(w)))return;
+    rows.push({type,label:String(label).trim(),open,score:normal(label).startsWith(query)?0:normal(label).includes(query)?1:2});
+  }
+  const read=notesFoodActions.read;
+  for(const [id,n] of Object.entries(read('notes'))){
+   if(n.deleted||n.filed)continue;
+   const body=n.lines.map(x=>x.text).join(' ');
+   if(n.monthEndQuery)continue;
+   add(n.brainBank?'Brain Bank':'Inbox',n.title||body,body+' '+(n.inboxDue||''),()=>notesFoodActions.openFoundNote(id));
+  }
+  for(const [group,records] of Object.entries(read('crm'))){
+   if(!['clients','properties','contractors'].includes(group))continue;
+   for(const [id,r] of Object.entries(records)){
+    add(byId(group).querySelector('h2').textContent,r.name,[id,...Object.values(r.fields)].join(' '),()=>{
+     show(group);
+     const field=byId(group).querySelector('.crm-directory input[type=search]');
+     field.value='';field.dispatchEvent(new Event('input'));
+     point([...byId(group).querySelectorAll('[data-record]')].find(x=>x.dataset.record===id));
+    });
+   }
+  }
+  for(const [type,selector,page] of [
+   ['Month End Queries','#monthEndQueryList li','work'],
+   ['Home Tasks','#all-home-tasks .tinyRow','all-home-tasks'],
+   ['Work Tasks','#all-work-tasks .tinyRow','all-work-tasks'],
+   ['Calendar · next 30 days','#calendarEvents .calendar-event','calendar'],
+   ['Groceries','#groceriesItems li','shopping'],
+   ['Done','#done .task','done'],
+   ['Brain Bank','#parked .task','wishlist']
+  ]){
+   for(const node of document.querySelectorAll(selector)){
+    const label=node.querySelector('.tinyInfo strong, strong,span')?.textContent||node.textContent;
+    const source=node.querySelector('.calendar-event small')?.textContent;
+    const fields=[...node.querySelectorAll('strong,small,span,time,p')].map(e=>e.textContent).join(' ');
+    const date=node.querySelector('time,.event-time')?.textContent;
+    add(type,[date,label,source].filter(Boolean).join(' · '),fields||node.textContent,()=>{
+      if(page==='wishlist')byId('headerBank').click();else show(page);
+      if(page==='done')return point(node);
+      point(node.isConnected?node:[...document.querySelectorAll(selector)].find(e=>e.textContent===node.textContent));
+    });
+   }
+  }
+  for(const group of ['clients','properties','contractors','inspections','changeovers']){
+   for(const task of byId(group).querySelectorAll('.tinyRow')){
+    add(group,task.querySelector('.tinyInfo').textContent,task.textContent,()=>{show(group);point(task)});
+   }
+  }
+  for(const task of document.querySelectorAll('#cabinetHomeToday .tinyRow')){
+   const title=task.querySelector('.tinyInfo strong')?.textContent;
+   if(title&&![...document.querySelectorAll('#all-home-tasks .tinyInfo strong')].some(s=>s.textContent===title)){
+    add('Home · Today',title,task.textContent,()=>{show('home');point(task)});
+   }
+  }
+  for(const [i,r] of Object.entries(read('recipes'))){
+   add('Recipes',r.title,[r.ingredients,r.method,r.location,r.restaurant].join(' '),()=>{
+     show('food');point(byId('foodRecipes').children[i]);
+   });
+  }
+  for(const [week,plan] of Object.entries(read('weeks'))){
+   for(const [day,meals] of Object.entries(plan.days||{})){
+    for(const entry of Object.values(meals||{})){
+     if(!entry?.name)continue;
+     const date=new Date(week+'T12:00:00');date.setDate(date.getDate()+Number(day));
+     add('Meal Plans',entry.name+' · '+compactTaskDate.format(date),entry.where,()=>{
+       notesFoodActions.openFoundWeek('food',week);
+       point(byId('foodDays').children[Number(day)]);
+     });
+    }
+   }
+  }
+  for(const [key,value] of Object.entries(read('shopping'))){
+   const [week,day]=key.split('/'),other=day==='other';
+   for(const line of value.split('\n').filter(Boolean)){
+    add(other?'Other Shopping':'Groceries',line+' · '+(other?'':day+' ')+week,'',()=>{
+     notesFoodActions.openFoundWeek(other?'other-shopping':'shopping',week);
+     point([...document.querySelectorAll('#list-'+day+' label')].find(x=>x.textContent.trim()===line.trim()));
+    });
+   }
+  }
+  for(const line of String(read('cupboard')||'').split('\n').filter(x=>x&&x!=='[object Object]')){
+   add('Cupboard',line,'',()=>{show('food');point(byId('cupboardItems'))});
+  }
+  const pages={home:'Home',work:'Work',wishlist:'Inbox','all-home-tasks':'Home Tasks','all-work-tasks':'Work Tasks','this-week':'Weekly diary',food:'Meal Plans',shopping:'Groceries','other-shopping':'Other Shopping',calendar:'Manage calendars',sync:'Sync devices',backup:'Backup & restore',clients:'Clients',properties:'Properties',contractors:'Contractors',inspections:'Inspections',changeovers:'Changeovers',done:'Done'};
+  for(const [id,name] of Object.entries(pages))add('Page',name,'',()=>id==='wishlist'?document.querySelector('[data-screen=wishlist]').click():show(id));
+  add('Page','Brain Bank','',()=>byId('headerBank').click());
+  rows.sort((a,b)=>a.score-b.score);
+  byId('findCount').textContent=rows.length?rows.length+' result'+(rows.length===1?'':'s'):'No matches in Kathy HQ';
+  results.replaceChildren(...rows.map(r=>{
+    const button=document.createElement('button'),small=document.createElement('small');
+    button.type='button';small.textContent=r.type;
+    button.append(small,r.label.length>110?r.label.slice(0,110)+'…':r.label);
+    button.onclick=()=>{close();r.open()};
+    return button;
+  }));
+  panel.hidden=false;results.scrollTop=0;
+ }
+ input.oninput=search;
+ input.onkeydown=e=>{
+  if(e.key==='Enter'||e.key==='ArrowDown'){e.preventDefault();results.querySelector('button')?.focus()}
+ };
+})();
