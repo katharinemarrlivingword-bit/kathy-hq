@@ -89,3 +89,97 @@ body .app{background:transparent!important;color:var(--fg)!important}
 .app .screen.active .shop h3{color:white}
 .app .screen.active .shop input[type=checkbox]{width:24px;flex:none}
 .app :is(h1,h2,h3,h4,button,input,textarea,select,summary){font-family:"Avenir Next",Avenir,"Segoe UI",Arial,sans-serif!important;font-style:normal!important}
+
+/* Cabinet artwork and finishes. Page colour tokens remain independent. */
+.app:has(.screen.active){
+ --edge:#dcaf65;
+ --shine:inset 0 2px 2px #fff6,inset 0 -3px 5px #0004,0 2px 4px #0003;
+ --jade:linear-gradient(#177367,#06463c 45%,#012c26 85%,#094239);
+ --berry:linear-gradient(#e92869,#af003e 48%,#800030);
+ --plum:linear-gradient(#ab2262,#700641 50%,#460a31);
+ --aqua:linear-gradient(#10b8ae,#008886 48%,#00524f);
+}
+.app:has(.screen.active){
+ --top-left:url("/images/cabinet/today-top-left.jpg");
+ --top-right:url("/images/cabinet/today-top-right.jpg");
+ --bottom-left:url("/images/cabinet/today-bottom-left.jpg");
+ --bottom-right:url("/images/cabinet/today-bottom-right.jpg");
+}
+.app:has(:is(#this-week,#calendar,#food,#shopping,#other-shopping).active){
+ --top-left:url("/images/cabinet/week-top-left.jpg");
+ --top-right:url("/images/cabinet/week-top-right.jpg");
+ --bottom-left:url("/images/cabinet/week-bottom-left.jpg");
+ --bottom-right:url("/images/cabinet/week-bottom-right.jpg");
+}
+.app:has(:is(#home,#wishlist).active){
+ --top-left:url("/images/cabinet/home-top-left.jpg");
+ --top-right:url("/images/cabinet/home-top-right.jpg");
+ --bottom-left:url("/images/cabinet/home-bottom-left.jpg");
+ --bottom-right:url("/images/cabinet/home-bottom-right.jpg");
+}
+.app:has(:is(#all-home-tasks,#all-work-tasks,#all-tasks,#done,#wishlist.bankView).active){
+ --top-left:url("/images/cabinet/tasks-top-left.jpg");
+ --top-right:url("/images/cabinet/tasks-top-right.jpg");
+ --bottom-left:url("/images/cabinet/tasks-bottom-left.jpg");
+ --bottom-right:url("/images/cabinet/tasks-bottom-right.jpg");
+}
+body .app:has(.screen.active){padding-bottom:12px}
+body .app .page-toolbar:has(#headerBank){
+ position:relative;isolation:isolate;display:grid;grid-template-columns:auto auto;justify-content:center;
+ gap:8px 12px;padding:12px 0 15px!important;align-content:center;min-height:145px;
+}
+.app .page-toolbar .hq-brand:first-child{grid-column:1/-1;text-align:center;margin:0}
+body .app .page-toolbar .hq-brand h1.today-brand{font-size:clamp(28px,4.2vw,48px)!important;color:#ffdf91!important;text-shadow:0 2px 0 #8e531c,0 3px 6px #0008;line-height:1.12!important}
+.app .hq-brand .hq-tagline{display:block!important;font-weight:600;letter-spacing:.03em;color:#fff4db;font-size:15px;margin-top:3px}
+.app .page-toolbar::before,.app .page-toolbar::after,.app .cabinet-art-footer::before,.app .cabinet-art-footer::after{
+ content:"";position:absolute;inset:0 auto 0 0;width:34%;z-index:-1;pointer-events:none;
+ background:var(--top-left) no-repeat left top/cover;
+ mask-image:linear-gradient(to right,#000 45%,transparent 99%),linear-gradient(to top,transparent,#000 18%);mask-composite:intersect;
+}
+.app .page-toolbar::after,.app .cabinet-art-footer::after{left:auto;right:0;background-image:var(--top-right);background-position:right top;mask-image:linear-gradient(to left,#000 45%,transparent 99%),linear-gradient(to top,transparent,#000 18%)}
+.app .cabinet-art-footer{display:block;position:relative;isolation:isolate;min-height:clamp(86px,14vw,154px);margin-top:8px}
+.app .cabinet-art-footer::before,.app .cabinet-art-footer::after{background-image:var(--bottom-left);background-position:left bottom;width:46%;mask-image:linear-gradient(to right,#000 55%,transparent),linear-gradient(to bottom,transparent,#000 24%)}
+.app .cabinet-art-footer::after{background-image:var(--bottom-right);background-position:right bottom;mask-image:linear-gradient(to left,#000 55%,transparent),linear-gradient(to bottom,transparent,#000 24%)}
+.app .page-toolbar #headerBank[data-bank]{background:var(--plum)!important}
+.app .page-toolbar a.action-button.google-calendar-link[href]{background:linear-gradient(#ff4186,#ee005d 50%,#c00053)!important}
+.app .page-toolbar :is(#headerBank,.google-calendar-link),.app .bottom button,.app .operations button,.app .cabinet-home-tiles button,.app #capture button,.app .screen :is(.action-button,.cabinet-date button,.inbox-actions button,.cabinet-title button,.hq-maintenance button,.hq-query-form button,.notes-actions button,.shop button,.local-tools>button,.crm-directory>button){
+ border:1px solid var(--edge)!important;box-shadow:var(--shine)!important;text-shadow:0 1px 2px #0005;
+ background:var(--jade)!important;color:white!important;font-weight:700}
+body .app nav.bottom button.active,body .app nav.operations button[aria-current=page],body .app #capture button[type=submit],body .app .screen #saveClose{background:var(--berry)!important}
+body .app #capture button.aqua,body .app .screen .cabinet-title button,body .app .screen .cabinet-date button{background:var(--aqua)!important}
+body .app .cabinet-home-tiles button[data-bank]{background:var(--plum)!important}
+.app .screen :is(.paper,.hq-velvet,.cabinet-lined,.shop,.panel,.week-day,.note-index,.note-editor,.plan-day),.app .task-overview>section{
+ border-color:var(--edge);box-shadow:0 3px 7px #0003,inset 0 0 8px #c08a3326}
+.app .screen :is(.paper,.hq-velvet,.cabinet-lined,.shop,.week-day,.note-index,.cabinet-paper)>h3,.app .task-overview>section>h3,.app #brainBank h3,.app #unfiledNotesTitle{
+ background:var(--jade)!important;color:white!important;box-shadow:inset 0 2px 3px #ffffff42; border-bottom:1px solid var(--edge)}
+.app #today .hq-velvet-tasks>h3,.app .screen .pinned>h3,.app .screen .cabinet-lined>h3{background:var(--plum)!important}
+.app #captureText,.app .screen :is(.hq-query-form input,input[type=search]){border-color:var(--edge);box-shadow:inset 0 2px 4px #66330024}
+.app:has([data-work-page].active){--work-art:url('/images/work-clipboard.png')}
+.app:has(#clients.active){--work-art:url('/images/clients-cards.png')}
+.app:has(#properties.active){--work-art:url('/images/properties-cottage.png')}
+.app:has(#contractors.active){--work-art:url('/images/contractors-toolbox.png')}
+.app:has(#inspections.active){--work-art:url('/images/inspection-magnifier.png')}
+.app:has(#changeovers.active){--work-art:url('/images/changeovers-towels.png')}
+body .app:has([data-work-page].active) .page-toolbar{background:linear-gradient(120deg,#23483b,#00392e)!important;border-bottom:3px solid #dcb15e;margin-bottom:12px!important;border-radius:0 0 14px 14px}
+.app:has([data-work-page].active) .page-toolbar::before{background:var(--work-art) center/contain no-repeat;inset:12% auto 12% 2%;width:21%;mask:none}
+.app:has([data-work-page].active) .page-toolbar::after,.app:has([data-work-page].active) .cabinet-art-footer{display:none}
+.app:has([data-work-page].active) .hq-brand .hq-tagline{display:none!important}
+.app:has([data-work-page].active) .hq-brand::after{content:"Military Standards. Family Values.";font-style:italic;font-size:14px;font-weight:500;letter-spacing:0;color:white}
+.app:has([data-work-page].active) .today-brand::after{content:"PROPERTY MANAGEMENT";display:block;font-size:14px;font-style:normal;letter-spacing:.12em;color:#ffdf91;text-shadow:none;margin:4px 0}
+@media(max-width:760px){
+ body .app .page-toolbar:has(#headerBank){min-height:119px;gap:8px;padding:9px 0 11px!important}
+ .app .page-toolbar::before,.app .page-toolbar::after{width:29%;height:68%;background-size:cover}
+ .app .page-toolbar::after{background-position:65% top}
+ .app .hq-brand .hq-tagline{font-size:clamp(11px,3vw,14px);letter-spacing:0}
+ body .app .page-toolbar .hq-brand h1.today-brand{font-size:clamp(22px,6.6vw,32px)!important}
+ .app .cabinet-art-footer::before,.app .cabinet-art-footer::after{width:54%}
+ .app:has([data-work-page].active) .page-toolbar::before{width:17%;height:48%;top:5%}
+ .app:has([data-work-page].active) .today-brand::after{font-size:10px}
+ .app:has([data-work-page].active) .hq-brand::after{font-size:12px}
+}
+
+.app .cabinet-art-footer{mask-image:linear-gradient(transparent,#000 20%,#000 85%,transparent)}
+.app .page-toolbar::before,.app .page-toolbar::after{border-radius:0 0 12px 12px}
+.app:has(#food.active){--bottom-left:url('/images/meal-plan-table.jpg')}
+.app .screen .hq-maintenance button{font-weight:600}
+.app .screen .inbox-actions button:disabled{opacity:.55}
