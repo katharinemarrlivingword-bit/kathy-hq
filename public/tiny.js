@@ -19,9 +19,27 @@
  const queries=q('#monthEndQueryForm').closest('section');
  queries.classList.add('paper');
  q('#work').append(queries);
+
+ // Place the agenda first while preserving existing elements and handlers.
+ const homeTasks=q('#cabinetHomeToday').closest('section');
+ const homeAppointments=q('#diaryEvents').closest('section');
+ const homeSlot=document.createElement('div');
+ const workSlot=document.createElement('div');
+ homeSlot.className=workSlot.className='page-tools';
+ q('#home > .cabinet-title').before(day,homeTasks,homeAppointments,homeSlot);
+ q('#focusDiary').closest('section').after(workSlot);
+ const shared=[q('.findBar'),q('#capture'),q('#captureStatus'),q('.operations')];
+ const anchors=shared.map(node=>{
+   const anchor=document.createComment('shared page control');
+   node.before(anchor);
+   return anchor;
+ });
  const brand=q('.today-brand');
  function update(){
    const page=q('.screen.active');
+   const slot=page.id==='home'?homeSlot:page.id==='work'?workSlot:null;
+   if(slot)shared.forEach(node=>slot.append(node));
+   else shared.forEach((node,i)=>anchors[i].after(node));
    brand.textContent=page.hasAttribute('data-work-page')?'Spit & Polish':'Kathy HQ ♡';
 
  }
