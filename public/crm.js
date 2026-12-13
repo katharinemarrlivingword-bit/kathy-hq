@@ -146,7 +146,7 @@
     if (!matches.length) {
       const empty = document.createElement('p');
       empty.className = 'note';
-      empty.textContent = records.length ? 'No matching records.' : 'Import records from Work to see them here.';
+      empty.textContent = records.length ? 'No matching records.' : 'No records yet.';
       list.append(empty);
     }
   }
