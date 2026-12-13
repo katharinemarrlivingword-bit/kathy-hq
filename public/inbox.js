@@ -95,6 +95,8 @@ function taskEditButton(list, task, group, save) {
     taskEditDate.value = original.due;
     renderTaskEditCalendar();
     taskEditStatus.textContent = '';
+    for(const node of taskEditForm.querySelectorAll('label,#taskEditDate,#taskEditDueLabel,#taskEditCalendar'))node.hidden=false;
+    document.getElementById('taskEditHeading').textContent='Edit task';
     taskEditor.showModal();
   };
   return button;
@@ -574,7 +576,7 @@ function renderLocalInbox() {
   document.dispatchEvent(new Event('kathy-local-inbox'));
 }
 
-const compactTaskDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+const compactTaskDate = new Intl.DateTimeFormat('en-GB', { weekday:'short', day: 'numeric', month: 'short' });
 
 function renderLocalTask(item, list) {
   const section = sectionId(item);
@@ -1069,7 +1071,23 @@ function formatTaskRow(card,task,hideDay) {
   const date=document.createElement('time');
   date.textContent=due?compactTaskDate.format(new Date(due+'T12:00:00')):'No date';
   const change=actionButton('Change date');
-  change.onclick=()=>{edit.click();taskEditDate.focus();};
+  const openEditor=edit.onclick;
+  function openField(field){
+    openEditor();
+    taskEditTitle.closest('label').hidden=field==='details';
+    taskEditDetails.closest('label').hidden=field==='title';
+    for(const node of taskEditForm.querySelectorAll('#taskEditDate,label[for=taskEditDate],#taskEditDueLabel,#taskEditCalendar'))node.hidden=field!=='date';
+    document.getElementById('taskEditHeading').textContent=field==='date'?'Change date':field==='title'?'Edit task title':'Edit task details';
+    (field==='date'?taskEditDate:field==='title'?taskEditTitle:taskEditDetails).focus();
+  }
+  edit.onclick=()=>openField('details');
+  change.onclick=()=>openField('date');
+  info.tabIndex=0;
+  info.setAttribute('role','button');
+  info.setAttribute('aria-label','Edit task title: '+title.textContent);
+  info.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openField('title')}};
+  card.onclick=e=>{if(!e.target.closest('button,a,input,select,textarea,summary'))openField('title')};
+
   done.textContent='Done';
   fields.replaceChildren(edit,change,done);
   card.classList.add('tinyRow');

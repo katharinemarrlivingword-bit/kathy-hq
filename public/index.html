@@ -23,7 +23,7 @@
  .app .page-toolbar h1.today-brand{font-size:clamp(16px,4.7vw,22px)!important;letter-spacing:-.6px}
 }
 @media(max-width:365px){.app .google-calendar-link:before{display:none}}
-</style></head><body><div class="app">
+</style><link rel="stylesheet" href="/team.css"><link rel="stylesheet" href="/work.css?v=13"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p></div>
   <button type="button" id="headerBank" data-bank>Brain Bank</button>
@@ -127,7 +127,7 @@
 <header class="cabinet-title"><h2>My Focus</h2><time id="focusDate"></time></header>
 <section class="paper"><h3>Today’s tasks</h3><div class="tasklist" id="focusTasks"></div></section>
 <section class="paper"><h3>Appointments<span class="source">Calendar</span></h3><div class="compact-diary" id="focusDiary"></div><p id="missingSources" role="status"></p></section>
-<details class="panel crm-import">
+<details class="panel crm-import" hidden>
   <summary>Import Spit &amp; Polish records</summary>
   <label for="crmFile">Choose a CRM backup</label>
   <input id="crmFile" type="file" accept=".json,application/json">
@@ -447,6 +447,7 @@
     </div>
   </form>
 </dialog>
+<button class="quickBackup" id="quickBackup" type="button">⇩ Backup</button><p id="backupReport" role="status"></p>
 <div class="cabinet-art-footer" aria-hidden="true"></div>
 </div>
 <script>
@@ -493,7 +494,7 @@ function isWorkName(name) {
 }
 
 const diaryIconDate = document.getElementById('diaryIconDate');
-const diaryIconDateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+const diaryIconDateFormat = new Intl.DateTimeFormat('en-GB', { weekday:'short', day: 'numeric', month: 'short' });
 let diaryIconDateTimer;
 
 function updateDiaryIconDate() {
@@ -678,8 +679,13 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/inbox.js?v=tiny208" defer></script><script src="/calendar.js?v=tiny208" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=tiny208" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=tiny208" defer></script><script src="/crm.js?v=tiny208" defer></script><script src="/tiny.js?v=208" defer></script><script src="/sync.js?v=notes" type="module"></script><script>
+</script><script src="/inbox.js?v=work13" defer></script><script src="/calendar.js?v=tiny208" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=tiny208" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=tiny208" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=208" defer></script><script src="/sync.js?v=notes" type="module"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
+ document.getElementById('quickBackup').onclick=()=>{
+   document.getElementById('backupDownload').click();
+   document.getElementById('backupReport').textContent=document.getElementById('backupStatus').textContent;
+ };
+ document.addEventListener('screen-shown',()=>document.getElementById('backupReport').textContent='',true);
  const inbox=document.querySelector('[data-screen="wishlist"]'),bank=document.getElementById('headerBank'),view=document.getElementById('wishlist');
  function markNotes(){
    const active=view.classList.contains('active'),inBank=view.classList.contains('bankView');
