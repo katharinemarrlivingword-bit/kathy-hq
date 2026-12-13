@@ -166,6 +166,7 @@
 
   function select(id, focus = false, card) {
     if (bankDialog.open) bankDialog.close();
+    for (const node of editor.querySelectorAll('[data-field-hidden]')) { node.hidden=false; node.removeAttribute('data-field-hidden'); }
     active = id;
     inlineCard = card;
     const saved = notesFoodActions.read('notes')[id];
@@ -278,7 +279,54 @@
     const key = noteDueKey(value);
     return key ? 'Due ' + new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(key + 'T12:00:00')) : '';
   }
+  function openInboxField(id, field) {
+    if (dirty && !save()) return;
+    select(id);
+    const groups = {
+      title: [bankTitleField],
+      details: [lines, editor.querySelector('.format'), element('noteAddLine')],
+      date: [element('noteDate').closest('label')],
+    };
+    for (const [name,nodes] of Object.entries(groups)) for (const node of nodes) {
+      node.hidden = name !== field;
+      if (node.hidden) node.dataset.fieldHidden='true';
+    }
+    const focus = field==='title'?bankTitle:field==='date'?element('noteDate'):lines.querySelector('textarea');
+    focus?.focus();
+    editor.scrollIntoView({block:'start'});
+  }
+  function drawInboxRow(row,id,note) {
+    row.className='task tinyRow inbox-note-task';
+    const date=document.createElement('span');
+    const key=noteDueKey(note.inboxDue);
+    date.textContent=key?new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short'}).format(new Date(key+'T12:00:00')):'';
+    const info=document.createElement('div');info.className='tinyInfo';
+    const title=document.createElement('strong');title.textContent=note.title||note.lines.find(line=>line.text.trim())?.text.split('\n')[0]||'Empty note';info.append(title);
+    const details=note.lines.map(line=>line.text).join('\n').trim();
+    if(details&&details!==title.textContent){const small=document.createElement('small');small.textContent=details;info.append(small);}
+    info.tabIndex=0;info.setAttribute('role','button');info.setAttribute('aria-label','Edit task title: '+title.textContent);
+    info.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openInboxField(id,'title')}};
+    row.onclick=e=>{if(!e.target.closest('button'))openInboxField(id,'title')};
+    const actions=document.createElement('div');actions.className='inbox-actions';
+    for(const [label,field] of [['Edit','details'],['Change date','date'],['Done','done']]){
+      const button=document.createElement('button');button.type='button';button.textContent=label;
+      button.onclick=()=>{
+        if(field!=='done'){openInboxField(id,field);return;}
+        if(dirty&&!save())return;
+        const latest=notesFoodActions.read('notes')[id];
+        if(!latest||latest.filed||latest.deleted)return;
+        try {
+          const taskId='note-task:'+id;
+          if(!readCapturedInbox().some(item=>item.id===taskId))fileLocally({id:taskId,title:latest.title||title.textContent,note:noteText(latest),created:Date.now()},doneList,latest.inboxDue||undefined);
+          finishFiling(id,'Marked done.',row.closest('.note-inline-card'),true);
+        } catch {filedStatus.textContent='Could not mark this done. Please try again.';}
+      };
+      actions.append(button);
+    }
+    row.replaceChildren(date,info,actions);
+  }
   function drawNotePreview(button, id, note, deleted = false) {
+    if(button.classList.contains('inbox-note-task')){drawInboxRow(button,id,note);return;}
     const preview = document.createElement('span');
     preview.className = 'note-preview';
     const info = document.createElement('small');
@@ -336,7 +384,8 @@
       let card = regularCards.get(id);
       if (!card) {
         card = element('unfiledNoteCard').content.firstElementChild.cloneNode(true);
-        const preview = noteCard(id, note);
+        const preview = document.createElement('div');
+        drawInboxRow(preview,id,note);
         preview.id = 'unfiled-note-' + encodeURIComponent(id);
         card.setAttribute('aria-labelledby', preview.id);
         card.prepend(preview);
