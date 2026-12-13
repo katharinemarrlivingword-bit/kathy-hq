@@ -34,9 +34,14 @@
    node.before(anchor);
    return anchor;
  });
+ q('#all-work-tasks').setAttribute('data-work-page','');
  const brand=q('.today-brand');
  function update(){
    const page=q('.screen.active');
+   if(page.id==='all-work-tasks')document.querySelectorAll('.bottom [data-screen]').forEach(button=>{
+     const active=button.dataset.screen===page.id;button.classList.toggle('active',active);
+     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+   });
    const slot=page.id==='home'?homeSlot:page.id==='work'?workSlot:null;
    if(slot)shared.forEach(node=>slot.append(node));
    else shared.forEach((node,i)=>anchors[i].after(node));
