@@ -9,11 +9,21 @@
  q('#home .cabinet-home-tiles').querySelector('[data-go="wishlist"]').remove();
  q('#home .cabinet-columns').before(q('#home .cabinet-home-tiles'));
  q('#home .cabinet-columns').replaceChildren(q('#home [aria-label="Home overview"]'),q('#home .cabinet-lined'));
+ const home=q('#home');
+ home.prepend(q('#oauthMessage'));
+ const day=q('#today .cabinet-title');
+ q('#home .cabinet-home-tiles').after(day);
+ const side=q('#home [aria-label="Home overview"]');
+ side.querySelector('.cabinet-focus').after(q('#today .hq-velvet-appointments'),q('#todayCalendarRecovery'));
+ home.append(q('#today .hq-maintenance'));
+ const queries=q('#monthEndQueryForm').closest('section');
+ queries.classList.add('paper');
+ q('#work').append(queries);
  const brand=q('.today-brand');
  function update(){
    const page=q('.screen.active');
    brand.textContent=page.hasAttribute('data-work-page')?'Spit & Polish':'Kathy HQ ♡';
-   if(page.id==='this-week')q('[data-screen="today"]').classList.add('active');
+
  }
  document.addEventListener('screen-shown',update,true);update();
  for(const id of ['inspections','changeovers']){
