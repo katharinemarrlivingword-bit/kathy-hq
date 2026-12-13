@@ -30,7 +30,19 @@
  q('#todayDiaryTitle span:not(.source)').textContent='Today’s appointments';
  q('#focusDiary').closest('section').querySelector('h3').firstChild.textContent='Today’s appointments';
  q('#focusDiary').closest('section').after(workSlot);
- const shared=[q('.findBar'),q('#capture'),q('#captureStatus'),q('.operations')];
+ const globalSearch=q('.findBar');
+ const shared=[q('#capture'),q('#captureStatus'),q('.operations')];
+ // Keep each page's existing search element and its event handlers at the end of its content.
+ const taskSearch=q('#all-tasks .cabinet-search');
+ if(taskSearch)q('#all-tasks').append(taskSearch);
+ for(const id of ['noteSearch','bankSearch']){
+   const field=q('#'+id);
+   if(field)field.parentElement.append(field);
+ }
+ for(const region of document.querySelectorAll('.crm-directory')){
+   const field=region.querySelector('input[type=search]');
+   if(field)region.append(field);
+ }
  const anchors=shared.map(node=>{
    const anchor=document.createComment('shared page control');
    node.before(anchor);
@@ -47,11 +59,11 @@
    });
    const slot=page.id==='home'?homeSlot:page.id==='work'?workSlot:null;
    if(page.id==='home'){
-     day.before(shared[1],shared[2]);
-     homeSlot.append(shared[3]);
-     home.append(shared[0]);
+     day.before(shared[0],shared[1]);
+     homeSlot.append(shared[2]);
    } else if(slot)shared.forEach(node=>slot.append(node));
    else shared.forEach((node,i)=>anchors[i].after(node));
+   page.append(globalSearch);
    brand.textContent=page.hasAttribute('data-work-page')?'Spit & Polish':'Kathy HQ ♡';
 
  }
@@ -63,7 +75,8 @@
   link.className='action-button';link.target='_blank';link.rel='noopener';
   const label=id==='inspections'?'Inspection':'Changeover';
   link.textContent='+ '+label;link.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+label;
-  page.querySelector('h2').after(link,search);
+  page.querySelector('h2').after(link);
+  page.insertBefore(search, page.contains(globalSearch)?globalSearch:null);
   function filter(){for(const item of page.querySelectorAll('.task'))item.hidden=!item.textContent.toLowerCase().includes(search.value.trim().toLowerCase())}
   search.oninput=filter;new MutationObserver(filter).observe(page,{subtree:true,childList:true});
  }
