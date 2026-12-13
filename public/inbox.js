@@ -515,11 +515,11 @@ function renderTaskOverview(tasks = currentTasks) {
   });
   const [work, home] = projects;
   const focus=work.concat(local.filter(t=>workSections.has(sectionId(t.localItem))));
-  renderTasks('focusTasks',focus.filter(t=>cabinetTaskDue(t)===first||taskDateKey(t.startDate)===first),'No work tasks today.');
+  renderTasks('focusTasks',focus.filter(t=>myDay.includes(t)),'No work tasks today.');
   const personalWeek = home.filter(task => cabinetTaskInWeek(task, first, endOfWeek));
   const allWeek = [...weekTasks.values()].flatMap(dates => [...dates.keys()]);
   renderTasks('cabinetWeekFocus', allWeek.filter(priority), 'No priority tasks this week.');
-  renderTasks('cabinetHomeToday', home.filter(task => myDay.includes(task)), 'No home tasks due today.');
+  renderTasks('cabinetHomeToday', myDay.filter(task=>!focus.includes(task)), 'No home tasks due today.');
   renderTasks('cabinetHomeWeek', personalWeek.filter(t=>!myDay.includes(t)), 'No home tasks this week.');
 
   cabinetWeekEnd = endOfWeek;
