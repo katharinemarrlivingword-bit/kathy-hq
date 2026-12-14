@@ -20,6 +20,9 @@ const loadTaskDiary = (() => {
   let latestInspectionLoad = 0;
   let agendaEvents;
   let agendaRefreshTimer;
+  let calendarLoading = false;
+  let lastCalendarFetch = 0;
+  const calendarRefreshMs = 5 * 60 * 1000;
 
   const recovery = ['todayCalendarRecovery', 'weekCalendarRecovery', 'inspectionCalendarRecovery'].map(id => {
     const region = document.getElementById(id);
@@ -303,7 +306,7 @@ const loadTaskDiary = (() => {
 
   function refreshAgenda() {
     const now = new Date();
-    if (dateKey(now) !== loadedDay) {
+    if (dateKey(now) !== loadedDay || Date.now() - lastCalendarFetch >= calendarRefreshMs) {
       loadCalendar();
       return;
     }
@@ -323,11 +326,12 @@ const loadTaskDiary = (() => {
     });
     renderEvents(diary, eventsBetween(agendaEvents, today, midnight), 'No home appointments today.');
     setCabinetCounts({ todayAppointments: eventsBetween(agendaEvents, today, midnight).length });
-    agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(0, nextRefresh - Date.now()));
+    agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(1000, Math.min(nextRefresh - Date.now(), calendarRefreshMs)));
   }
 
   async function loadCalendar() {
     const load = ++latestLoad;
+    calendarLoading = true;
     clearTimeout(agendaRefreshTimer);
     agendaEvents = undefined;
     setCabinetCounts({ todayAppointments: '—', weekAppointments: '—' });
@@ -351,6 +355,7 @@ const loadTaskDiary = (() => {
     try {
       const loaded = await loadCalendars(today, monthEnd);
       if (load !== latestLoad) return;
+      lastCalendarFetch = Date.now();
       for (const target of recovery.slice(0, 2)) showRecovery(target, loaded);
       const events = calendarEvents(loaded);
       const names=['Kathy Work',"Mick's Work",'SAP Bookings','SAP Provisional bookings'];
@@ -404,19 +409,24 @@ const loadTaskDiary = (() => {
         renderWeekDiary(today, [], 'Calendar could not load.');
         for (const notice of notices) notice.hidden = true;
       }
+    } finally {
+      if (load === latestLoad) calendarLoading = false;
     }
   }
 
-  inspectionScreen.addEventListener('screen-shown', loadInspections);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    if (loadedDay === dateKey(new Date())) {
-      refreshAgenda();
-      return;
-    }
+  function refreshConnectedCalendars(force = false) {
+    if (document.hidden || calendarLoading) return;
+    if (!force && loadedDay === dateKey(new Date()) && Date.now() - lastCalendarFetch < 30000) return;
     loadCalendar();
-    if (inspectionScreen.classList.contains('active')) loadInspections();
-  });
+    if (inspectionScreen.classList.contains('active') || document.getElementById('changeovers').classList.contains('active')) loadInspections();
+  }
+  inspectionScreen.addEventListener('screen-shown', loadInspections);
+  document.addEventListener('visibilitychange', () => refreshConnectedCalendars(true));
+  window.addEventListener('pageshow', () => refreshConnectedCalendars(true));
+  window.addEventListener('focus', () => refreshConnectedCalendars());
+  document.addEventListener('screen-shown', event => {
+    if (['home','work','calendar','this-week'].includes(event.target.id)) refreshConnectedCalendars();
+  }, true);
   loadCalendar();
 
   return async date => {
