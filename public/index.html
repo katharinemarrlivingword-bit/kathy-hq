@@ -54,7 +54,7 @@ body .app:has(#all-work-tasks.active) nav.operations{display:none!important}
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
 </div>
 <nav class="bottom" aria-label="Main navigation">
-<button data-screen="wishlist">Inbox</button><button class="active" aria-current="page" data-screen="home">Home</button><button data-screen="all-home-tasks">Home Tasks</button><button data-screen="work">Work</button><button data-screen="all-work-tasks">Work Tasks</button>
+<button class="active" aria-current="page" data-screen="wishlist">Inbox</button><button data-screen="home">Home</button><button data-screen="all-home-tasks">Home Tasks</button><button data-screen="work">Work</button><button data-screen="all-work-tasks">Work Tasks</button>
 </nav>
 <div class="findBar"><input id="findAll" type="search" placeholder="Search all of Kathy HQ" aria-label="Search all of Kathy HQ" autocomplete="off" aria-controls="findPanel"><div id="findPanel" hidden><div class="row"><strong role="status" id="findCount"></strong><button id="closeFind">Close</button></div><div id="findResults"></div></div></div>
 <nav class="operations sap-nav" aria-label="Operations">
@@ -159,7 +159,7 @@ body .app:has(#all-work-tasks.active) nav.operations{display:none!important}
   <p class="note" id="crmImportStatus" role="status"></p>
   <button class="action-button" type="button" id="crmImport" hidden>Import into Kathy HQ</button>
 </details></section>
-<section class="screen active cabinet-dashboard" id="home" data-home-page>
+<section class="screen cabinet-dashboard" id="home" data-home-page>
   <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Home</span></h2></header>
   <div class="cabinet-columns">
     <div class="cabinet-sidebar">
@@ -284,7 +284,7 @@ body .app:has(#all-work-tasks.active) nav.operations{display:none!important}
     <button type="submit">Save shopping list</button>
     <p id="otherShoppingStatus" class="note" role="status"></p>
   </form></details>
-</section><section class="screen cabinet-dashboard" id="wishlist">
+</section><section class="screen active cabinet-dashboard" id="wishlist">
   <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Inbox</span></h2><button class="action-button cabinet-new-note" type="button" data-cabinet-new="note">Note</button></header>
   <article class="panel note-editor" id="noteEditor" hidden>
     <p class="note" id="noteStatus" role="status"></p>
