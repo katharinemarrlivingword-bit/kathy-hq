@@ -308,6 +308,7 @@ joinButton.onclick = () => act(joinButton, async () => {
   }
   pairing = undefined;
   await synchronize();
+  document.dispatchEvent(new Event('kathy-device-linked'));
 });
 
 const inviteButton = element('syncInvite');

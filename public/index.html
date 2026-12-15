@@ -141,10 +141,11 @@ body .app:has(#all-work-tasks.active) nav.operations{display:none!important}
 <form id="calendarFeedForm" class="calendar-feed" hidden>
 <label for="calendarFeedAddress">Secret address in iCal format</label>
 <input id="calendarFeedAddress" type="password" autocomplete="off" inputmode="url" required>
-<p class="note">Select your calendar in Google Calendar settings, then copy its secret address under <strong>Integrate calendar</strong>. Kathy HQ uses it to read your events and keeps the connection in this browser.</p>
+<p class="note">Select your calendar in Google Calendar settings, then copy its secret address under <strong>Integrate calendar</strong>. Kathy HQ uses it to read your events. Calendars are shared securely between devices you link under Sync devices.</p>
 <a class="action-button" href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener noreferrer">Open Google Calendar settings</a>
 <button class="connect cal" type="submit">Save calendar link</button>
 </form>
+<p class="note">Calendar missing on your iPhone? Open <button type="button" class="inline-link" data-go="sync">Sync devices</button> on both devices and link your iPhone to your MacBook. Calendar connections then follow your linked devices.</p>
 <ul class="calendar-sources" id="calendarSources" aria-label="Connected calendars"></ul>
 </div></details></section>
 <section class="screen" id="inbox" hidden><h2>Inbox</h2><div id="localInbox"></div><div class="tasklist" id="tickInbox"></div></section>
@@ -705,7 +706,7 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/inbox.js?v=day13" defer></script><script src="/calendar.js?v=day13" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=day13" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=bottom-search-20261213" defer></script><script defer src="/find.js"></script><script src="/sync.js?v=notes" type="module"></script><script>
+</script><script src="/inbox.js?v=day13" defer></script><script src="/calendar.js?v=shared-calendars-20261215" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=day13" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=bottom-search-20261213" defer></script><script defer src="/find.js"></script><script src="/sync.js?v=calendar-pairing-20261215" type="module"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
  document.getElementById('quickBackup').onclick=()=>{
    document.getElementById('backupDownload').click();

@@ -8,6 +8,11 @@ const maxBytes = 4 * 1024 * 1024;
 const pairLifetime = 15 * 60 * 1000;
 const sessionLifetime = 365 * 24 * 60 * 60;
 const encoder = new TextEncoder();
+const calendarLimit = 10;
+const calendarPath = /^\/calendar\/ical\/(?:[A-Za-z0-9_.+@=-]|%[0-9a-fA-F]{2})+\/private-[a-zA-Z0-9_-]+\/basic\.ics$/;
+const validCalendar = item => item && (item.id === 'original' || idPattern.test(item.id)) &&
+  typeof item.name === 'string' && item.name.length > 0 && item.name.length <= 80 &&
+  typeof item.path === 'string' && item.path.length <= 1024 && calendarPath.test(item.path);
 const decoder = new TextDecoder();
 
 function reply(value, status = 200, cookies) {
@@ -115,6 +120,31 @@ export async function handlePrivateSync(request, env, origin) {
   }
 }
 
+// A paired device can use the same private Google Calendar feeds as its other devices.
+// All feed URLs remain server-side; /api/google-calendar/feed only returns names and IDs.
+export async function sharedCalendarConnections(request, env, action, payload = {}) {
+  const session = readSession(request);
+  if (!session) return null; // Existing unpaired browsers keep their own calendar cookies.
+  if (!env.PRIVATE_SYNC) throw Object.assign(new Error('Private sync is unavailable.'), { status: 503 });
+  const headers = {
+    'Content-Type': 'application/json',
+    'x-kathy-space': session.space,
+    'x-kathy-device': session.device,
+    'x-kathy-secret': session.secret,
+  };
+  let response;
+  try {
+    response = await env.PRIVATE_SYNC.getByName(session.space).fetch('https://sync.internal/calendar-store', {
+      method: 'POST', headers, body: JSON.stringify({ action, ...payload }),
+    });
+  } catch {
+    throw Object.assign(new Error('Calendar sync is temporarily unavailable.'), { status: 503 });
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(data.error || 'Calendar sync could not load.'), { status: response.status });
+  return data;
+}
+
 export class PrivateSync extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -123,6 +153,8 @@ export class PrivateSync extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, digest TEXT NOT NULL, expires INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS metadata (id INTEGER PRIMARY KEY, revision INTEGER NOT NULL, invite TEXT, valid_until INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS chunks (part INTEGER PRIMARY KEY, bytes BLOB NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS calendar_feeds (id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS calendar_imports (device TEXT PRIMARY KEY)');
   }
 
   metadata() {
@@ -175,6 +207,48 @@ export class PrivateSync extends DurableObject {
       return reply({ error: 'This browser needs to be linked again.' }, 401);
     }
 
+    if (action === 'calendar-store') {
+      let input;
+      try { input = await boundedJSON(request, 16384); }
+      catch { return reply({ error: 'Could not read the calendar request.' }, 400); }
+
+      if (input?.action === 'list') {
+        // Import browser-only calendar cookies once per device. After that, the
+        // shared list is authoritative, so a deleted feed cannot reappear.
+        if (!Array.isArray(input.legacy) || input.legacy.length > calendarLimit ||
+            !input.legacy.every(validCalendar)) return reply({ error: 'Invalid saved calendar connections.' }, 400);
+        this.storage.transactionSync(() => {
+          if (!this.sql.exec('SELECT device FROM calendar_imports WHERE device = ?', deviceId).toArray().length) {
+            for (const feed of input.legacy) {
+              if (this.sql.exec('SELECT id FROM calendar_feeds WHERE id = ? OR path = ?', feed.id, feed.path).toArray().length) continue;
+              const count = this.sql.exec('SELECT COUNT(*) AS total FROM calendar_feeds').toArray()[0].total;
+              if (count >= calendarLimit) break;
+              this.sql.exec('INSERT INTO calendar_feeds (id, name, path) VALUES (?, ?, ?)', feed.id, feed.name, feed.path);
+            }
+            this.sql.exec('INSERT INTO calendar_imports (device) VALUES (?)', deviceId);
+          }
+        });
+        return reply({ calendars: this.sql.exec('SELECT id, name, path FROM calendar_feeds ORDER BY name, id').toArray() });
+      }
+
+      if (input?.action === 'save' && validCalendar(input.feed) && idPattern.test(input.feed.id)) {
+        return this.storage.transactionSync(() => {
+          const feed = input.feed;
+          // Migrate the original legacy cookie to its stable hashed feed ID.
+          this.sql.exec('DELETE FROM calendar_feeds WHERE id = ? AND path = ?', 'original', feed.path);
+          const alreadySaved = this.sql.exec('SELECT id FROM calendar_feeds WHERE id = ?', feed.id).toArray().length;
+          const count = this.sql.exec('SELECT COUNT(*) AS total FROM calendar_feeds').toArray()[0].total;
+          if (!alreadySaved && count >= calendarLimit) return reply({ error: 'Disconnect a calendar before adding another.' }, 409);
+          this.sql.exec('INSERT OR REPLACE INTO calendar_feeds (id, name, path) VALUES (?, ?, ?)', feed.id, feed.name, feed.path);
+          return reply({ connected: true });
+        });
+      }
+      if (input?.action === 'remove' && (input.id === 'original' || idPattern.test(input.id))) {
+        this.sql.exec('DELETE FROM calendar_feeds WHERE id = ?', input.id);
+        return reply({ connected: false });
+      }
+      return reply({ error: 'Invalid calendar request.' }, 400);
+    }
     if (action === 'invite') {
       const code = random(32);
       const expiresAt = Date.now() + pairLifetime;
