@@ -1,6 +1,6 @@
 import { createGoogleCalendar } from "./google-calendar.js";
 import { importRecipe } from "./recipe-import.js";
-import { handlePrivateSync } from "./sync-worker.js";
+import { handlePrivateSync, sharedCalendarConnections } from "./sync-worker.js";
 export { PrivateSync } from "./sync-worker.js";
 
 const APP_ORIGIN = "https://kathy-hq.katharinemarrlivingword.workers.dev";
@@ -223,7 +223,12 @@ async function changeInboxTask(request) {
   }
 }
 
-const handleGoogleCalendar = createGoogleCalendar({ origin: APP_ORIGIN, cookie, readCookie });
+function calendarHandler(env) {
+  return createGoogleCalendar({
+    origin: APP_ORIGIN, cookie, readCookie,
+    sharedCalendars: (request, payload) => sharedCalendarConnections(request, env, payload.action, payload),
+  });
+}
 
 export default {
   async fetch(request, env) {
@@ -231,7 +236,7 @@ export default {
     if (url.pathname.startsWith("/api/sync/")) return handlePrivateSync(request, env, APP_ORIGIN);
     if (url.pathname === "/api/recipe-import") return importRecipe(request, url);
     if (url.pathname.startsWith("/api/google-calendar/")) {
-      const response = await handleGoogleCalendar(request, url);
+      const response = await calendarHandler(env)(request, url);
       if (response) return response;
     }
     if (url.pathname === ACTION_PATH && request.method === "POST") return changeInboxTask(request);
