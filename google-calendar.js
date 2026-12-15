@@ -119,11 +119,30 @@ function calendarName(calendar) {
   return calendar.getFirstPropertyValue("x-wr-calname")?.trim().slice(0, 80) || "Google Calendar";
 }
 
-export function createGoogleCalendar({ origin, cookie, readCookie }) {
+export function createGoogleCalendar({ origin, cookie, readCookie, sharedCalendars }) {
   return async function handleGoogleCalendar(request, url) {
     const headers = new Headers({ "Cache-Control": "no-store" });
     const reply = (data, status = 200) => Response.json(data, { status, headers });
-    const calendars = readCalendars(request, readCookie);
+    const localCalendars = readCalendars(request, readCookie);
+    let calendars = localCalendars;
+    let shared = false;
+    try {
+      // The private sync session authenticates paired devices. Browser-only
+      // calendar cookies are imported once, without returning secrets to JS.
+      const cloud = await sharedCalendars(request, { action: 'list',
+        legacy: [...localCalendars.values()].map(({ id, name, url }) => ({
+          id, name, path: url.pathname,
+        })),
+      });
+      if (cloud) {
+        shared = true;
+        calendars = new Map(cloud.calendars.map(({ id, name, path }) => [
+          id, { id, name, url: privateFeedUrl('https://calendar.google.com' + path) },
+        ]));
+      }
+    } catch (error) {
+      return reply({ error: error.message || 'Shared calendars could not load.' }, error.status || 503);
+    }
 
     if (url.pathname === FEED_PATH) {
       if (request.method === "GET") {
@@ -134,7 +153,13 @@ export function createGoogleCalendar({ origin, cookie, readCookie }) {
       if (request.method === "DELETE") {
         const calendar = calendars.get(url.searchParams.get("id") || ORIGINAL);
         if (!calendar) return reply({ error: "This calendar is already disconnected." }, 404);
-        headers.set("Set-Cookie", cookie(calendar.key, "", 0));
+        if (shared) {
+          try { await sharedCalendars(request, { action: 'remove', id: calendar.id }); }
+          catch (error) { return reply({ error: error.message }, error.status || 503); }
+        }
+        // Keep old local cookies only for the initial migration; if shared,
+        // clear the deleted one on this browser as well.
+        if (calendar.key) headers.set("Set-Cookie", cookie(calendar.key, "", 0));
         return reply({ connected: false });
       }
 
@@ -157,12 +182,20 @@ export function createGoogleCalendar({ origin, cookie, readCookie }) {
         }
 
         const name = calendarName(new ICAL.Component(ICAL.parse(data)));
-        headers.set("Set-Cookie", cookie(
-          FEED_COOKIE + "_" + id,
-          encodeURIComponent(JSON.stringify({ path: feed.pathname, name })),
-          SECONDS_PER_YEAR
-        ));
-        if (replacesOriginal) headers.append("Set-Cookie", cookie(FEED_COOKIE, "", 0));
+        if (shared) {
+          try {
+            await sharedCalendars(request, { action: 'save', feed: { id, name, path: feed.pathname } });
+          } catch (error) {
+            return reply({ error: error.message }, error.status || 503);
+          }
+        } else {
+          headers.set("Set-Cookie", cookie(
+            FEED_COOKIE + "_" + id,
+            encodeURIComponent(JSON.stringify({ path: feed.pathname, name })),
+            SECONDS_PER_YEAR
+          ));
+          if (replacesOriginal) headers.append("Set-Cookie", cookie(FEED_COOKIE, "", 0));
+        }
         return reply({ connected: true });
       } catch {
         return reply({ error: "Google Calendar is temporarily unavailable." }, 502);
