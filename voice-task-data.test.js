@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {taskOperation} from './voice-task-data.js';
+const key=JSON.stringify(['task','sample','0']);
+const linked=JSON.stringify(['task','linked','0']);
+const note=JSON.stringify(['note','sample-note']);
+const state={revision:3,differences:[],records:[[key,{id:'sample',title:'Sample task',section:'home-tasks',created:1}],[linked,{id:'linked',title:'Linked',section:'work-undated',source:{id:'example',projectId:'example-project'}}],[note,{title:'Unchanged',lines:[],pinned:false,edited:1}]]};
+test('native list and read-only external linked record',()=>{assert.equal(taskOperation(state,'hq_list_tasks',{group:'home'}).result.tasks.length,1);assert.equal(taskOperation(state,'hq_list_tasks',{group:'work'}).result.tasks[0].editable,false)});
+test('add no date, preserves records and retries',()=>{const a={group:'home',title:'Example addition',request_id:'sample-request-0001'};const r=taskOperation(state,'hq_add_task',a,1);assert.equal(r.records.length,4);assert.deepEqual(r.records.slice(0,3),state.records);assert.equal(r.records[3][1].section,'home-tasks');assert.ok(taskOperation({...state,records:r.records,revision:4},'hq_add_task',a).result.already_saved)});
+test('stale and external edits rejected',()=>{assert.ok(taskOperation(state,'hq_edit_task',{task_key:key,expected_revision:2,title:'No'}).error);assert.ok(taskOperation(state,'hq_complete_task',{task_key:linked,expected_revision:3}).error)});
+test('completion archives and leaves other records intact',()=>{const r=taskOperation(state,'hq_complete_task',{task_key:key,expected_revision:3});assert.equal(r.records[0][1].section,'done');assert.deepEqual(r.records.slice(1),state.records.slice(1));assert.equal(taskOperation({...state,records:r.records,revision:4},'hq_list_tasks',{group:'home'}).result.tasks.length,0);assert.ok(taskOperation({...state,records:r.records,revision:4},'hq_complete_task',{task_key:key,expected_revision:3}).result.already_completed)});
+test('date classification, invalid dates and conflicts',()=>{assert.equal(taskOperation(state,'hq_edit_task',{task_key:key,expected_revision:3,due_date:'2027-01-02'}).records[0][1].section,'home-dated');assert.ok(taskOperation(state,'hq_edit_task',{task_key:key,expected_revision:3,due_date:'2027-02-31'}).error);assert.ok(taskOperation({...state,differences:[{key}]},'hq_edit_task',{task_key:key,expected_revision:3,title:'No'}).error)});

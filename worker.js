@@ -1,4 +1,5 @@
 import { createGoogleCalendar } from "./google-calendar.js";
+import { isVoicePath, handleVoiceConnector } from "./voice-connector.js";
 import { importRecipe } from "./recipe-import.js";
 import { handlePrivateSync, sharedCalendarConnections } from "./sync-worker.js";
 export { PrivateSync } from "./sync-worker.js";
@@ -233,6 +234,7 @@ function calendarHandler(env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (isVoicePath(url.pathname)) return handleVoiceConnector(request, env, APP_ORIGIN);
     if (url.pathname.startsWith("/api/sync/")) return handlePrivateSync(request, env, APP_ORIGIN);
     if (url.pathname === "/api/recipe-import") return importRecipe(request, url);
     if (url.pathname.startsWith("/api/google-calendar/")) {

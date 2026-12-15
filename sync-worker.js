@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { validSyncRecords } from './public/sync-data.js';
+import { handleVoiceDevice, handleVoiceStorage } from './voice-connector.js';
 
 const cookieName = '__Host-kathy_sync';
 const idPattern = /^[a-f0-9]{32}$/;
@@ -197,6 +198,7 @@ export class PrivateSync extends DurableObject {
     const space = request.headers.get('x-kathy-space');
     if (action === 'start') return this.attach(space);
     if (action === 'join') return this.attach(space, (await request.json()).code);
+    if (['voice-exchange','voice-refresh','voice-revoke-token','voice-rpc'].includes(action)) return handleVoiceStorage(this, request, action);
 
     const deviceId = request.headers.get('x-kathy-device');
     const secret = request.headers.get('x-kathy-secret');
@@ -206,6 +208,8 @@ export class PrivateSync extends DurableObject {
     if (!device || device.expires <= Date.now() || !secureEqual(digest, device.digest)) {
       return reply({ error: 'This browser needs to be linked again.' }, 401);
     }
+
+    if (['voice-authorize','voice-revoke-device'].includes(action)) return handleVoiceDevice(this, request, action);
 
     if (action === 'calendar-store') {
       let input;
