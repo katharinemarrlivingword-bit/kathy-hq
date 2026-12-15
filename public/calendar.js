@@ -420,6 +420,7 @@ const loadTaskDiary = (() => {
     loadCalendar();
     if (inspectionScreen.classList.contains('active') || document.getElementById('changeovers').classList.contains('active')) loadInspections();
   }
+  document.addEventListener('kathy-device-linked', () => refreshConnectedCalendars(true));
   inspectionScreen.addEventListener('screen-shown', loadInspections);
   document.addEventListener('visibilitychange', () => refreshConnectedCalendars(true));
   window.addEventListener('pageshow', () => refreshConnectedCalendars(true));
