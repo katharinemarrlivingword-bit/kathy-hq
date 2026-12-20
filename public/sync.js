@@ -336,6 +336,7 @@ window.addEventListener('online', () => { if (linked || linkedSpace) schedule();
 window.addEventListener('hashchange', readPairingLink);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (linked || linkedSpace)) schedule(); });
 element('sync').addEventListener('screen-shown', () => schedule());
+element('wishlist').addEventListener('screen-shown', () => { if (linked || linkedSpace) schedule(); });
 setInterval(() => { if (linked && !document.hidden) schedule(); }, 12000);
 readPairingLink();
 showControls();
