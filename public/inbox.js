@@ -1311,13 +1311,31 @@ function renderTasks(id, tasks, emptyText, weekDate) {
   shadeOpenTasks(list);
 }
 
+// iOS can resume a saved web app without reloading it. Refresh the real
+// TickTick Inbox when it is opened or HQ returns to the foreground.
+let tickTickRefreshTimer;
+let lastAutomaticTickTickRefresh = Date.now();
+function scheduleTickTickRefresh() {
+  if (document.hidden) return;
+  clearTimeout(tickTickRefreshTimer);
+  const delay = Math.max(0, 1500 - (Date.now() - lastAutomaticTickTickRefresh));
+  tickTickRefreshTimer = setTimeout(() => {
+    if (document.hidden) return;
+    lastAutomaticTickTickRefresh = Date.now();
+    loadTickTick();
+  }, delay);
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  const dayChanged = lastTaskDay !== todayKey();
-  if (!dayChanged && !document.getElementById('shopping').classList.contains('active')) return;
-  if (dayChanged) renderTaskOverview();
-  loadTickTick();
+  if (lastTaskDay !== todayKey()) renderTaskOverview();
+  scheduleTickTickRefresh();
 });
+window.addEventListener('pageshow', event => {
+  if (event.persisted) scheduleTickTickRefresh();
+});
+window.addEventListener('online', scheduleTickTickRefresh);
+document.getElementById('wishlist').addEventListener('screen-shown', scheduleTickTickRefresh);
+document.getElementById('syncNow').addEventListener('click', scheduleTickTickRefresh);
 
 setupTaskSections();
 renderLocalInbox();
