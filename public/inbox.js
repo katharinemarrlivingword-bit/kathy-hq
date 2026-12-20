@@ -1088,7 +1088,8 @@ function formatTaskRow(card,task,hideDay) {
     document.getElementById('taskEditHeading').textContent=field==='date'?'Change date':field==='title'?'Edit task title':'Edit task details';
     (field==='date'?taskEditDate:field==='title'?taskEditTitle:taskEditDetails).focus();
   }
-  edit.onclick=()=>openField('details');
+  // Edit opens the full task form, including the same date calendar and diary as Change date.
+  edit.onclick=openEditor;
   change.onclick=()=>openField('date');
   info.tabIndex=0;
   info.setAttribute('role','button');
