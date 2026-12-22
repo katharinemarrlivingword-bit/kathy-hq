@@ -304,6 +304,16 @@ html.tiny-dopamine body .app.app.app #home.active .dopamine-hero .dopamine-art {
  min-height:0;height:auto;aspect-ratio:1/1;max-width:200px;background-position:center;
 }
 
+/* Phone touch targets: keep compact desktop styling, increase taps on small/touch screens. */
+@media (max-width:760px), (hover:none) and (pointer:coarse) {
+ html.tiny-dopamine body .app.app.app :is(button,a.action-button,[role=button]) {
+  min-height:44px!important;
+ }
+ html.tiny-dopamine body .app.app.app :is(input:not([type=hidden],[type=checkbox],[type=radio],[type=file],[type=range]),select,textarea) {
+  min-height:44px!important;font-size:16px!important;
+ }
+}
+
 </style><script src="/dopamine-backup.js?v=20261222-2"></script></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
