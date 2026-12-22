@@ -371,7 +371,67 @@ html.tiny-dopamine[data-tiny-extra-art] .tiny-footer-art:nth-child(2) {backgroun
   top:56vh;right:calc((100vw - 1020px)/2 - 120px);background-position:var(--tiny-extra-art-3)!important;
  }
 }
-</style><script src="/dopamine-backup.js?v=20261222-2"></script><script src="/tiny-daily-art.js?v=4" defer></script></head><body><div class="app">
+/* Desktop-only decoration. The narrow / touch layout remains exactly as approved. */
+html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-footer-art.tiny-desktop-only,
+html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-side-art.tiny-side-secondary {display:none!important}
+@media(min-width:1024px) and (hover:hover) and (pointer:fine) {
+ html.tiny-dopamine body {
+  background:
+   radial-gradient(ellipse at 4% 19%, #ffd1e1 0%, transparent 40%),
+   radial-gradient(ellipse at 96% 74%, #ffddb2 0%, transparent 42%),
+   radial-gradient(ellipse at 9% 92%, #ddf3e7 0%, transparent 35%),
+   linear-gradient(140deg,#fff1e0 0%,#fffaf1 52%,#ffe4ee 100%)!important;
+  background-attachment:fixed!important;
+ }
+ html.tiny-dopamine body:has(.screen[data-work-page].active,#all-work-tasks.active) {
+  background:
+   radial-gradient(ellipse at 5% 22%,#dce6f3 0%,transparent 40%),
+   radial-gradient(ellipse at 97% 80%,#f4dfb4 0%,transparent 42%),
+   linear-gradient(135deg,#eaf0f6 0%,#fffaf1 55%,#f9e9cc 100%)!important;
+  background-attachment:fixed!important;
+ }
+ html.tiny-dopamine body .app.app.app {
+  background:linear-gradient(180deg,rgba(255,250,241,.89),rgba(255,250,241,.65))!important;
+  border-radius:0 0 28px 28px;
+ }
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .cabinet-art-footer {
+  justify-content:space-around;gap:22px;padding:12px 30px 6px!important;margin:14px 0 0!important;
+ }
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-footer-art {
+  width:clamp(116px,10vw,148px);height:clamp(116px,10vw,148px);border-radius:18px;
+ }
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-footer-art.tiny-desktop-only {
+  display:block!important;order:2;background-position:var(--tiny-extra-art-4)!important;
+ }
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-footer-art:nth-child(2) {order:3}
+}
+@media(min-width:1280px) and (hover:hover) and (pointer:fine) {
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app {
+  --tiny-margin-art:clamp(104px,calc((100vw - 1064px)/2),176px);
+  --tiny-margin-inset:max(8px,calc((100vw - 1020px)/4 - var(--tiny-margin-art)/2));
+ }
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-side-art {
+  width:var(--tiny-margin-art);height:var(--tiny-margin-art);border-radius:18px;
+ }
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-side-art.tiny-side-left {
+  top:clamp(100px,18vh,180px);left:var(--tiny-margin-inset);
+ }
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-side-art.tiny-side-right {
+  top:clamp(145px,26vh,250px);right:var(--tiny-margin-inset);
+ }
+}
+@media(min-width:1280px) and (min-height:650px) and (hover:hover) and (pointer:fine) {
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-side-art.tiny-side-secondary {
+  display:block!important;position:fixed!important;z-index:0!important;
+ }
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-side-art.tiny-side-left.tiny-side-secondary {
+  top:53vh;background-position:var(--tiny-extra-art-5)!important;
+ }
+ html.tiny-dopamine[data-tiny-extra-art] body .app.app.app .tiny-side-art.tiny-side-right.tiny-side-secondary {
+  top:60vh;background-position:var(--tiny-extra-art-6)!important;
+ }
+}
+</style><script src="/dopamine-backup.js?v=20261222-2"></script><script src="/tiny-daily-art.js?v=5" defer></script></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <button type="button" id="headerBank" data-bank>Brain Bank</button>
@@ -801,7 +861,7 @@ html.tiny-dopamine[data-tiny-extra-art] .tiny-footer-art:nth-child(2) {backgroun
   </form>
 </dialog>
 <button class="quickBackup" id="quickBackup" type="button">⇩ Backup</button><p id="backupReport" role="status"></p>
-<div class="cabinet-art-footer" aria-hidden="true"><span class="tiny-footer-art"></span><span class="tiny-footer-art"></span></div><span class="tiny-side-art tiny-side-left" aria-hidden="true"></span><span class="tiny-side-art tiny-side-right" aria-hidden="true"></span>
+<div class="cabinet-art-footer" aria-hidden="true"><span class="tiny-footer-art"></span><span class="tiny-footer-art"></span><span class="tiny-footer-art tiny-desktop-only"></span></div><span class="tiny-side-art tiny-side-left" aria-hidden="true"></span><span class="tiny-side-art tiny-side-right" aria-hidden="true"></span><span class="tiny-side-art tiny-side-left tiny-side-secondary" aria-hidden="true"></span><span class="tiny-side-art tiny-side-right tiny-side-secondary" aria-hidden="true"></span>
 </div>
 <script>
 const screens = new Map([...document.querySelectorAll('.screen')].map(screen => [screen.id, screen]));
