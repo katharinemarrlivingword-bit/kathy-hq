@@ -47,9 +47,9 @@ body .app nav.bottom button[data-screen]:focus-visible{outline:3px solid #fc5092
 }
 /* Work Tasks is a dedicated task view. Keep the CRM navigation on the Work screens. */
 body .app:has(#all-work-tasks.active) nav.operations{display:none!important}
-</style></head><body><div class="app">
+</style><style>.dopamine-only{display:none!important}</style><link rel="stylesheet" id="dopamineTheme" href="/dopamine.css?v=20261222"><script src="/dopamine-backup.js?v=20261222"></script></head><body><div class="app">
 <div class="page-toolbar">
-  <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p></div>
+  <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <button type="button" id="headerBank" data-bank>Brain Bank</button>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
 </div>
@@ -150,6 +150,7 @@ body .app:has(#all-work-tasks.active) nav.operations{display:none!important}
 </div></details></section>
 <section class="screen" id="inbox" hidden><h2>Inbox</h2><div id="localInbox"></div><div class="tasklist" id="tickInbox"></div></section>
 <section class="screen" id="work" data-work-page>
+<div class="dopamine-only dopamine-hero dopamine-work"><div class="dopamine-text"><div class="dopamine-kicker">WORK · SPIT &amp; POLISH</div><div class="dopamine-title" role="heading" aria-level="2">Boots on the<br>ground.</div><p>Military Standards. Family Values.</p></div><div class="dopamine-art" role="img" aria-label="Spit &amp; Polish Boots on the Ground artwork"></div></div>
 <header class="cabinet-title"><h2>Today</h2><button data-go="this-week">Weekly diary</button><time id="focusDate"></time></header>
 <section class="paper"><h3>Today’s tasks</h3><div class="tasklist" id="focusTasks"></div></section>
 <section class="paper"><h3>Appointments<span class="source">Calendar</span></h3><div class="compact-diary" id="focusDiary"></div><p id="missingSources" role="status"></p></section>
@@ -161,6 +162,7 @@ body .app:has(#all-work-tasks.active) nav.operations{display:none!important}
   <button class="action-button" type="button" id="crmImport" hidden>Import into Kathy HQ</button>
 </details></section>
 <section class="screen cabinet-dashboard" id="home" data-home-page>
+<div class="dopamine-only dopamine-hero"><div class="dopamine-text"><div class="dopamine-kicker">HOME</div><div class="dopamine-title" role="heading" aria-level="2"><span id="dopamineGreeting">Good morning,</span><br>Kathy!</div></div><div class="dopamine-art" role="img" aria-label="Kathy’s illustrated portrait"></div></div>
   <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Home</span></h2></header>
   <div class="cabinet-columns">
     <div class="cabinet-sidebar">
@@ -431,6 +433,7 @@ body .app:has(#all-work-tasks.active) nav.operations{display:none!important}
   <div class="backup-actions">
     <button class="action-button" id="backupDownload" type="button">Download backup</button>
     <button class="action-button secondary-action" id="backupChoose" type="button">Preview restore</button>
+    <button class="action-button secondary-action dopamine-only" id="dopamineBackupDownload" type="button">Download pre-redesign backup</button>
     <input id="backupFile" type="file" accept=".json,application/json" hidden>
   </div>
   <p class="note" id="backupStatus" role="status"></p>

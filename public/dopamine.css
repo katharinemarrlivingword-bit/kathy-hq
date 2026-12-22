@@ -1,0 +1,247 @@
+/* tiny. | Dopamine Pop. Additive theme only; every rule is gated by a verified private backup. */
+html.tiny-dopamine {color-scheme:light;--tiny-cream:#fffaf1;--tiny-ink:#3a2537;--tiny-pink:#d91673;--tiny-orange:#ff8b42;--tiny-navy:#10294a;--tiny-line:#efd8cc;--tiny-muted:#705c69;}
+html.tiny-dopamine body {
+ --bg:#fffaf1!important;--fg:#3a2537!important;--ink:#3a2537!important;--cream:#fffaf1!important;
+ --paper:#fff!important;--gold:#efd8cc!important;--pink:#d91673!important;--green:#10294a!important;
+ --navy:#10294a!important;--blue:#8e2458!important;--line:#efd8cc!important;--muted:#705c69!important;
+ background:#fffaf1!important;color:#3a2537!important;font-family:"Avenir Next",Avenir,"Segoe UI",Arial,sans-serif;
+ font-size:16px;line-height:1.42;
+}
+html.tiny-dopamine body .app.app.app {
+ --edge:#efd8cc!important;--shine:none!important;--jade:#d91673!important;--berry:#d91673!important;
+ --plum:#a42162!important;--aqua:#ffceab!important;--cream:#fffaf1!important;--paper:#fff!important;
+ --ink:#3a2537!important;--fg:#3a2537!important;--gold:#efd8cc!important;--line:#efd8cc!important;
+ --cabinet-ink:#3a2537!important;--cabinet-paper:#fff!important;--cabinet-pink:#d91673!important;
+ --cabinet-gold:#efd8cc!important;--cabinet-teal:#8f285d!important;
+ max-width:1020px;padding:0 22px 24px!important;background:transparent!important;color:#3a2537!important;
+}
+html.tiny-dopamine body .app.app.app:has([data-work-page].active) {
+ --jade:#10294a!important;--green:#10294a!important;--ink:#10294a!important;--fg:#10294a!important;
+ --cabinet-ink:#10294a!important;color:#10294a!important;
+}
+/* Header: retain the original Brain Bank and Google Calendar controls. */
+html.tiny-dopamine body .app.app.app .page-toolbar:has(#headerBank) {
+ position:relative;display:grid!important;grid-template-columns:1fr auto auto;grid-template-rows:auto;
+ align-items:center;justify-content:stretch;gap:8px;
+ min-height:84px;margin:0!important;padding:14px 0!important;background:transparent!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app .page-toolbar .hq-brand:first-child {
+ grid-column:1;grid-row:1;width:auto!important;min-width:0;padding:0!important;margin:0!important;text-align:left;
+}
+html.tiny-dopamine .app.app.app .page-toolbar .hq-brand .today-brand,
+html.tiny-dopamine .app.app.app .page-toolbar .hq-brand .hq-tagline {display:none!important}
+html.tiny-dopamine .app.app.app .page-toolbar .hq-brand::before,
+html.tiny-dopamine .app.app.app .page-toolbar .hq-brand::after,
+html.tiny-dopamine .app.app.app .page-toolbar .today-brand::before,
+html.tiny-dopamine .app.app.app .page-toolbar .today-brand::after {content:none!important;display:none!important}
+html.tiny-dopamine .app.app.app .dopamine-brand {
+ display:block!important;color:#d91673!important;font:900 clamp(34px,6vw,43px)/.95 "Avenir Next",Avenir,Arial,sans-serif!important;
+ letter-spacing:-2px;text-shadow:none!important;margin:0!important;padding:0!important;
+}
+html.tiny-dopamine .app.app.app .dopamine-brand span {color:#ff8b42!important}
+html.tiny-dopamine .app.app.app .page-toolbar :is(#headerBank,.google-calendar-link) {
+ display:inline-flex!important;grid-column:auto;grid-row:1;align-self:center;gap:4px;
+ border:1px solid #ebcef0!important;min-height:40px;padding:8px 12px!important;border-radius:24px!important;
+ background:#f6e1f7!important;color:#653478!important;text-decoration:none!important;
+ font-size:14px!important;font-weight:800;box-shadow:none!important;text-shadow:none!important;
+}
+html.tiny-dopamine .app.app.app .page-toolbar a.google-calendar-link[href] {
+ background:#fff0d3!important;border-color:#ffdda6!important;color:#784110!important;
+}
+html.tiny-dopamine .app.app.app .page-toolbar::before,
+html.tiny-dopamine .app.app.app .page-toolbar::after,
+html.tiny-dopamine .app.app.app .cabinet-art-footer::before,
+html.tiny-dopamine .app.app.app .cabinet-art-footer::after {
+ content:none!important;display:none!important;background:none!important;
+}
+/* New matching illustrated header details, personal pages only. */
+html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar:has(#headerBank) {
+ min-height:102px;padding:16px 84px!important;grid-template-columns:1fr auto auto;
+}
+html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar::before,
+html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar::after {
+ content:""!important;display:block!important;position:absolute;inset:auto!important;top:50%!important;
+ transform:translateY(-50%);width:82px;height:82px;mask:none!important;z-index:0;pointer-events:none;
+ background-image:url("/images/tiny/dopamine-stickers.png")!important;background-repeat:no-repeat!important;
+ background-size:200% 100%!important;
+}
+html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar::before {left:0!important;background-position:left center!important}
+html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar::after {right:0!important;background-position:right center!important}
+/* Familiar tabs and existing navigation semantics. */
+html.tiny-dopamine body .app.app.app nav.bottom {
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:end;gap:4px!important;
+ margin:0 0 15px!important;padding:0!important;background:transparent!important;border:0!important;
+ border-bottom:3px solid #f7bfd7!important;border-radius:0!important;box-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app nav.bottom button[data-screen] {
+ grid-column:auto!important;display:grid!important;place-items:center;min-width:0;width:100%!important;
+ min-height:46px;height:auto!important;padding:8px 4px!important;margin:0!important;
+ background:#f6e1e5!important;color:#542b44!important;border:0!important;border-radius:12px 12px 0 0!important;
+ font:750 15px/1.15 "Avenir Next",Avenir,Arial,sans-serif!important;box-shadow:none!important;text-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app nav.bottom button[data-screen].active {background:#d91673!important;color:white!important}
+html.tiny-dopamine .app.app.app:has([data-work-page].active) nav.bottom {border-color:#d2b77b!important}
+html.tiny-dopamine .app.app.app:has([data-work-page].active) nav.bottom button[data-screen] {background:#efe8dc!important;color:#183552!important}
+html.tiny-dopamine .app.app.app:has([data-work-page].active) nav.bottom button[data-screen].active {background:#10294a!important;color:#fff!important}
+/* Heading artwork. The original Today heading, date and actions are retained. */
+html.tiny-dopamine body .app.app.app .dopamine-hero {
+ display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:14px;
+ min-height:174px;padding:16px;margin:0 0 15px;border-radius:19px;background:#fbdce9;color:#821843;
+ overflow:hidden;
+}
+html.tiny-dopamine body .app.app.app .dopamine-hero .dopamine-text {display:grid;gap:7px;min-width:0}
+html.tiny-dopamine body .app.app.app .dopamine-hero .dopamine-kicker {font-size:12px;font-weight:900;color:#a72b61;letter-spacing:.03em}
+html.tiny-dopamine body .app.app.app .dopamine-hero .dopamine-title {
+ color:#821843!important;margin:0!important;padding:0!important;font-size:clamp(27px,4.2vw,40px)!important;
+ font-weight:900!important;line-height:1.06!important;letter-spacing:-.8px;background:transparent!important;
+ border:0!important;box-shadow:none!important;text-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app .dopamine-hero .dopamine-art {
+ min-height:140px;height:clamp(140px,24vw,200px);border-radius:15px;
+ background:url("/images/tiny/dopamine-avatar.jpg") center 48%/cover no-repeat;
+ max-width:260px;width:100%;justify-self:end;
+}
+html.tiny-dopamine body .app.app.app .dopamine-hero.dopamine-work {
+ background:#10294a;color:#fff7ec;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
+}
+html.tiny-dopamine body .app.app.app .dopamine-hero.dopamine-work .dopamine-title {color:#fff7ec!important}
+html.tiny-dopamine body .app.app.app .dopamine-hero.dopamine-work .dopamine-kicker {color:#ff9dc5}
+html.tiny-dopamine body .app.app.app .dopamine-hero.dopamine-work p {color:#ffe2b1;font-size:13px;font-weight:650}
+html.tiny-dopamine body .app.app.app .dopamine-hero.dopamine-work .dopamine-art {
+ background:#fff url("/images/tiny/dopamine-work.jpg") center/contain no-repeat;max-width:320px;
+}
+/* Existing page regions, inputs and controls. Never alter display/visibility for data or forms. */
+html.tiny-dopamine body .app.app.app .screen.active {color:var(--ink)!important;background:transparent!important}
+html.tiny-dopamine body .app.app.app .screen.active :is(h2,h3,h4) {
+ color:var(--ink)!important;text-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app .screen.active > h2,
+html.tiny-dopamine body .app.app.app .screen.active .cabinet-title,
+html.tiny-dopamine body .app.app.app .screen.active .meal-plan-cover {
+ background:#fbdce9!important;color:#821843!important;border:0!important;border-radius:16px!important;
+ padding:13px 15px!important;margin:0 0 14px!important;box-shadow:none!important;text-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app .screen.active > h2,
+html.tiny-dopamine body .app.app.app .screen.active :is(.cabinet-title,.meal-plan-cover) h2 {
+ color:#821843!important;font-size:clamp(24px,4vw,30px)!important;font-weight:900!important;
+ line-height:1.16!important;letter-spacing:-.5px!important;background:transparent!important;
+}
+html.tiny-dopamine body .app.app.app .screen.active > h2 {background:#fbdce9!important}
+html.tiny-dopamine body .app.app.app .screen[data-work-page].active > h2,
+html.tiny-dopamine body .app.app.app .screen[data-work-page].active .cabinet-title {
+ background:#10294a!important;color:#fff7ec!important;
+}
+html.tiny-dopamine body .app.app.app .screen[data-work-page].active .cabinet-title h2 {color:#fff7ec!important}
+html.tiny-dopamine body .app.app.app .screen.active :is(.paper,.cabinet-paper,.hq-velvet,.cabinet-lined,.shop,.panel,.week-day,.note-index,.note-editor,.plan-day,.crm-directory details),
+html.tiny-dopamine body .app.app.app .task-overview > section,
+html.tiny-dopamine body .app.app.app .screen.active > details,
+html.tiny-dopamine body .app.app.app dialog {
+ background:#fff!important;color:var(--ink)!important;border:1px solid #efd8cc!important;
+ border-radius:16px!important;box-shadow:none!important;text-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app .screen.active :is(.paper,.cabinet-paper,.hq-velvet,.cabinet-lined,.shop,.week-day,.note-index,.cabinet-focus)>h3,
+html.tiny-dopamine body .app.app.app .task-overview > section > h3,
+html.tiny-dopamine body .app.app.app #brainBank h3,
+html.tiny-dopamine body .app.app.app #unfiledNotesTitle {
+ background:#fff!important;color:#713052!important;font-weight:850!important;
+ border-bottom:1px solid #f3e5dc!important;border-radius:15px 15px 0 0!important;box-shadow:none!important;
+ padding:12px 14px!important;text-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app .screen[data-work-page].active :is(.paper,.cabinet-paper,.hq-velvet,.cabinet-lined,.note-index,.cabinet-focus)>h3,
+html.tiny-dopamine body .app.app.app #all-work-tasks.active>section>h3 {color:#10294a!important}
+html.tiny-dopamine body .app.app.app :is(input:not([type=checkbox],[type=radio],[type=hidden]),textarea,select),
+html.tiny-dopamine body .app.app.app #findAll {
+ background:#fff!important;color:var(--ink)!important;border:1px solid #e8d1c7!important;
+ border-radius:12px!important;box-shadow:none!important;font-size:16px!important;
+}
+html.tiny-dopamine body .app.app.app input[type=checkbox],
+html.tiny-dopamine body .app.app.app input[type=radio] {accent-color:#d91673}
+html.tiny-dopamine body .app.app.app :is(input,textarea)::placeholder {color:#705c69!important;opacity:1}
+html.tiny-dopamine body .app.app.app #capture>label {display:block!important;color:#713052!important;font-size:13px;font-weight:800;margin:0 0 5px}
+html.tiny-dopamine body .app.app.app #capture {background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html.tiny-dopamine body .app.app.app :is(button,.action-button):not(.active) {
+ border-radius:11px;box-shadow:none!important;text-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app :is(button[type=submit],.action-button,.cabinet-title>button,.cabinet-date button,#newBank,#foodShopping,.connect,#saveClose),
+html.tiny-dopamine body .app.app.app #capture button[type=submit] {
+ background:#d91673!important;color:#fff!important;border:1px solid #d91673!important;box-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app :is(button.secondary-action,button.aqua,#capture button.aqua) {
+ background:#ffd6af!important;color:#743b17!important;border-color:#f5c99d!important;
+}
+html.tiny-dopamine body .app.app.app button[data-bank]:not(#headerBank) {background:#e8dafa!important;color:#583578!important;border-color:#e8dafa!important}
+html.tiny-dopamine body .app.app.app .screen :is(.week-controls,.portion-controls,.format,.notes-actions,.backup-actions,.note-destinations,.hq-task-filter-tools) button:not([type=submit],.action-button,[aria-pressed=true]) {
+ background:#f7d8e6!important;color:#80214e!important;border-color:#f2c5d8!important;
+}
+html.tiny-dopamine body .app.app.app .screen .format button[aria-pressed=true] {background:#d91673!important;color:#fff!important}
+html.tiny-dopamine body .app.app.app :is(.empty,.note) {
+ color:#705c69!important;text-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app .empty {background:#fff8f0!important;border-color:#e9d8c8!important;border-radius:11px!important}
+html.tiny-dopamine body .app.app.app .task.tinyRow {
+ background:#fff1f6!important;color:#3a2537!important;box-shadow:inset 4px 0 #d91673!important;border-color:#efd8cc!important;
+}
+html.tiny-dopamine body .app.app.app .task.tinyRow[data-task-group=Work] {
+ background:#edf2f8!important;color:#10294a!important;box-shadow:inset 4px 0 #10294a!important;
+}
+html.tiny-dopamine body .app.app.app .tinyRow .inbox-actions button {background:#f7d8e6!important;color:#80214e!important;border-color:#f0d2df!important}
+html.tiny-dopamine body .app.app.app .tinyRow .inbox-actions .done-link {background:#d91673!important;color:#fff!important}
+html.tiny-dopamine body .app.app.app .calendar-event {background:#fff!important;color:var(--ink)!important;border-color:#f0e2d5!important}
+html.tiny-dopamine body .app.app.app #findPanel {background:#fff!important;border-color:#efd8cc!important;border-radius:14px!important;box-shadow:0 4px 16px #3a25371a!important}
+html.tiny-dopamine body .app.app.app #findResults button {background:#fff!important;color:#3a2537!important;border-color:#efd8cc!important;text-align:left}
+html.tiny-dopamine body .app.app.app .meal-preview {background:#fff0d5!important;color:#593c24!important;border-color:#f0ddbe!important;border-radius:12px!important}
+html.tiny-dopamine body .app.app.app .meal-slot:nth-child(2) .meal-preview {background:#f8dbe7!important;color:#713052!important;border-color:#efd1e1!important}
+html.tiny-dopamine body .app.app.app .portion-controls {background:#fff0d5!important;color:#593c24!important;border-radius:12px!important;padding:8px}
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;margin:16px 0!important}
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles button {
+ grid-column:auto!important;width:100%!important;min-height:72px!important;padding:12px 8px!important;display:flex!important;
+ flex-direction:row;align-items:center;justify-content:center;gap:7px;border:0!important;border-radius:15px!important;
+ color:#5e3812!important;background:#ffd769!important;box-shadow:none!important;text-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles button::before,
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles button::after,
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles button span::after {content:none!important;display:none!important}
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles button .cabinet-icon {display:block!important;width:23px;height:23px;flex:none;color:inherit;fill:none;stroke:currentColor}
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles button span {width:auto;min-height:0;padding:0;font-size:15px!important;text-align:left;justify-content:flex-start}
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles button[data-go=shopping] {background:#ffc6a0!important;color:#7d3519!important}
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles button[data-go=all-home-tasks] {background:#f9c9df!important;color:#8c2754!important}
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles button[data-bank] {background:#e8dafa!important;color:#633681!important}
+html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles button[data-go=other-shopping] {background:#d9eccb!important;color:#3c6025!important}
+html.tiny-dopamine body .app.app.app nav.sap-nav button[data-go] {
+ background:#e9edf5!important;color:#17334f!important;border:0!important;border-radius:12px!important;
+ min-height:47px!important;padding:9px 5px!important;font-weight:800!important;box-shadow:none!important;text-shadow:none!important;
+}
+html.tiny-dopamine body .app.app.app nav.sap-nav button[data-go]::before {content:none!important;display:none!important}
+html.tiny-dopamine body .app.app.app nav.sap-nav button[data-go=properties] {background:#f3dfbe!important;color:#68451c!important}
+html.tiny-dopamine body .app.app.app nav.sap-nav button[data-go=contractors] {background:#e4eadc!important;color:#3e582d!important}
+html.tiny-dopamine body .app.app.app nav.sap-nav button[data-go=inspections] {background:#f8cde0!important;color:#892b58!important}
+html.tiny-dopamine body .app.app.app nav.sap-nav button[data-go=changeovers] {background:#ffdcc3!important;color:#87481f!important}
+html.tiny-dopamine body .app.app.app nav.sap-nav button[aria-current=page] {background:#10294a!important;color:white!important;outline:2px solid #10294a}
+html.tiny-dopamine body .app.app.app .cabinet-art-footer {background:transparent!important;min-height:0!important}
+html.tiny-dopamine body .app.app.app #backup .dopamine-only {display:inline-flex!important}
+/* Remove only Back Burner shortcuts; keep stored records and all existing routing. */
+html.tiny-dopamine body .app.app.app :is([data-go=backburner],[data-screen=backburner],[data-note-destination=backburner],#all-tasks .hq-task-filter-tools > button[data-bank]) {display:none!important}
+html.tiny-dopamine body .app.app.app :focus-visible {outline:3px solid #b42468!important;outline-offset:3px}
+html.tiny-dopamine body .app.app.app [hidden] {display:none!important}
+@media (max-width:760px) {
+ html.tiny-dopamine body .app.app.app {padding:0 12px 23px!important}
+ html.tiny-dopamine body .app.app.app .page-toolbar:has(#headerBank) {gap:5px;min-height:61px}
+ html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar:has(#headerBank) {
+  grid-template-columns:1fr 1fr;grid-template-rows:59px auto;min-height:117px;padding:6px 6px 10px!important;
+ }
+ html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar .hq-brand:first-child {grid-column:1/-1;text-align:center;grid-row:1}
+ html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar :is(#headerBank,.google-calendar-link) {grid-row:2;justify-self:stretch;justify-content:center;z-index:1}
+ html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar::before,
+ html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar::after {top:2px!important;transform:none;width:60px;height:60px}
+ html.tiny-dopamine body .app.app.app .page-toolbar :is(#headerBank,.google-calendar-link) {font-size:12px!important;padding:8px 6px!important}
+ html.tiny-dopamine body .app.app.app nav.bottom button[data-screen] {font-size:clamp(11px,3.2vw,14px)!important;min-height:46px}
+ html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html.tiny-dopamine body .app.app.app nav.sap-nav button[data-go] {font-size:13px!important}
+ html.tiny-dopamine body .app.app.app .dopamine-hero {padding:12px;gap:9px;min-height:150px}
+ html.tiny-dopamine body .app.app.app .dopamine-hero .dopamine-title {font-size:clamp(24px,5.9vw,30px)!important}
+}
+@media (max-width:360px) {
+ html.tiny-dopamine body .app.app.app .page-toolbar :is(#headerBank,.google-calendar-link) {font-size:11px!important}
+ html.tiny-dopamine body .app.app.app nav.bottom button[data-screen] {font-size:11px!important;padding:5px 2px!important}
+}
