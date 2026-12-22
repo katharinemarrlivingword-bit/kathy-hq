@@ -55,7 +55,7 @@
       root.style.setProperty('--tiny-daily-art-image','url("'+sheets[mode]+'")');
       const position = i => (i%n)*100/(n-1)+'% '+Math.floor(i/n)*100/(n-1)+'%';
       root.style.setProperty('--tiny-daily-art-size',n*100+'% '+n*100+'%');
-      const offsets = mode ? [1,3,5,7] : [7,15,23,29];
+      const offsets = mode ? [1,3,5,7,2,4,6] : [7,15,23,29,3,11,19];
       const atlasCount = n*n;
       offsets.forEach((offset,i)=>root.style.setProperty('--tiny-extra-art-'+i,position((cell+offset)%atlasCount)));
       root.setAttribute('data-tiny-extra-art',String(mode));
