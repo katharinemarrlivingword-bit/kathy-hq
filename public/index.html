@@ -452,9 +452,6 @@ html.tiny-dopamine body .app.app.app:has(#home.active) .page-toolbar:has(#header
 html.tiny-dopamine body .app.app.app .screen.active:is(#home,#work) .dopamine-hero{background:var(--wash)!important;border-radius:23px;padding:0 5% 0 5%;gap:8px;min-height:0}
 html.tiny-dopamine body .app.app.app .screen.active:is(#home,#work) .dopamine-hero .dopamine-text{padding:16px 0}
 html.tiny-dopamine body .app.app.app #home.active .dopamine-kicker{display:none}
-html.tiny-dopamine body .app.app.app .screen.active:is(#home,#work) .dopamine-hero.dopamine-hero .dopamine-art{width:100%;max-width:280px!important;border-radius:0;align-self:end;justify-self:center;mask-image:radial-gradient(ellipse 49% 53% at 50% 49%,black 84%,transparent 102%),radial-gradient(ellipse 53% 24% at 50% 101%,black 79%,transparent 100%)}
-html.tiny-dopamine body .app.app.app #home.active .dopamine-hero .dopamine-art{mask-image:radial-gradient(circle at 49% 45%,black 43%,transparent 44%),radial-gradient(ellipse 54% 26% at 50% 101%,black 77%,transparent 100%)!important}
-html.tiny-dopamine body .app.app.app .screen.active:not(#home,#work,#today,#inbox,#backburner) > :is(h2,.cabinet-title,.meal-plan-cover)::after{top:auto!important;bottom:0!important;transform:none!important;border-radius:0!important;mask-image:radial-gradient(ellipse 50% 53% at 50% 49%,black 82%,transparent 101%),radial-gradient(ellipse 52% 28% at 50% 100%,black 74%,transparent 100%)}
 html.tiny-dopamine body .app.app.app .screen.active:not(#home,#work,#today,#inbox,#backburner,#all-home-tasks) > :is(h2,.cabinet-title,.meal-plan-cover){background:var(--wash)!important}
 html.tiny-dopamine body .app.app.app #home.active .cabinet-title{border-radius:28px!important;background:linear-gradient(90deg,#ffcad8,#fff4ef)!important}
 html.tiny-dopamine body .app.app.app #home.active :is(.cabinet-focus,.hq-velvet-appointments,.cabinet-week-home,.cabinet-lined){border:1px solid #f1d8cc!important;background:#fffaf5f2!important;border-radius:19px!important;overflow-wrap:anywhere;min-width:0}
@@ -480,15 +477,14 @@ html.tiny-dopamine body .app.app.app .screen.active:is(#home,#work) .dopamine-he
 html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom{gap:1px!important}
 html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom button[data-screen]{padding-inline:1px!important}
 }
-html.tiny-dopamine body .app.app.app #home.active .dopamine-hero .dopamine-art{
- mask-image:radial-gradient(ellipse 43.4% 43.4% at 49% 45%,black 98%,transparent 100%),radial-gradient(ellipse 23% 32% at 50% 80%,black 90%,transparent 100%),radial-gradient(ellipse 54% 26% at 50% 101%,black 80%,transparent 100%)!important
-}
 html.tiny-dopamine body .app.app.app #home.active>.cabinet-title{margin-top:14px!important}
 html.tiny-dopamine body .app.app.app:has(#home.active) .page-toolbar:has(#headerBank)::before{clip-path:inset(0 10% 0 0)}
 html.tiny-dopamine body .app.app.app:has(.screen[data-work-page].active) .page-toolbar::after{mix-blend-mode:multiply}
 @media(min-width:1280px) and (hover:hover) and (pointer:fine){
 html.tiny-dopamine body:has(.screen[data-work-page].active,#all-work-tasks.active){background:#f2f6fb var(--flow-wall) center/100% 100% fixed no-repeat!important;background-blend-mode:multiply!important}
 }
+
+html.tiny-dopamine body .app.app.app .screen.active:is(#home,#work) .dopamine-hero .dopamine-art{margin-block:12px;align-self:center;justify-self:center;background-size:contain!important}
 </style></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
