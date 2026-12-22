@@ -45,25 +45,29 @@
     const token = ++generation;
     if (root.getAttribute('data-tiny-art-mode') !== String(mode)) {
       root.removeAttribute('data-tiny-daily-art');
+      root.removeAttribute('data-tiny-extra-art');
     }
     root.setAttribute('data-tiny-art-mode',String(mode));
-    if (mode === 0 && cell === 36) {
-      root.removeAttribute('data-tiny-daily-art');
-      activeKey = key;
-      return;
-    }
     try {
       await loadSheet(mode);
       if (token !== generation) return;
       const n = sizes[mode];
       root.style.setProperty('--tiny-daily-art-image','url("'+sheets[mode]+'")');
-      root.style.setProperty('--tiny-daily-art-position', (cell%n)*100/(n-1)+'% '+Math.floor(cell/n)*100/(n-1)+'%');
+      const position = i => (i%n)*100/(n-1)+'% '+Math.floor(i/n)*100/(n-1)+'%';
       root.style.setProperty('--tiny-daily-art-size',n*100+'% '+n*100+'%');
-      root.setAttribute('data-tiny-daily-art',String(cell));
+      const offsets = mode ? [1,3,5,7] : [7,15,23,29];
+      const atlasCount = n*n;
+      offsets.forEach((offset,i)=>root.style.setProperty('--tiny-extra-art-'+i,position((cell+offset)%atlasCount)));
+      root.setAttribute('data-tiny-extra-art',String(mode));
+      if(mode === 0 && cell === 36) root.removeAttribute('data-tiny-daily-art');
+      else {
+        root.style.setProperty('--tiny-daily-art-position',position(cell));
+        root.setAttribute('data-tiny-daily-art',String(cell));
+      }
       activeKey = key;
     } catch {
       // If the artwork cannot load, keep the approved coffee or work artwork.
-      if (token === generation) root.removeAttribute('data-tiny-daily-art');
+      if (token === generation) {root.removeAttribute('data-tiny-daily-art');root.removeAttribute('data-tiny-extra-art');}
     }
   }
   function activate(){
