@@ -314,7 +314,36 @@ html.tiny-dopamine body .app.app.app #home.active .dopamine-hero .dopamine-art {
  }
 }
 
-</style><script src="/dopamine-backup.js?v=20261222-2"></script></head><body><div class="app">
+/* Artwork only. Use the existing personal header footprint on work pages, too. */
+html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar:has(#headerBank) {
+ min-height:102px;padding:16px 84px!important;grid-template-columns:1fr auto auto;
+}
+html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar::before,
+html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar::after {
+ content:""!important;display:block!important;position:absolute;inset:auto!important;top:50%!important;
+ transform:translateY(-50%);width:82px;height:82px;mask:none!important;z-index:0;pointer-events:none;
+ background-image:url("/images/tiny/dopamine-work.jpg")!important;background-repeat:no-repeat!important;
+ background-position:center!important;background-size:contain!important;
+}
+html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar::before {left:0!important}
+html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar::after {right:0!important}
+html.tiny-dopamine[data-tiny-art-mode="0"][data-tiny-daily-art] body .app.app.app:not(:has([data-work-page].active,#all-work-tasks.active)) .page-toolbar::before,
+html.tiny-dopamine[data-tiny-art-mode="1"][data-tiny-daily-art] body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar::before {
+ background-image:var(--tiny-daily-art-image)!important;
+ background-size:var(--tiny-daily-art-size)!important;
+ background-position:var(--tiny-daily-art-position)!important;
+ mix-blend-mode:multiply;
+}
+@media (max-width:760px) {
+ html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar:has(#headerBank) {
+ grid-template-columns:1fr 1fr;grid-template-rows:59px auto;min-height:117px;padding:6px 6px 10px!important;
+ }
+ html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar .hq-brand:first-child {grid-column:1/-1;text-align:center;grid-row:1}
+ html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar :is(#headerBank,.google-calendar-link) {grid-row:2;justify-self:stretch;justify-content:center;z-index:1}
+ html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar::before,
+ html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar::after {top:2px!important;transform:none;width:60px;height:60px}
+}
+</style><script src="/dopamine-backup.js?v=20261222-2"></script><script src="/tiny-daily-art.js?v=2" defer></script></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <button type="button" id="headerBank" data-bank>Brain Bank</button>
