@@ -245,3 +245,11 @@ html.tiny-dopamine body .app.app.app [hidden] {display:none!important}
  html.tiny-dopamine body .app.app.app .page-toolbar :is(#headerBank,.google-calendar-link) {font-size:11px!important}
  html.tiny-dopamine body .app.app.app nav.bottom button[data-screen] {font-size:11px!important;padding:5px 2px!important}
 }
+
+/* Final visual check: keep the Home portrait fully visible and task header legible. */
+html.tiny-dopamine body .app.app.app #home.active .cabinet-focus > h3 {
+ background:#fff!important;color:#713052!important;
+}
+html.tiny-dopamine body .app.app.app #home.active .dopamine-hero .dopamine-art {
+ min-height:0;height:auto;aspect-ratio:1/1;max-width:200px;background-position:center;
+}
