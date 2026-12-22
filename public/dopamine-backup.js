@@ -105,6 +105,7 @@
         if(theme.sheet){clearTimeout(timer);resolve();}
       });
     }
+    if (!theme.sheet || theme.sheet.cssRules.length < 10) throw new Error('Theme CSS unavailable.');
     document.documentElement.classList.add('tiny-dopamine');
     document.title = 'tiny.';
     const search = document.getElementById('findAll');
