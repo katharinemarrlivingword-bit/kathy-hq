@@ -40,7 +40,8 @@
     const count = counts[mode];
     const cell = ((day-start+offset)%count+count)%count;
     const key = day+':'+mode+':'+cell;
-    if (key === activeKey) return;
+    // Cancel an older in-flight image if the user quickly returns to the previous page.
+    if (key === activeKey && root.getAttribute('data-tiny-art-mode') === String(mode)) { generation++; return; }
     const token = ++generation;
     if (root.getAttribute('data-tiny-art-mode') !== String(mode)) {
       root.removeAttribute('data-tiny-daily-art');
