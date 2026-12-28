@@ -77,6 +77,21 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#endInboxReview').click();
  assert.equal(await page.locator('#noteList .note-inline-card').count(),3);
  passed('Rescue guides to brain dump; each thought is saved; skip keeps all Inbox records');
+ await page.locator('#startInboxReview').click();
+ assert.equal(await page.locator('#noteList .note-inline-card').count(),1);
+ const firstTitle=await page.locator('#noteList .note-inline-card .tinyInfo strong').innerText();
+ await page.locator('#noteList .note-inline-card [data-note-destination="brain-bank"]').click();
+ await page.locator('#newBankTitle').fill('Review filing test');
+ await page.locator('#addToBankForm button[type=submit]').click();
+ assert.equal(await page.locator('#noteList .note-inline-card').count(),1);
+ assert.notEqual(await page.locator('#noteList .note-inline-card .tinyInfo strong').innerText(),firstTitle);
+ const saved=await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes));
+ assert.equal(saved.filter(n=>n.brainBank&&n.title==='Review filing test').length,1);
+ await page.locator('#endInboxReview').click();
+ assert.equal(await page.locator('#noteList .note-inline-card').count(),2);
+ await page.locator('#headerBank').click();
+ assert.ok(await page.locator('#brainBankList').getByText('Review filing test',{exact:true}).isVisible());
+ passed('Categorisation moves the selected item to Brain Bank and advances the review');
  await page.locator('[data-screen=home]').click();
  await page.locator('#home [data-go=fitness]').click();
  await page.locator('#fitnessActivity').selectOption('Weights');
@@ -118,9 +133,13 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await match.count(),1);
  await match.click();
  const snapshot=()=>page.evaluate(()=>({active:document.querySelector('.screen.active')?.id,notesView:document.getElementById('wishlist').className,notesHidden:document.getElementById('personalNotes').hidden,findHidden:document.getElementById('findPanel').hidden,editorHidden:document.getElementById('noteEditor').hidden,editorText:document.querySelector('#noteLines textarea')?.value}));
- try{await page.locator('#wishlist.personalNotesView #personalNotes').waitFor({timeout:3000});}
+ // The approved editor deliberately hides the list while a note is open.
+ try{await page.locator('#wishlist.personalNotesView #noteEditor').waitFor({timeout:3000});}
  catch(e){console.log('Search routing state: '+JSON.stringify(await snapshot()));throw e}
  assert.equal(await page.locator('#noteLines textarea').inputValue(),'Dictated synthetic text');
+ await page.locator('#saveClose').click();
+ assert.ok(await page.locator('#personalNotes').isVisible());
+ assert.ok(await page.locator('#personalNotesList').getByText('Dictated synthetic text',{exact:true}).isVisible());
  passed('Reload, search, separate Inbox and Notes routing');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
