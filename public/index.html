@@ -540,7 +540,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 .tiny-life-links button{flex:1;min-width:90px}
 .tiny-inline{display:flex!important;align-items:center;gap:6px}
 .tiny-clock,.tiny-greek-word{font-size:clamp(34px,7vw,52px);font-weight:750;text-align:center;margin:8px 0}
-#dailyGuide [hidden],#fitnessTimerPanel[hidden],#greekAnswer[hidden]{display:none!important}
+#dailyGuide [hidden],#fitnessTimerPanel[hidden],#greekAnswer[hidden],#greekStopSpeaking[hidden],#greekHeard[hidden]{display:none!important}
 #wishlist.inboxReview:not(.bankView):not(.personalNotesView) .note-inline-card .note-destinations{display:flex!important;flex-wrap:wrap;gap:5px}
 #wishlist.inboxReview:not(.bankView):not(.personalNotesView) .note-inline-card [data-note-destination="backburner"]{display:inline-flex!important}
 #assistant-review :is(h4,p,summary){overflow-wrap:anywhere}
@@ -987,6 +987,13 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <p id="greekAnswer" hidden></p>
   <div class="tiny-choice-row"><button id="greekListen" type="button">Listen</button><button id="greekReveal" type="button">Show meaning</button><button id="greekNext" type="button">Next</button></div>
   <p id="greekStatus" class="note" role="status"></p>
+  <div class="tiny-choice-row">
+   <button id="greekSpeak" type="button">Say it back</button>
+   <button id="greekStopSpeaking" type="button" hidden>Stop listening</button>
+  </div>
+  <p class="note">Your browser may use an online speech service. Tiny does not save your audio or practice transcript.</p>
+  <p id="greekPracticeStatus" role="status"></p>
+  <p id="greekHeard" lang="el" style="overflow-wrap:anywhere" hidden></p>
  </section>
  <button type="button" id="greekPracticeNote">Make a practice note</button>
 </section>
@@ -1318,7 +1325,7 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=life-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=life-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=assistant-1"></script><script src="/daily-tools.js?v=life-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
+</script><script src="/tiny-rules.js?v=greek-practice-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=life-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=assistant-1"></script><script src="/daily-tools.js?v=greek-practice-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
  const inbox=document.querySelector('[data-screen="wishlist"]'),bank=document.getElementById('headerBank'),view=document.getElementById('wishlist');
  function markNotes(){

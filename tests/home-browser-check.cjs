@@ -211,6 +211,33 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(savedSuggestions.filter(n=>n.assistantReview.state==='pending').length,1);
  assert.ok(assistantBackup.food.notes['old-bank'].pinned);
  passed('All three suggestion records, pending state and original notes survive backup export');
+ // Greek practice uses the injected recognition stub, never a real microphone.
+ await page.locator('[data-screen=home]').click();
+ await page.locator('#home [data-go=greek]').click();
+ const savedBefore=await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1'));
+ await page.locator('#greekSpeak').click();
+ assert.equal(await page.evaluate(()=>window.__voice.lang),'el-GR');
+ assert.ok(await page.locator('#greekStopSpeaking').isVisible());
+ await page.evaluate(()=>window.__voice.result('ΠΑΤΑΤΕΣ.'));
+ await page.locator('#greekStopSpeaking').click();
+ assert.match(await page.locator('#greekPracticeStatus').innerText(),/expected word.*not a pronunciation score/);
+ assert.equal(await page.locator('#greekHeard').innerText(),'ΠΑΤΑΤΕΣ.');
+ await page.locator('#greekLetters').click();
+ assert.ok(!(await page.locator('#greekHeard').isVisible()));
+ await page.locator('#greekSpeak').click();
+ await page.evaluate(()=>window.__voice.result('λάθος'));
+ await page.locator('#greekStopSpeaking').click();
+ assert.match(await page.locator('#greekPracticeStatus').innerText(),/recognition can be wrong/);
+ await page.locator('#greekSpeak').click();
+ await page.locator('[data-screen=home]').click();
+ assert.equal(await page.evaluate(()=>window.__voice.aborted),true);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1')),savedBefore);
+ passed('Greek recognition is explicit, comparison is qualified, navigation cancels mic, no practice is saved');
+ await page.locator('#home [data-go=greek]').click();
+ await page.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined});
+ await page.locator('#greekSpeak').click();
+ assert.match(await page.locator('#greekPracticeStatus').innerText(),/not available/);
+ passed('Greek speaking practice has a clear no-recognition fallback');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

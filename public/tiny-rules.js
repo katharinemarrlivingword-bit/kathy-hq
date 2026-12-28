@@ -5,5 +5,8 @@
     (a.edited || 0)-(b.edited || 0) || aid.localeCompare(bid));
   const splitDump = text => String(text).split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const formatClock = seconds => String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
-  Object.defineProperty(globalThis,'TinyRules',{value:Object.freeze({dueOrder,splitDump,formatClock}),configurable:true});
+  const normalGreek = value => String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('el-GR')
+    .replace(/ς/g,'σ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const matchesGreek = (heard,expected) => Boolean(normalGreek(heard))&&expected.some(word=>normalGreek(word)===normalGreek(heard));
+  Object.defineProperty(globalThis,'TinyRules',{value:Object.freeze({dueOrder,splitDump,formatClock,matchesGreek}),configurable:true});
 })();

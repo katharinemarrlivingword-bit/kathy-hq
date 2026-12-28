@@ -147,7 +147,66 @@
   ];
   let greekMode='words',greekIndex=0;
   const currentGreek=()=> (greekMode==='words'?words:letters)[greekIndex];
+  const practiceStart=q('greekSpeak'),practiceStop=q('greekStopSpeaking');
+  const practiceStatus=q('greekPracticeStatus'),heard=q('greekHeard');
+  let practice;
+  function resetPractice(clear=true){
+    const session=practice;practice=undefined;
+    practiceStart.disabled=false;practiceStop.hidden=true;practiceStop.disabled=false;
+    if(session){
+      const r=session.recognition;
+      r.onresult=r.onstart=r.onend=r.onerror=null;
+      try{r.abort()}catch{}
+    }
+    if(clear){heard.textContent='';heard.hidden=true;practiceStatus.textContent='';}
+  }
+  function finishPractice(session){
+    if(practice!==session)return;
+    const r=session.recognition;
+    r.onresult=r.onstart=r.onend=r.onerror=null;
+    practice=undefined;practiceStart.disabled=false;practiceStop.hidden=true;practiceStop.disabled=false;
+    if(!session.result&&!session.error)practiceStatus.textContent='No word recognised. Try again whenever you like.';
+  }
+  practiceStart.onclick=()=>{
+    if(practice)return;
+    resetPractice();
+    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Recognition){practiceStatus.textContent='Speaking practice is not available in this browser. You can still listen and repeat.';return;}
+    speech?.cancel();
+    let recognition;
+    try{recognition=new Recognition();}catch{practiceStatus.textContent='Could not start speaking practice. Listen and repeat instead.';return;}
+    const row=currentGreek();
+    const expected=greekMode==='words'?[row[0]]:[row[2],...row[0].split(' ')];
+    const session={recognition,expected,result:false,error:false};practice=session;
+    recognition.lang='el-GR';recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=1;
+    practiceStart.disabled=true;practiceStop.hidden=false;practiceStatus.textContent='Starting microphone…';
+    recognition.onstart=()=>{if(practice===session)practiceStatus.textContent='Listening. Say the Greek word or letter name.';};
+    recognition.onresult=event=>{
+      if(practice!==session)return;
+      const transcript=Array.from(event.results||[]).filter(r=>r.isFinal).map(r=>r[0]?.transcript||'').join(' ').trim().slice(0,240);
+      if(!transcript)return;
+      session.result=true;heard.textContent=transcript;heard.hidden=false;
+      practiceStatus.textContent=TinyRules.matchesGreek(transcript,session.expected)?
+        'The browser heard the expected word! This is not a pronunciation score.':
+        'The browser heard the words below. Listen and try again if you want; recognition can be wrong.';
+    };
+    recognition.onerror=()=>{
+      if(practice!==session)return;
+      session.error=true;practiceStatus.textContent='Speech could not be recognised. Check your microphone or try listening and repeating.';
+      resetPractice(false);
+    };
+    recognition.onend=()=>finishPractice(session);
+    try{recognition.start();}catch{session.error=true;practiceStatus.textContent='Could not start the microphone. Listen and repeat instead.';resetPractice(false);}
+  };
+  practiceStop.onclick=()=>{
+    if(!practice)return;
+    practiceStop.disabled=true;
+    try{practice.recognition.stop()}catch{resetPractice(false);practiceStatus.textContent='Listening stopped.';}
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPractice()});
+  window.addEventListener?.('pagehide',()=>resetPractice());
   function drawGreek(){
+    resetPractice();
     const [label,answer,context]=currentGreek();
     q('greekCard').textContent=label;
     q('greekContext').textContent=greekMode==='words'?context:'Learn to recognise a letter.';
@@ -159,6 +218,7 @@
   }
   const speech=window.speechSynthesis;
   q('greekListen').onclick=()=>{
+    resetPractice();
     if(!speech||!window.SpeechSynthesisUtterance){q('greekStatus').textContent='Speech is unavailable in this browser.';return;}
     const voice=speech.getVoices().find(v=>/^el(?:-|$)/i.test(v.lang));
     if(!voice){q('greekStatus').textContent='No Greek voice found. Add a Greek voice in your device’s speech settings or try again.';return;}
@@ -179,7 +239,7 @@
   }
   document.addEventListener('screen-shown',event=>{
     if(event.target.id==='fitness'||event.target.id==='literary')refreshHistory();
-    if(event.target.id!=='greek')speech?.cancel();
+    if(event.target.id!=='greek'){speech?.cancel();resetPractice();}
   },true);
   document.addEventListener('kathy-sync-applied',refreshHistory);
   refreshHistory();
