@@ -12,7 +12,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  const context=await browser.newContext({viewport:{width:1280,height:850},acceptDownloads:true});
  const page=await context.newPage();
  const errors=[];
- page.on('pageerror',e=>errors.push(String(e)));
+ page.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR '+String(e).slice(0,350))});
  // Every backend call is stubbed at localhost; no live account or user data.
  await page.route('**/*',route=>{const url=new URL(route.request().url());return ['http:','https:'].includes(url.protocol)&&url.hostname!=='127.0.0.1'?route.abort():route.continue()});
  await page.addInitScript(data=>{
@@ -111,7 +111,17 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('[data-screen=home]').click();await page.locator('[data-personal-notes]').click();
  assert.ok(await page.locator('#personalNotesList').getByText('My private text test',{exact:true}).isVisible());assert.ok(await page.locator('#personalNotesList').getByText('Dictated synthetic text',{exact:true}).isVisible());
  await page.locator('[data-screen=wishlist]').click();assert.equal(await page.locator('#noteList').getByText('My private text test',{exact:true}).count(),0);
- await page.locator('#findAll').fill('Dictated synthetic text');await page.locator('#findResults button').filter({hasText:'Dictated synthetic text'}).first().click();assert.ok(await page.locator('#personalNotes').isVisible());assert.equal(await page.locator('#noteLines textarea').inputValue(),'Dictated synthetic text');passed('Reload, search, separate Inbox and Notes routing');
+ await page.locator('#findAll').fill('Dictated synthetic text');
+ const matches=page.locator('#findResults button').filter({hasText:'Dictated synthetic text'});
+ console.log('Search hits: '+JSON.stringify(await matches.allTextContents()));
+ const match=matches.filter({has:page.locator('small').filter({hasText:/^Notes$/})});
+ assert.equal(await match.count(),1);
+ await match.click();
+ const snapshot=()=>page.evaluate(()=>({active:document.querySelector('.screen.active')?.id,notesView:document.getElementById('wishlist').className,notesHidden:document.getElementById('personalNotes').hidden,findHidden:document.getElementById('findPanel').hidden,editorHidden:document.getElementById('noteEditor').hidden,editorText:document.querySelector('#noteLines textarea')?.value}));
+ try{await page.locator('#wishlist.personalNotesView #personalNotes').waitFor({timeout:3000});}
+ catch(e){console.log('Search routing state: '+JSON.stringify(await snapshot()));throw e}
+ assert.equal(await page.locator('#noteLines textarea').inputValue(),'Dictated synthetic text');
+ passed('Reload, search, separate Inbox and Notes routing');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}
