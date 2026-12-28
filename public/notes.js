@@ -32,6 +32,125 @@
   const copyStatus = element('noteCopyStatus');
   const numbersKey = 'kathy_note_whatsapp_shortcuts';
   const emptyLine = () => ({ text: '', style: 'text', checked: false });
+  // Same note records, storage and sync format as Inbox/Brain Bank. The ID
+  // prefix distinguishes this new view without migrating or deleting older notes.
+  const isPersonal = id => id.startsWith('personal-note:');
+  const personalNotes = element('personalNotes');
+  const personalSearch = element('personalNoteSearch');
+  const personalList = element('personalNotesList');
+  const voiceStatus = element('noteDictationStatus');
+  const voiceControls = element('noteVoiceControls');
+  const voiceStop = element('stopNoteVoice');
+  let voiceSession;
+  function cancelVoice() {
+    const session = voiceSession;
+    voiceSession = undefined;
+    voiceStop.hidden = true;
+    voiceStop.disabled = false;
+    element('saveClose').disabled = false;
+    if (session) {
+      // Detach first, so an asynchronous event can never write to a different note.
+      session.recognition.onresult = session.recognition.onend = session.recognition.onerror = session.recognition.onstart = null;
+      try { session.recognition.abort(); } catch {}
+    }
+  }
+  function newPersonal(voice = false) {
+    if (!openNotes(false, true)) return;
+    select('personal-note:' + crypto.randomUUID());
+    focusLine(0);
+    editor.scrollIntoView({block:'start'});
+    if (voice) beginVoice();
+  }
+  function beginVoice() {
+    cancelVoice();
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      voiceStatus.textContent = 'Use your keyboard’s Dictation microphone to speak into this note.';
+      focusLine(0);
+      return;
+    }
+    const id = active;
+    let recognition;
+    try { recognition = new Recognition(); } catch {
+      voiceStatus.textContent = 'Voice dictation is unavailable. Use your keyboard microphone instead.';
+      return;
+    }
+    const session = { recognition, id, seen: new Set(), message: '' };
+    voiceSession = session;
+    const valid = () => voiceSession === session && active === id &&
+      screen.classList.contains('active') && screen.classList.contains('personalNotesView');
+    recognition.lang = 'en-GB';
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    voiceStop.hidden = false;
+    element('saveClose').disabled = true;
+    voiceStatus.textContent = 'Starting dictation…';
+    recognition.onstart = () => { if (valid()) voiceStatus.textContent = 'Listening…'; };
+    recognition.onresult = event => {
+      if (!valid()) return;
+      let text = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (!result.isFinal || session.seen.has(i)) continue;
+        session.seen.add(i);
+        text += (text ? ' ' : '') + String(result[0]?.transcript || '').trim();
+      }
+      if (!text.trim()) return;
+      // Preserve typed text and earlier final results, using the existing note bounds.
+      const last = draft.lines.at(-1);
+      const addSpace = last?.text && !/\s$/.test(last.text);
+      let rest = (addSpace ? ' ' : '') + text.trim();
+      if (last?.style === 'text') {
+        const take = Math.max(0, 20000-last.text.length);
+        last.text += rest.slice(0,take);
+        rest = rest.slice(take);
+      }
+      while (rest && draft.lines.length < 1000) {
+        draft.lines.push({ ...emptyLine(), text: rest.slice(0,20000) });
+        rest = rest.slice(20000);
+      }
+      drawLines();
+      if (!save()) {
+        session.message = 'Dictation stopped. Your text remains open; review the save message.';
+        try { recognition.stop(); } catch {}
+      } else if (rest) {
+        session.message = 'This note is full. Start another note to continue.';
+        try { recognition.stop(); } catch {}
+      }
+    };
+    recognition.onerror = event => {
+      if (!valid()) return;
+      session.message = event.error === 'not-allowed' || event.error === 'service-not-allowed'
+        ? 'Microphone access was not allowed. Type or use your keyboard microphone.'
+        : 'Dictation stopped. You can type or use your keyboard microphone.';
+      voiceStatus.textContent = session.message;
+      cancelVoice();
+    };
+    recognition.onend = () => {
+      if (!valid()) return;
+      voiceSession = undefined;
+      voiceStop.hidden = true;
+      voiceStop.disabled = false;
+      element('saveClose').disabled = false;
+      voiceStatus.textContent = session.message || 'Dictation finished. Review your text.';
+      focusLine(Math.max(0,draft.lines.length-1));
+    };
+    try { recognition.start(); }
+    catch {
+      cancelVoice();
+      voiceStatus.textContent = 'Dictation could not start. Use your keyboard microphone instead.';
+      focusLine(0);
+    }
+  }
+  voiceStop.onclick = () => {
+    if (!voiceSession) return;
+    voiceStop.disabled = true;
+    voiceStatus.textContent = 'Finishing dictation…';
+    try { voiceSession.recognition.stop(); }
+    catch { cancelVoice(); voiceStatus.textContent = 'Dictation stopped. Review your text.'; }
+  };
+  element('newPersonalNote').onclick = () => newPersonal(false);
+  element('newVoiceNote').onclick = () => newPersonal(true);
   let active;
   let draft;
   let lineIndex = 0;
@@ -165,6 +284,9 @@
   }
 
   function select(id, focus = false, card) {
+    cancelVoice();
+    voiceStatus.textContent = '';
+    voiceControls.hidden = !isPersonal(id);
     if (bankDialog.open) bankDialog.close();
     for (const node of editor.querySelectorAll('[data-field-hidden]')) { node.hidden=false; node.removeAttribute('data-field-hidden'); }
     active = id;
@@ -183,7 +305,7 @@
     editor.hidden = Boolean(card || draft.deleted || draft.filed);
     share.hidden = true;
     closeTaskForm();
-    status.textContent = saved ? (saved.pinned ? 'Saved · Pinned' : 'Saved') : '';
+    status.textContent = saved ? 'Saved' : '';
     actionStatus.textContent = '';
     viewShopping.hidden = true;
     drawLines();
@@ -204,7 +326,7 @@
       return false;
     }
     const note = { ...structuredClone(draft), edited: Date.now() };
-    if (!notesFoodActions.update('notes', { ...notes, [active]: note }, feedback, note.pinned ? 'Saved · Pinned' : 'Saved')) return false;
+    if (!notesFoodActions.update('notes', { ...notes, [active]: note }, feedback, 'Saved')) return false;
     lastSaved = note;
     dirty = false;
     drawList();
@@ -264,7 +386,6 @@
       return row;
     }));
     for (const input of lines.querySelectorAll('textarea')) sizeLine(input);
-    element('notePin').textContent = draft.pinned ? 'Unpin' : 'Pin';
   }
 
   function sizeLine(input) {
@@ -340,7 +461,7 @@
       preview.append(title);
       if (text.textContent) preview.append(text);
     } else preview.textContent = note.title || note.lines.find(line=>line.text.trim())?.text.split('\n')[0] || 'Empty note';
-    info.textContent = deleted ? 'Restore' : note.pinned ? 'Pinned' : '';
+    info.textContent = deleted ? 'Restore' : '';
     button.replaceChildren(preview);
     const dueLabel = noteDueLabel(note.inboxDue);
     if (dueLabel) {
@@ -406,48 +527,25 @@
     }
   }
 
-  function drawCabinetReminders(notes) {
-    const pinned = notes.filter(([, note]) => note.pinned && !note.deleted && !note.filed);
-    for (const list of document.querySelectorAll('[data-cabinet-notes]')) {
-      const items = pinned.map(([id, note]) => {
-        const item = document.createElement('li');
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = note.title || note.lines.find(line => line.text.trim())?.text.split(/\r?\n/, 1)[0] || 'Pinned note';
-        button.addEventListener('click', () => {
-          if (active !== id && dirty && !save()) return;
-          show('wishlist');
-          select(id, true);
-        });
-        item.append(button);
-        return item;
-      });
-      if (!items.length) {
-        const message = document.createElement('li');
-        message.textContent = 'No pinned notes.';
-        items.push(message);
-      }
-      list.replaceChildren(...items);
-    }
-  }
-
   function drawList() {
-    const query = element(screen.classList.contains('bankView')?'bankSearch':'noteSearch').value.trim().toLowerCase();
+    const personal = screen.classList.contains('personalNotesView');
+    const query = (personal ? personalSearch : element(screen.classList.contains('bankView')?'bankSearch':'noteSearch')).value.trim().toLowerCase();
     const all = Object.entries(notesFoodActions.read('notes')).filter(([, note]) => !note.monthEndQuery)
-      .sort(([, a], [, b]) => Number(b.pinned) - Number(a.pinned) || b.edited - a.edited);
-    drawCabinetReminders(all);
+      .sort(([, a], [, b]) => b.edited - a.edited);
     const notes = all.filter(([, note]) => !note.deleted && !note.filed && (!query || noteText(note).toLowerCase().includes(query)));
     const deleted = all.filter(([, note]) => note.deleted && !note.filed);
-    drawUnfiledNotes(notes.filter(([, note]) => !note.brainBank), query);
+    drawUnfiledNotes(notes.filter(([id, note]) => !note.brainBank && !isPersonal(id)), query);
+    const myNotes = notes.filter(([id,note]) => isPersonal(id) && !note.brainBank);
+    personalList.replaceChildren(...myNotes.map(([id,note]) => noteCard(id,note)));
+    if (!myNotes.length) {
+      const empty = document.createElement('p');
+      empty.className = 'note';
+      empty.textContent = query ? 'No matching notes.' : 'No notes yet.';
+      personalList.append(empty);
+    }
     const bankNotes = notes.filter(([, note]) => note.brainBank === true);
     const bankList = element('brainBankList');
-    const pinned=element('bankPinned');
-    pinned.replaceChildren();
-    for(const [id,note] of bankNotes.filter(([,n])=>n.pinned)){
-      if(!pinned.children.length){const h=document.createElement('h3');h.textContent='Pinned';pinned.append(h)}
-      pinned.append(noteCard(id,note))
-    }
-    bankList.replaceChildren(...bankNotes.filter(([,n])=>!n.pinned).map(([id, note]) => noteCard(id, note)));
+    bankList.replaceChildren(...bankNotes.map(([id, note]) => noteCard(id, note)));
     const parked=element('parked');
     parked.replaceChildren();
     for(const entry of readCapturedInbox().filter(e=>sectionId(e)==='backburner' && [e.title,e.note,e.content].join(' ').toLowerCase().includes(query))){
@@ -472,6 +570,8 @@
   }
 
   function clearEditor() {
+    cancelVoice();
+    voiceControls.hidden = true;
     if (bankDialog.open) bankDialog.close();
     active = undefined;
     inlineCard = undefined;
@@ -484,7 +584,7 @@
   }
 
   function noteEditorBusy() {
-    return dirty || !taskForm.hidden || bankDialog.open || filingNotes.size > 0;
+    return dirty || Boolean(voiceSession) || !taskForm.hidden || bankDialog.open || filingNotes.size > 0;
   }
 
   function refreshNotes() {
@@ -546,7 +646,6 @@
   element('noteSearch').oninput = drawList;
   bankTitle.oninput = () => { draft.title = bankTitle.value; save(); };
   element('noteAddLine').onclick = insertLine;
-  element('notePin').onclick = () => { draft.pinned = !draft.pinned; save(); drawLines(); };
   element('noteTrash').onclick = () => {
     if (lastSaved) {
       draft.deleted = Date.now();
@@ -643,7 +742,7 @@
   for (const button of document.querySelectorAll('[data-cabinet-new]')) {
     button.addEventListener('click', () => {
       if (dirty && !save()) return;
-      openNotes(false);
+      if (!openNotes(false)) return;
       const task = button.dataset.cabinetNew === 'task';
       select(crypto.randomUUID(), !task);
       if (task) openTaskForm(editor.querySelector('[data-note-destination="home-tasks"]'), '');
@@ -691,7 +790,7 @@
       return;
     }
     drawBankTitle();
-    status.textContent = draft.pinned ? 'Saved · Pinned' : 'Saved';
+    status.textContent = 'Saved';
     bankTitle.focus();
     actionStatus.textContent = message;
   };
@@ -812,12 +911,14 @@
     button.onclick = () => addFromNote(button);
   }
 
-  function openNotes(bank) {
+  function openNotes(bank, personal = false) {
     if(dirty && !save()) return false;
     clearEditor();
     screen.classList.toggle('bankView',bank);
-    screen.querySelector('h2 span').textContent=bank?'Brain Bank':'Inbox';
-    element('noteSearch').value=element('bankSearch').value='';
+    screen.classList.toggle('personalNotesView',personal);
+    personalNotes.hidden = !personal;
+    screen.querySelector('h2 span').textContent=bank?'Brain Bank':personal?'Notes':'Inbox';
+    element('noteSearch').value=element('bankSearch').value=personalSearch.value='';
     filedStatus.textContent='';
     show('wishlist');
     drawList();
@@ -826,9 +927,18 @@
   }
   notesFoodActions.openFoundNote=id=>{
     const note=notesFoodActions.read('notes')[id];
-    if(note&&!note.deleted&&!note.filed&&openNotes(!!note.brainBank))select(id,true);
+    if(note&&!note.deleted&&!note.filed&&openNotes(!!note.brainBank,isPersonal(id)&&!note.brainBank))select(id,true);
   };
   element('bankSearch').oninput=drawList;
+  personalSearch.oninput=drawList;
+  document.querySelectorAll('[data-personal-notes]').forEach(button=>button.onclick=()=>openNotes(false,true));
+  document.addEventListener('screen-shown',event=>{
+    if(event.target.id!=='wishlist'&&voiceSession)cancelVoice();
+  },true);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&voiceSession)cancelVoice();
+  });
+  window.addEventListener('pagehide',cancelVoice);
   document.querySelectorAll('[data-bank]').forEach(b=>b.onclick=()=>openNotes(true));
   document.querySelector('[data-screen="wishlist"]').onclick=()=>openNotes(false);
   element('newBank').onclick=()=>{
@@ -852,7 +962,8 @@
     if(!draft.title.trim()&&!draft.lines.some(line=>line.text.trim())){status.textContent='Enter a title or note.';return}
     if(!save())return;
     const bank=screen.classList.contains('bankView') && draft.brainBank;
-    openNotes(bank);
+    const personal=screen.classList.contains('personalNotesView');
+    openNotes(bank,personal);
     const notice=element('savedNotice');
     notice.textContent='✓ Changes saved';
     clearTimeout(notice.timer);

@@ -31,15 +31,6 @@ const loadTaskDiary = (() => {
     message.setAttribute('role', 'status');
     const actions = document.createElement('div');
     actions.className = 'backup-actions';
-    const settings = document.createElement('button');
-    settings.type = 'button';
-    settings.className = 'action-button';
-    settings.textContent = 'Manage calendars';
-    settings.onclick = () => {
-      show('calendar');
-      manage.open = true;
-      manage.querySelector('summary').focus();
-    };
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'action-button secondary-action';
@@ -52,10 +43,10 @@ const loadTaskDiary = (() => {
         await Promise.all(id === 'inspectionCalendarRecovery' ? [loadCalendar(), loadInspections()] : [loadCalendar()]);
       } finally {
         retry.disabled = false;
-        if (retry.hidden && region.closest('.screen').classList.contains('active')) settings.focus();
+        if (retry.hidden && region.closest('.screen').classList.contains('active')) region.closest('.screen').querySelector('h2')?.focus();
       }
     };
-    actions.append(settings, retry);
+    actions.append(retry);
     region.append(message, actions);
     return { region, message, retry };
   });
@@ -66,7 +57,7 @@ const loadTaskDiary = (() => {
       ? 'Connect Google Calendar to see your events.'
       : failed.length ? 'Could not load: ' + failed.map(calendar => calendar.name).join(', ') + '.' : '';
     target.region.classList.toggle('needs-attention', Boolean(message));
-    target.message.textContent = message;
+    target.message.textContent = message ? message + ' Calendar settings are at the bottom of Home.' : '';
     target.retry.hidden = !message;
   }
 
@@ -367,7 +358,7 @@ const loadTaskDiary = (() => {
       const connected = loaded.filter(calendar => calendar.loaded).length;
       renderSources(loaded);
       if (firstView) {
-        manage.open = loaded.length === 0;
+        manage.open = false;
         firstView = false;
       }
       for (const notice of notices) {

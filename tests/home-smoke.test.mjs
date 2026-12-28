@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { packSyncData, unpackSyncData } from '../public/sync-data.js';
+
+const root = new URL('../public/', import.meta.url);
+const file = name => readFileSync(new URL(name, root), 'utf8');
+const markup=file('index.html'),notes=file('notes.js'),tiny=file('tiny.js'),find=file('find.js');
+const home=markup.slice(markup.indexOf('<section class="screen cabinet-dashboard" id="home"'),markup.indexOf('<section class="screen task-overview compact-tasks" id="all-work-tasks"'));
+const footer=home.slice(home.indexOf('<footer id="homeMaintenance"'));
+const note=(title,pinned,brainBank=false)=>({title,lines:[{text:title,style:'text',checked:false}],pinned,brainBank,edited:42});
+
+test('Home has six compact actions after the greeting and a settings footer',()=>{
+  const tiles=home.match(/<div class="cabinet-home-tiles">(.*?)<\/div>/s)[1];
+  assert.equal((tiles.match(/<button\b/g)||[]).length,6);
+  assert.match(tiles,/data-personal-notes/);
+  assert.ok(home.indexOf('dopamineGreeting')<home.indexOf('cabinet-home-tiles'));
+  assert.ok(home.indexOf('cabinet-home-tiles')<home.indexOf('cabinetHomeToday'));
+  assert.match(tiny,/home\.append\(q\('#homeMaintenance'\)\)/);
+  assert.doesNotMatch(tiny,/home\.append\(q\('#home \.cabinet-home-tiles'\)\)/);
+});
+test('Settings have no alternate visible launcher and the legacy diary is inaccessible',()=>{
+  assert.equal((markup.match(/data-go="sync"/g)||[]).length,(footer.match(/data-go="sync"/g)||[]).length);
+  assert.equal((markup.match(/data-go="backup"/g)||[]).length,(footer.match(/data-go="backup"/g)||[]).length);
+  assert.match(footer,/id="calendarManage"/);
+  assert.doesNotMatch(markup,/id="quickBackup"|data-go="this-week"|cabinetHomeWeek/);
+  assert.match(markup,/id="this-week" hidden/);
+  assert.doesNotMatch(find,/'this-week':'Weekly diary'|sync:'Sync devices'|backup:'Backup & restore'/);
+});
+test('Old pin attributes remain stored; all visible note lists ignore pin state',()=>{
+  assert.doesNotMatch(markup,/id="notePin"|id="bankPinned"|data-cabinet-notes|Pinned Notes/);
+  assert.doesNotMatch(notes,/Saved · Pinned|Number\(b\.pinned\)|filter\(\(\[,n\]\)=>n\.pinned\)/);
+  assert.match(notes,/bankList\.replaceChildren\(\.\.\.bankNotes\.map/);
+  assert.match(notes,/drawUnfiledNotes\(notes\.filter\(\(\[id, note\]\) => !note\.brainBank && !isPersonal\(id\)\)/);
+});
+test('Personal note records and former pins survive existing sync serializer unchanged',()=>{
+  const food={notes:{'old-pinned':note('Old note',true),'bank-pinned':note('Old bank',true,true),'personal-note:synthetic':note('New text',false)}};
+  const records = packSyncData(food, []);
+  const unpacked=unpackSyncData(records,{});
+  assert.deepEqual(unpacked.food.notes,food.notes);
+});
+
+function voiceHarness(supported=true) {
+  const block=notes.slice(notes.indexOf('  const isPersonal ='),notes.indexOf('  let active;'));
+  const elements=Object.fromEntries(['personalNotes','personalNoteSearch','personalNotesList','noteDictationStatus','noteVoiceControls','stopNoteVoice','saveClose','newPersonalNote','newVoiceNote'].map(id=>[id,{hidden:false,disabled:false,textContent:''}]));
+  let mock, saves=0, focus=0;
+  class Speech {
+    constructor(){mock=this}
+    start(){this.onstart?.()}
+    stop(){this.onend?.()}
+    abort(){this.aborted=true;this.onend?.()}
+  }
+  const screen={classList:{contains:()=>true}};
+  const ctx=runInNewContext(`
+    let active='personal-note:synthetic';
+    let draft={title:'',lines:[{text:'',style:'text',checked:false}]};
+    const emptyLine=()=>({text:'',style:'text',checked:false});
+    const element=id=>elements[id];
+    const focusLine=()=>onFocus();
+    const drawLines=()=>{};
+    const save=()=>onSave();
+    ${block}
+    ({beginVoice,cancelVoice,stop:()=>voiceStop.onclick(),getDraft:()=>draft})
+  `,{elements,window:supported?{SpeechRecognition:Speech}:{},screen,onFocus:()=>focus++,onSave:()=>{saves++;return true}});
+  return {ctx,elements,get mock(){return mock},get saves(){return saves},get focus(){return focus}};
+}
+
+test('Voice session starts, saves each final result only once, and stops',()=>{
+  const h=voiceHarness();
+  h.ctx.beginVoice();
+  assert.equal(h.elements.noteDictationStatus.textContent,'Listening…');
+  assert.equal(h.elements.saveClose.disabled,true);
+  const event={resultIndex:0,results:[{isFinal:true,0:{transcript:'Synthetic text only'}}]};
+  h.mock.onresult(event);h.mock.onresult(event);
+  assert.equal(h.ctx.getDraft().lines[0].text,'Synthetic text only');
+  assert.equal(h.saves,1);
+  h.ctx.stop();
+  assert.equal(h.elements.stopNoteVoice.hidden,true);
+  assert.equal(h.elements.saveClose.disabled,false);
+});
+test('Voice cancellation detaches callbacks and fallback works without browser speech API',()=>{
+  const h=voiceHarness();
+  h.ctx.beginVoice();h.ctx.cancelVoice();
+  assert.equal(h.mock.aborted,true);
+  assert.equal(h.mock.onresult,null);
+  const fallback=voiceHarness(false);
+  fallback.ctx.beginVoice();
+  assert.match(fallback.elements.noteDictationStatus.textContent,/keyboard/);
+  assert.equal(fallback.focus,1);
+});
