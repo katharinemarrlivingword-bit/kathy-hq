@@ -671,7 +671,19 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <h3 id="dailyGuideTitle">What shall I do now?</h3>
   <div class="tiny-choice-row"><button type="button" id="guideTen">Just 10 mins</button><button type="button" id="guideMore">I have time</button><button type="button" id="guideRescue">Feeling overwhelmed</button></div>
   <p id="guideSuggestion" role="status">One thing at a time. Choose what feels manageable.</p>
-  <div class="tiny-choice-row"><button type="button" id="guideDo" hidden>Start</button><button type="button" data-brain-dump>Brain dump</button><button type="button" data-review-inbox>Tidy my inbox</button><button type="button" id="assistantHome" data-go="assistant-review">Assistant suggestions</button></div>
+  <div class="tiny-choice-row"><button type="button" id="guideDo" hidden>Start</button><button type="button" id="guideFocusStart" hidden>Start 10-minute focus</button><button type="button" data-brain-dump>Brain dump</button><button type="button" data-review-inbox>Tidy my inbox</button><button type="button" id="assistantHome" data-go="assistant-review">Assistant suggestions</button></div>
+  <section id="guideFocusTimer" class="tiny-guide" aria-labelledby="guideFocusTitle" hidden>
+   <h4 id="guideFocusTitle">One small thing</h4>
+   <p id="guideFocusTask"></p>
+   <output id="guideFocusClock" class="tiny-clock" aria-label="Focus time remaining" aria-live="off">10:00</output>
+   <div class="tiny-choice-row">
+    <button id="guideFocusPause" type="button">Pause</button>
+    <button id="guideFocusFinish" type="button">Finish for now</button>
+    <button id="guideFocusAgain" type="button" hidden>Another 10 mins</button>
+    <button id="guideFocusClose" type="button" hidden>Close</button>
+   </div>
+   <p id="guideFocusStatus" class="note" role="status"></p>
+  </section>
 </section>
 <nav class="tiny-choice-row tiny-life-links" aria-label="Personal activities">
  <button data-go="fitness" type="button">Fitness</button><button data-go="literary" type="button">Reading &amp; writing</button><button data-go="greek" type="button">Greek</button><button data-go="wardrobe" type="button">Outfits</button>
@@ -1385,7 +1397,7 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=greek-practice-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=life-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=wardrobe-1"></script><script src="/daily-tools.js?v=greek-practice-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
+</script><script src="/tiny-rules.js?v=greek-practice-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=life-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=wardrobe-1"></script><script src="/daily-tools.js?v=focus-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
  const inbox=document.querySelector('[data-screen="wishlist"]'),bank=document.getElementById('headerBank'),view=document.getElementById('wishlist');
  function markNotes(){

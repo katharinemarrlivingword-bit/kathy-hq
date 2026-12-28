@@ -42,7 +42,7 @@ test('Fitness clock formats ten minutes and persisted journal records use origin
 function localHarness(){
   const nodes=new Map();
   function node(id){
-    if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,disabled:false,value:'',selectedIndex:0,options:[1,2],setAttribute(k,v){this[k]=v},replaceChildren(...args){this.children=args},append(){},focus(){}});
+    if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,disabled:false,value:'',selectedIndex:0,options:[1,2],setAttribute(k,v){this[k]=v},replaceChildren(...args){this.children=args},append(){},focus(){},querySelector(){return undefined}});
     return nodes.get(id);
   }
   node('fitnessActivity').value='Walk';
@@ -76,4 +76,24 @@ test('Literary activities open typed note drafts; Greek reveals and reads fixed 
   h.node('greekReveal').onclick();assert.equal(h.node('greekAnswer').hidden,false);
   h.node('greekListen').onclick();assert.deepEqual(h.actions[2],['speak','πατάτες','el-GR']);
   h.node('greekLetters').onclick();assert.equal(h.node('greekCard').textContent,'Α α');
+});
+
+test('Home focus guidance starts only on request; pausing freezes and resuming completes the ten-minute block',()=>{
+  const h=localHarness();
+  h.node('guideTen').onclick();
+  assert.equal(h.node('guideFocusStart').hidden,false);
+  assert.equal(h.node('guideFocusTimer').hidden,true);
+  h.node('guideFocusStart').onclick();
+  assert.equal(h.node('guideFocusClock').textContent,'10:00');
+  h.advance(120000);assert.equal(h.node('guideFocusClock').textContent,'08:00');
+  h.node('guideFocusPause').onclick();h.advance(300000);
+  assert.equal(h.node('guideFocusClock').textContent,'08:00');
+  h.node('guideFocusPause').onclick();h.advance(480000);
+  assert.equal(h.node('guideFocusClock').textContent,'00:00');
+  assert.match(h.node('guideFocusStatus').textContent,/Ten minutes done/);
+  assert.equal(h.actions.length,0);
+  h.node('guideFocusAgain').onclick();assert.equal(h.node('guideFocusClock').textContent,'10:00');
+  h.node('guideFocusFinish').onclick();
+  assert.match(h.node('guideFocusStatus').textContent,/That counts/);
+  h.node('guideFocusClose').onclick();assert.equal(h.node('guideFocusTimer').hidden,true);
 });

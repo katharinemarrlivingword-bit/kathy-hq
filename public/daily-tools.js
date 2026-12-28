@@ -2,7 +2,7 @@
 (() => {
   const q = id => document.getElementById(id);
   const titleDate = () => new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'}).format(new Date());
-  let guideAction;
+  let guideAction,guideMode,proposedFocus='One small thing';
   function oneTask() {
     for(const [id,page] of [['cabinetHomeToday','home'],['focusTasks','work']]){
       const row=q(id)?.querySelector('.tinyRow');
@@ -14,6 +14,9 @@
     const doButton=q('guideDo');
     const status=q('guideSuggestion');
     const task=oneTask();
+    guideMode=mode;
+    proposedFocus=task?.name.slice(0,200)||'One small thing of your choice';
+    updateFocusStart();
     guideAction=undefined;
     if(mode==='rescue'){
       status.textContent='Pause. Get the thoughts out of your head, then handle just one Inbox item.';
@@ -37,6 +40,56 @@
   q('guideMore').onclick=()=>guide('more');
   q('guideRescue').onclick=()=>guide('rescue');
   q('guideDo').onclick=()=>guideAction?.();
+
+  // A short, optional focus block, with no automatic completion or alarm.
+  const focusStart=q('guideFocusStart'),focusPanel=q('guideFocusTimer');
+  const focusClock=q('guideFocusClock'),focusPause=q('guideFocusPause'),focusFinish=q('guideFocusFinish');
+  const focusAgain=q('guideFocusAgain'),focusClose=q('guideFocusClose'),focusStatus=q('guideFocusStatus');
+  let focusSession,focusInterval;
+  function updateFocusStart(){focusStart.hidden=guideMode!=='ten'||!!focusSession}
+  function displayFocus(){
+    focusClock.value=focusClock.textContent=TinyRules.formatClock(Math.max(0,Math.ceil((focusSession?.remaining||0)/1000)));
+  }
+  function focusTick(){
+    if(focusSession?.state!=='running')return;
+    focusSession.remaining=Math.max(0,Math.min(600000,focusSession.deadline-Date.now()));
+    displayFocus();
+    if(!focusSession.remaining)endFocus(true);
+  }
+  function runFocus(){
+    focusSession.state='running';focusSession.deadline=Date.now()+focusSession.remaining;
+    focusPause.textContent='Pause';focusStatus.textContent='Just one small step. You don’t have to finish everything.';
+    clearInterval(focusInterval);focusInterval=setInterval(focusTick,1000);focusTick();
+  }
+  function beginFocus(label){
+    if(focusSession&&focusSession.state!=='finished')return;
+    focusSession={label,remaining:600000,state:'paused'};
+    q('guideFocusTask').textContent=label;
+    focusPanel.hidden=false;focusPause.hidden=false;focusFinish.hidden=false;
+    focusAgain.hidden=true;focusClose.hidden=true;updateFocusStart();runFocus();
+  }
+  function endFocus(completed=false){
+    if(!focusSession||focusSession.state==='finished')return;
+    clearInterval(focusInterval);focusSession.state='finished';
+    focusPause.hidden=true;focusFinish.hidden=true;focusAgain.hidden=false;focusClose.hidden=false;
+    if(completed){focusSession.remaining=0;displayFocus();}
+    focusStatus.textContent=completed?'Ten minutes done! Take a breather, or go for another ten.':
+      'That counts. You can leave it there and come back when you’re ready.';
+  }
+  focusStart.onclick=()=>beginFocus(proposedFocus);
+  focusPause.onclick=()=>{
+    if(!focusSession)return;
+    if(focusSession.state==='paused'){runFocus();return;}
+    if(focusSession.state!=='running')return;
+    focusTick();if(focusSession.state==='finished')return;
+    clearInterval(focusInterval);focusSession.state='paused';
+    focusPause.textContent='Resume';focusStatus.textContent='Paused. No rush.';
+  };
+  focusFinish.onclick=()=>{focusTick();endFocus()};
+  focusAgain.onclick=()=>{if(focusSession?.state==='finished')beginFocus(focusSession.label)};
+  focusClose.onclick=()=>{if(focusSession?.state==='finished'){focusSession=undefined;focusPanel.hidden=true;updateFocusStart()}};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)focusTick()});
+  document.addEventListener('screen-shown',event=>{if(event.target.id==='home')focusTick()},true);
 
   function journalList(id,prefixes){
     const list=q(id), notes=Object.entries(notesFoodActions.read('notes'))
