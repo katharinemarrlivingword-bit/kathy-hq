@@ -97,3 +97,17 @@ test('Home focus guidance starts only on request; pausing freezes and resuming c
   assert.match(h.node('guideFocusStatus').textContent,/That counts/);
   h.node('guideFocusClose').onclick();assert.equal(h.node('guideFocusTimer').hidden,true);
 });
+
+test('Greek situations switch the vocabulary deck and keep letter practice separate',()=>{
+ const h=localHarness();
+ h.node('greekCategory').value='Property work';
+ h.node('greekCategory').onchange();
+ assert.equal(h.node('greekCard').textContent,'πόρτα');
+ h.node('greekNext').onclick();assert.equal(h.node('greekCard').textContent,'κλειδί');
+ h.node('greekLetters').onclick();assert.equal(h.node('greekCategoryRow').hidden,true);
+ assert.equal(h.node('greekCard').textContent,'Α α');
+ h.node('greekWords').onclick();assert.equal(h.node('greekCategoryRow').hidden,false);
+ assert.equal(h.node('greekCard').textContent,'πόρτα');
+ h.node('greekCategory').value='Shopping';h.node('greekCategory').onchange();
+ assert.equal(h.node('greekCard').textContent,'πατάτες');
+});

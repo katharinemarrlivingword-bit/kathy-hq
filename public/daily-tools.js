@@ -179,12 +179,27 @@
   // Everyday written standard Greek, with optional on-device/browser speech output.
   // Letter sounds are introductory approximations, not a claim about Cypriot dialect.
   const words=[
-    ['πατάτες','Potatoes','Supermarket'],['νερό','Water','Café or shop'],
-    ['ψωμί','Bread','Bakery'],['γάλα','Milk','Supermarket'],['αυγά','Eggs','Supermarket'],
-    ['καλημέρα','Good morning','Greeting'],['ευχαριστώ','Thank you','Everyday'],
+    ['πατάτες','Potatoes','Shopping'],['νερό','Water','Cafés and menus'],
+    ['ψωμί','Bread','Shopping'],['γάλα','Milk','Shopping'],['αυγά','Eggs','Shopping'],
+    ['καλημέρα','Good morning','Everyday'],['ευχαριστώ','Thank you','Everyday'],
     ['παρακαλώ','Please / you’re welcome','Everyday'],['πόρτα','Door','Property work'],
     ['κλειδί','Key','Property work'],['σπίτι','House / home','Property work'],
-    ['ανοιχτό','Open','Signs'],['κλειστό','Closed','Signs'],['έξοδος','Exit','Signs']
+    ['ανοιχτό','Open','Signs'],['κλειστό','Closed','Signs'],['έξοδος','Exit','Signs'],
+    ['ντομάτες','Tomatoes','Shopping'],['αγγούρια','Cucumbers','Shopping'],
+    ['κοτόπουλο','Chicken','Shopping'],['τυρί','Cheese','Shopping'],
+    ['ρύζι','Rice','Shopping'],['κρεμμύδια','Onions','Shopping'],
+    ['καφές','Coffee','Cafés and menus'],['τσάι','Tea','Cafés and menus'],
+    ['μενού','Menu','Cafés and menus'],['λογαριασμός','Bill','Cafés and menus'],
+    ['χωρίς','Without','Cafés and menus'],['παγωτό','Ice cream','Cafés and menus'],
+    ['καλησπέρα','Good evening','Everyday'],['συγγνώμη','Sorry / excuse me','Everyday'],
+    ['ναι','Yes','Everyday'],['όχι','No','Everyday'],['πόσο κάνει;','How much is it?','Everyday'],
+    ['κλειδαριά','Lock','Property work'],['παράθυρο','Window','Property work'],
+    ['διαρροή','Leak','Property work'],['καθαρισμός','Cleaning','Property work'],
+    ['πισίνα','Swimming pool','Property work'],['κήπος','Garden','Property work'],
+    ['επισκευή','Repair','Property work'],['υδραυλικός','Plumber','Property work'],
+    ['ραντεβού','Appointment','Property work'],['είσοδος','Entrance','Signs'],
+    ['απαγορεύεται','Prohibited','Signs'],['προσοχή','Caution','Signs'],
+    ['τουαλέτες','Toilets','Signs'],['χώρος στάθμευσης','Parking area','Signs']
   ];
   const letters=[
     ['Α α','Alpha: a as in father','άλφα'],['Β β','Vita: v','βήτα'],
@@ -199,7 +214,13 @@
     ['Ψ ψ','Psi: ps','ψι'],['Ω ω','Omega: o','ωμέγα']
   ];
   let greekMode='words',greekIndex=0;
-  const currentGreek=()=> (greekMode==='words'?words:letters)[greekIndex];
+  const greekDeck=()=>{
+    if(greekMode==='letters')return letters;
+    const category=q('greekCategory').value;
+    const selected=words.filter(row=>row[2]===category);
+    return selected.length?selected:words;
+  };
+  const currentGreek=()=>greekDeck()[greekIndex];
   const practiceStart=q('greekSpeak'),practiceStop=q('greekStopSpeaking');
   const practiceStatus=q('greekPracticeStatus'),heard=q('greekHeard');
   let practice;
@@ -261,6 +282,7 @@
   function drawGreek(){
     resetPractice();
     const [label,answer,context]=currentGreek();
+    q('greekCategoryRow').hidden=greekMode!=='words';
     q('greekCard').textContent=label;
     q('greekContext').textContent=greekMode==='words'?context:'Learn to recognise a letter.';
     q('greekAnswer').textContent=answer;
@@ -280,10 +302,11 @@
     utterance.onerror=()=>q('greekStatus').textContent='This device couldn’t play the Greek voice.';
     speech.cancel();speech.speak(utterance);
   };
-  q('greekWords').onclick=()=>{greekMode='words';greekIndex=0;drawGreek()};
-  q('greekLetters').onclick=()=>{greekMode='letters';greekIndex=0;drawGreek()};
+  q('greekCategory').onchange=()=>{speech?.cancel();greekMode='words';greekIndex=0;drawGreek()};
+  q('greekWords').onclick=()=>{speech?.cancel();greekMode='words';greekIndex=0;drawGreek()};
+  q('greekLetters').onclick=()=>{speech?.cancel();greekMode='letters';greekIndex=0;drawGreek()};
   q('greekReveal').onclick=()=>{const answer=q('greekAnswer');answer.hidden=!answer.hidden;q('greekReveal').textContent=answer.hidden?'Show meaning':'Hide meaning'};
-  q('greekNext').onclick=()=>{speech?.cancel();greekIndex=(greekIndex+1)%(greekMode==='words'?words.length:letters.length);drawGreek()};
+  q('greekNext').onclick=()=>{speech?.cancel();greekIndex=(greekIndex+1)%greekDeck().length;drawGreek()};
   q('greekPracticeNote').onclick=()=>notesFoodActions.openPersonalDraft('Greek · '+titleDate());
   drawGreek();
   function refreshHistory(){

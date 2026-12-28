@@ -1,7 +1,7 @@
 name: Tiny isolated browser checks
 on:
   push:
-    branches: [dev/tiny-preview-check, dev/tiny-assistant-review, dev/tiny-greek-practice, dev/tiny-wardrobe, dev/tiny-focus]
+    branches: [dev/tiny-preview-check, dev/tiny-assistant-review, dev/tiny-greek-practice, dev/tiny-wardrobe, dev/tiny-focus, dev/tiny-greek-vocabulary]
 permissions:
   contents: read
 jobs:

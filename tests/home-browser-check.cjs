@@ -343,6 +343,16 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(!(await page.locator('#guideFocusTimer').isVisible()));
  assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1')),beforeFocus);
  passed('Home focus timer starts by choice, pauses, resumes across screens, and never changes saved tasks');
+ await page.locator('#home [data-go=greek]').click();
+ await page.locator('#greekCategory').selectOption('Property work');
+ assert.equal(await page.locator('#greekCard').innerText(),'πόρτα');
+ await page.locator('#greekReveal').click();assert.equal(await page.locator('#greekAnswer').innerText(),'Door');
+ await page.locator('#greekNext').click();assert.equal(await page.locator('#greekCard').innerText(),'κλειδί');
+ await page.locator('#greekCategory').selectOption('Shopping');
+ assert.equal(await page.locator('#greekCard').innerText(),'πατάτες');
+ await page.locator('#greekLetters').click();assert.ok(!(await page.locator('#greekCategoryRow').isVisible()));
+ await page.locator('#greekWords').click();assert.equal(await page.locator('#greekCard').innerText(),'πατάτες');
+ passed('Greek everyday situations filter vocabulary and preserve separate letter practice');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

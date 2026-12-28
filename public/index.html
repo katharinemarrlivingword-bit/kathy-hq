@@ -1009,6 +1009,9 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
  <section class="panel tiny-guide">
   <div class="tiny-choice-row"><button id="greekWords" type="button" aria-pressed="true">Everyday words</button><button id="greekLetters" type="button" aria-pressed="false">Letters</button></div>
   <p class="note">Written Greek you’ll see in Cyprus. Listen using your device’s Greek voice; it may be standard Greek rather than Cypriot dialect.</p>
+  <div id="greekCategoryRow" class="stack"><label for="greekCategory">What are you doing today?</label>
+   <select id="greekCategory"><option value="">All everyday words</option><option>Shopping</option><option>Cafés and menus</option><option>Property work</option><option>Signs</option><option>Everyday</option></select>
+  </div>
   <p id="greekContext" class="note"></p>
   <p id="greekCard" class="tiny-greek-word" lang="el"></p>
   <p id="greekAnswer" hidden></p>
@@ -1397,7 +1400,7 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=greek-practice-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=life-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=wardrobe-1"></script><script src="/daily-tools.js?v=focus-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
+</script><script src="/tiny-rules.js?v=greek-practice-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=life-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=wardrobe-1"></script><script src="/daily-tools.js?v=vocabulary-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
  const inbox=document.querySelector('[data-screen="wishlist"]'),bank=document.getElementById('headerBank'),view=document.getElementById('wishlist');
  function markNotes(){
