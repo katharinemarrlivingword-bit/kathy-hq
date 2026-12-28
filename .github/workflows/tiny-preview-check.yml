@@ -1,0 +1,23 @@
+name: Tiny isolated browser checks
+on:
+  push:
+    branches: [dev/tiny-preview-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Node checks (no AI or live services)
+        run: node --test tests/home-smoke.test.mjs tests/life-tools.test.mjs tests/preview-server.test.cjs
+      - name: Install browser test dependency
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.51.1
+      - name: Run isolated browser test
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          test -x "$CHROMIUM_PATH"
+          node tests/home-browser-check.cjs

@@ -1,0 +1,25 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {createPreview,fixture}=require('./preview-server.cjs');
+const http=require('node:http');
+test('Local preview isolates fake records and rejects real account writes',async t=>{
+ const server=createPreview({manual:true});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>server.close());
+ const url='http://127.0.0.1:'+server.address().port;
+ const page=await fetch(url);
+ assert.equal(page.status,200);
+ assert.match(page.headers.get('content-security-policy'),/connect-src 'self'/);
+ assert.match(page.headers.get('permissions-policy'),/microphone=\(\)/);
+ const html=await page.text();
+ assert.match(html,/TEST COPY/);
+ assert.ok(html.includes(fixture.notes['old-inbox'].title));
+ assert.equal((await fetch(url+'/api/sync/state')).status,401);
+ assert.equal((await fetch(url+'/api/google-calendar/feed',{method:'POST',body:'synthetic only'})).status,401);
+ assert.deepEqual(await (await fetch(url+'/api/google-calendar/events')).json(),{calendars:[],events:[]});
+ assert.equal((await fetch(url+'/worker.js')).status,404);
+ assert.equal((await fetch(url+'/tiny.js',{method:'POST'})).status,405);
+ const status=await new Promise((resolve,reject)=>http.get(url,{headers:{Host:'example.invalid'}},res=>{res.resume();resolve(res.statusCode)}).on('error',reject));
+ assert.equal(status,403);
+ assert.equal((await fetch(url,{headers:{Origin:'https://example.invalid'}})).status,403);
+});

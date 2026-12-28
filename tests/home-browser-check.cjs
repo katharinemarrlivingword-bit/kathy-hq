@@ -1,21 +1,8 @@
 const { chromium }=require('playwright');
-const { createServer }=require('node:http');
-const { readFileSync,existsSync }=require('node:fs');
-const {resolve,extname}=require('node:path');
+const {readFileSync}=require('node:fs');
 const assert=require('node:assert/strict');
-const root=resolve(__dirname,'../public');
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.webp':'image/webp','.png':'image/png'};
-const server=createServer((req,res)=>{
- const url=new URL(req.url,'http://127.0.0.1');
- if(url.pathname.startsWith('/api/sync/')){res.writeHead(401,{'content-type':'application/json'});return res.end('{"error":"Not linked"}')}
- if(url.pathname==='/api/google-calendar/feed'){res.writeHead(200,{'content-type':'application/json'});return res.end('{"calendars":[]}')}
- if(url.pathname.startsWith('/.netlify/')){res.writeHead(401,{'content-type':'application/json'});return res.end('{"error":"Not connected"}')}
- let file=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
- if(!file.startsWith(root+'/')||!existsSync(file)){res.writeHead(404);return res.end('')}
- res.writeHead(200,{'content-type':mime[extname(file)]||'application/octet-stream'});res.end(readFileSync(file));
-});
-const sample=(title,pinned,brainBank=false)=>({title,lines:[{text:title+' content',style:'text',checked:false}],pinned,brainBank,edited:100});
-const before={weeks:{},recipes:[],cupboard:'',shopping:{},notes:{'old-inbox':sample('Former pinned inbox',true),'old-bank':sample('Former pinned bank',true,true),'bank-plain':sample('Regular bank',false,true)}};
+const {createPreview,fixture:before}=require('./preview-server.cjs');
+const server=createPreview();
 let count=0;
 function passed(s){console.log('PASS '+(++count)+' '+s)}
 (async()=>{
@@ -40,8 +27,8 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  },before);
  await page.goto('http://127.0.0.1:'+server.address().port+'/');
  await page.waitForSelector('html.tiny-dopamine',{timeout:15000});
- await page.locator('[data-screen=home]').click();
  await page.locator('#home .cabinet-home-tiles').waitFor();
+ assert.ok(await page.locator('#home').evaluate(el=>el.classList.contains('active')));
  const home=await page.evaluate(()=>{
   let region=document.getElementById('home'),tiles=region.querySelector('.cabinet-home-tiles');
   let hero=region.querySelector('.dopamine-hero'),r=tiles.getBoundingClientRect();
@@ -75,6 +62,50 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  const mobile=await page.evaluate(()=>{const tiles=document.querySelector('#home .cabinet-home-tiles');return {cols:getComputedStyle(tiles).gridTemplateColumns.split(' ').length,viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,buttons:[...tiles.querySelectorAll('button')].map(b=>({w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height}))}});
  assert.equal(mobile.cols,3);assert.ok(mobile.scrollWidth<=mobile.viewport+2);assert.ok(mobile.buttons.every(b=>b.h>=40&&b.h<=60));passed('Mobile compact three-column shortcuts fit without overflow');
  await page.screenshot({path:'home-mobile-test.png',fullPage:true});
+ // Daily workflow integration. No actual accounts are contacted.
+ await page.setViewportSize({width:1280,height:850});
+ await page.locator('#guideRescue').click();
+ await page.locator('#guideDo').click();
+ assert.ok(await page.locator('#brainDumpDialog').isVisible());
+ await page.locator('#brainDumpText').fill('Sample thought one\n\nSample thought two');
+ await page.locator('#brainDumpForm button[type=submit]').click();
+ assert.ok(await page.locator('#wishlist').isVisible());
+ assert.equal(await page.locator('#noteList .note-inline-card').count(),1);
+ assert.match(await page.locator('#inboxReviewStatus').innerText(),/3 to review/);
+ await page.locator('#skipInboxReview').click();
+ assert.equal(await page.locator('#noteList .note-inline-card').count(),1);
+ await page.locator('#endInboxReview').click();
+ assert.equal(await page.locator('#noteList .note-inline-card').count(),3);
+ passed('Rescue guides to brain dump; each thought is saved; skip keeps all Inbox records');
+ await page.locator('[data-screen=home]').click();
+ await page.locator('#home [data-go=fitness]').click();
+ await page.locator('#fitnessActivity').selectOption('Weights');
+ await page.locator('#fitnessStart').click();
+ assert.match(await page.locator('#fitnessClock').innerText(),/^(10:00|09:59)$/);
+ await page.locator('#fitnessStop').click();
+ await page.locator('#fitnessLog').click();
+ assert.ok(await page.locator('#fitnessHistory button').filter({hasText:'Weights'}).isVisible());
+ passed('Fitness timer starts, stops and logs only by choice');
+ await page.locator('[data-screen=home]').click();
+ await page.locator('#home [data-go=literary]').click();
+ await page.locator('#literaryWrite').click();
+ await page.locator('#noteLines textarea').fill('Synthetic writing entry');
+ await page.locator('#saveClose').click();
+ await page.locator('[data-screen=home]').click();
+ await page.locator('#home [data-go=literary]').click();
+ assert.ok(await page.locator('#literaryHistory button').filter({hasText:'Writing'}).first().isVisible());
+ passed('Typed writing saves into the personal note journal');
+ await page.locator('[data-screen=home]').click();
+ await page.locator('#home [data-go=greek]').click();
+ assert.equal(await page.locator('#greekCard').innerText(),'πατάτες');
+ await page.locator('#greekReveal').click();
+ assert.equal(await page.locator('#greekAnswer').innerText(),'Potatoes');
+ await page.locator('#greekLetters').click();
+ assert.equal(await page.locator('#greekCard').innerText(),'Α α');
+ await page.locator('#greekNext').click();
+ assert.equal(await page.locator('#greekCard').innerText(),'Β β');
+ passed('Greek everyday words, meanings and letters work');
+ await page.locator('[data-screen=home]').click();
  // Reopen from saved data, verify personal records and old records persisted.
  await page.reload();await page.waitForSelector('html.tiny-dopamine',{timeout:15000});
  await page.locator('[data-screen=home]').click();await page.locator('[data-personal-notes]').click();
