@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {packSyncData,unpackSyncData} from '../public/sync-data.js';
+import '../public/wardrobe-rules.js';
+const w=globalThis.TinyWardrobeRules;
+const id=n=>'wardrobe-item:00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const outfitId='wardrobe-outfit:00000000-0000-4000-8000-000000000001';
+const photo='data:image/jpeg;base64,AAAB';
+const sample=(name,category,p=photo)=>w.makeItem({name,category,photo:p},100);
+test('Wardrobe item and outfit records round-trip through original note and sync format without changing other data',()=>{
+ const notes={[id(1)]:sample('Sample top','Top'),[id(2)]:sample('Sample trousers','Bottom'),[id(3)]:sample('Sample shoes','Shoes'),
+  existing:{title:'Existing note',lines:[{text:'Do not change',style:'text',checked:false}],edited:45,pinned:true}};
+ const outfit=w.makeOutfit({name:'Sample evening',date:'2027-01-02',ids:[id(1),id(2),id(3)]},notes,200);
+ const data={notes:{...notes,[outfitId]:outfit},cupboard:'Original cupboard'};
+ assert.deepEqual(unpackSyncData(packSyncData(data,[]),{}).food.notes,data.notes);
+ assert.equal(outfit.filed,true);
+ assert.equal(w.items(data.notes).length,3);
+ assert.equal(w.outfits(data.notes).length,1);
+ assert.deepEqual(outfit.wardrobe.items,[id(1),id(2),id(3)]);
+ assert.ok(Object.values(data.notes).filter(n=>n.wardrobe).every(n=>n.filed===true));
+});
+test('Wardrobe only accepts bounded re-encoded JPEG thumbnails and valid categories',()=>{
+ assert.equal(w.photo(photo),true);
+ assert.equal(w.photo('https://example.invalid/photo.jpg'),false);
+ assert.equal(w.photo('data:image/svg+xml;base64,AAAA'),false);
+ assert.equal(w.makeItem({name:'x',category:'Unknown',photo:''},1),null);
+ assert.equal(w.makeItem({name:'x',category:'Top',photo:'data:image/jpeg;base64,'+'A'.repeat(w.MAX_PHOTO)},1),null);
+ assert.equal(w.makeItem({name:' ',category:'Top',photo:''},1),null);
+ assert.equal(w.makeItem({name:'x',category:'Top',photo:''},1).wardrobe.photo,'');
+});
+test('Conservative wardrobe photo and total storage limits reject additional data without destroying existing records',()=>{
+ const before={[id(1)]:sample('Old','Top')};
+ const grown={...before,[id(2)]:sample('New','Shoes')};
+ assert.match(w.capacity(before,grown,2*1024*1024),/safe storage limit/);
+ assert.equal(w.capacity(grown,before,3*1024*1024),'');
+ const large='data:image/jpeg;base64,'+'A'.repeat(15000);
+ const full=Object.fromEntries(Array.from({length:35},(_,i)=>[id(i+1),sample('Sample '+i,'Top',large)]));
+ assert.match(w.capacity({},full,0),/photo space is full/);
+ assert.equal(w.capacity(full,{...full,[id(1)]:sample('Sample edit','Top','')},0),'');
+});
+test('Outfits reference known items, archive is reversible and original item images remain available',()=>{
+ const note=sample('Lovely top','Top');
+ const notes={[id(1)]:note};
+ assert.equal(w.makeOutfit({ids:[id(2)],date:''},notes,1),null);
+ assert.equal(w.makeOutfit({ids:[id(1)],date:'2027-02-29'},notes,1),null);
+ const archived=w.archive(id(1),note,true,110);
+ assert.equal(w.items({[id(1)]:archived}).length,0);
+ assert.equal(w.items({[id(1)]:archived},true)[0][1].wardrobe.photo,photo);
+ assert.equal(w.archive(id(1),archived,false,120).wardrobe.archived,false);
+ assert.equal(note.wardrobe.archived,false);
+ const outfit=w.makeOutfit({ids:[id(1),id(1)],date:''},notes,120);
+ assert.equal(outfit.wardrobe.items.length,1);
+});
+test('Choose a basic combination only from actual unarchived wardrobe records',()=>{
+ const notes={[id(1)]:sample('Top','Top'),[id(2)]:sample('Bottom','Bottom'),[id(3)]:sample('Dress','Dress'),[id(4)]:sample('Shoes','Shoes'),[id(5)]:sample('Jewellery','Jewellery')};
+ notes[id(4)]=w.archive(id(4),notes[id(4)],true,120);
+ assert.deepEqual(w.suggestion(notes,()=>0),[id(3),id(5)]);
+ assert.deepEqual(w.suggestion(notes,()=>.99),[id(1),id(2),id(5)]);
+ assert.deepEqual(w.suggestion({},()=>0),[]);
+});
+test('Wardrobe performs local photo resampling only; no third-party requests or new storage keys',()=>{
+ const js=readFileSync(new URL('../public/wardrobe.js',import.meta.url),'utf8');
+ assert.match(js,/canvas\.toDataURL\('image\/jpeg'/);
+ assert.match(js,/URL\.revokeObjectURL/);
+ assert.match(js,/notesFoodActions\.update\('notes'/);
+ assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|sendBeacon|localStorage\.setItem|\.innerHTML\s*=/);
+});
