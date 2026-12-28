@@ -531,6 +531,18 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #personalNotes .notes-actions {margin:8px 0;display:flex;flex-wrap:wrap;gap:8px}
 #personalNotes #newVoiceNote{min-height:44px}
 #noteVoiceControls{margin:8px 0}
+</style><style id="tiny-life-tools-css">
+.tiny-guide{margin:10px 0;padding:12px!important;display:grid;gap:8px;min-width:0}
+.tiny-guide>h3,.tiny-guide>h4{margin:0!important}
+.tiny-choice-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tiny-choice-row button{min-height:44px!important;font-size:13px!important}
+.tiny-life-links{margin:8px 0 12px}
+.tiny-life-links button{flex:1;min-width:90px}
+.tiny-inline{display:flex!important;align-items:center;gap:6px}
+.tiny-clock,.tiny-greek-word{font-size:clamp(34px,7vw,52px);font-weight:750;text-align:center;margin:8px 0}
+#dailyGuide [hidden],#fitnessTimerPanel[hidden],#greekAnswer[hidden]{display:none!important}
+#wishlist.inboxReview:not(.bankView):not(.personalNotesView) .note-inline-card .note-destinations{display:flex!important;flex-wrap:wrap;gap:5px}
+#wishlist.inboxReview:not(.bankView):not(.personalNotesView) .note-inline-card [data-note-destination="backburner"]{display:inline-flex!important}
 </style></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
@@ -538,7 +550,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
 </div>
 <nav class="bottom" aria-label="Main navigation">
-<button class="active" aria-current="page" data-screen="wishlist">Inbox</button><button data-screen="home">Home</button><button data-screen="all-home-tasks">Home Tasks</button><button data-screen="work">Work</button><button data-screen="all-work-tasks">Work Tasks</button>
+<button data-screen="wishlist">Inbox</button><button class="active" aria-current="page" data-screen="home">Home</button><button data-screen="all-home-tasks">Home Tasks</button><button data-screen="work">Work</button><button data-screen="all-work-tasks">Work Tasks</button>
 </nav>
 <div class="findBar"><input id="findAll" type="search" placeholder="Search all of Kathy HQ" aria-label="Search all of Kathy HQ" autocomplete="off" aria-controls="findPanel"><div id="findPanel" hidden><div class="row"><strong role="status" id="findCount"></strong><button id="closeFind">Close</button></div><div id="findResults"></div></div></div>
 <nav class="operations sap-nav" aria-label="Operations">
@@ -635,9 +647,18 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <p class="note" id="crmImportStatus" role="status"></p>
   <button class="action-button" type="button" id="crmImport" hidden>Import into Kathy HQ</button>
 </details></section>
-<section class="screen cabinet-dashboard" id="home" data-home-page>
+<section class="screen active cabinet-dashboard" id="home" data-home-page>
 <div class="dopamine-only dopamine-hero"><div class="dopamine-text"><div class="dopamine-kicker">HOME</div><div class="dopamine-title" role="heading" aria-level="2"><span id="dopamineGreeting">Good morning,</span><br>Kathy!</div></div><div class="dopamine-art" role="img" aria-label="Kathy’s illustrated portrait"></div></div>
 <div class="cabinet-home-tiles"><button type="button" data-go="food"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#cutlery"></use></svg><span>Meal Plans</span></button><button type="button" data-go="shopping"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#basket"></use></svg><span>Groceries</span></button><button type="button" data-go="all-home-tasks"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#check"></use></svg><span>All Home Tasks</span></button><button type="button" data-bank><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#star"></use></svg><span>Brain Bank</span></button><button type="button" data-go="other-shopping"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#basket"></use></svg><span>Other Shopping</span></button><button type="button" data-personal-notes><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Notes</span></button></div>
+<section class="panel tiny-guide" id="dailyGuide" aria-labelledby="dailyGuideTitle">
+  <h3 id="dailyGuideTitle">What shall I do now?</h3>
+  <div class="tiny-choice-row"><button type="button" id="guideTen">Just 10 mins</button><button type="button" id="guideMore">I have time</button><button type="button" id="guideRescue">Feeling overwhelmed</button></div>
+  <p id="guideSuggestion" role="status">One thing at a time. Choose what feels manageable.</p>
+  <div class="tiny-choice-row"><button type="button" id="guideDo" hidden>Start</button><button type="button" data-brain-dump>Brain dump</button><button type="button" data-review-inbox>Tidy my inbox</button></div>
+</section>
+<nav class="tiny-choice-row tiny-life-links" aria-label="Personal activities">
+ <button data-go="fitness" type="button">Fitness</button><button data-go="literary" type="button">Reading &amp; writing</button><button data-go="greek" type="button">Greek</button>
+</nav>
   <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Home</span></h2></header>
 
 <section class="cabinet-paper cabinet-focus compact-tasks">
@@ -764,7 +785,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
     <button type="submit">Save shopping list</button>
     <p id="otherShoppingStatus" class="note" role="status"></p>
   </form></details>
-</section><section class="screen active cabinet-dashboard" id="wishlist">
+</section><section class="screen cabinet-dashboard" id="wishlist">
   <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Inbox</span></h2><button class="action-button cabinet-new-note" type="button" data-cabinet-new="note">Note</button></header>
   <article class="panel note-editor" id="noteEditor" hidden>
     <p class="note" id="noteStatus" role="status"></p>
@@ -845,6 +866,13 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
     <div id="personalNotesList" class="stack"></div>
   </section>
   <section class="panel note-index" aria-labelledby="unfiledNotesTitle"><h3 id="unfiledNotesTitle">Inbox</h3>
+    <div class="tiny-choice-row" aria-label="Inbox review">
+      <button type="button" data-brain-dump>Brain dump</button>
+      <button type="button" id="startInboxReview">Review one at a time</button>
+      <button type="button" id="skipInboxReview" hidden>Skip for now</button>
+      <button type="button" id="endInboxReview" hidden>Show all</button>
+    </div>
+    <p id="inboxReviewStatus" class="note" role="status"></p>
     <input type="search" id="noteSearch" aria-label="Search notes" placeholder="Search notes">
     <p id="noteCopyStatus" class="note" role="status" hidden></p>
     <p id="noteFiledStatus" class="note" role="status"></p>
@@ -877,6 +905,44 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <details id="recentlyDeletedNotes" hidden><summary>Recently Deleted</summary><div id="noteDeletedList" class="stack"></div></details>
 </section><section class="screen" id="backburner" data-home-page><h2>Back Burner</h2><div class="empty">Deliberately parked home things will live here.</div></section>
 <section class="screen" id="done"><h2>Done</h2></section>
+<section class="screen" id="fitness" data-home-page>
+ <h2>Fitness 2027</h2>
+ <section class="panel tiny-guide">
+  <h3>Just 10 minutes</h3>
+  <p id="fitnessIntro">No fixed training time. Start whenever you have a gap. Ten minutes counts; more is optional.</p>
+  <label for="fitnessActivity">What feels good today?</label>
+  <select id="fitnessActivity"><option>Walk</option><option>Run / walk</option><option>Weights</option><option>Bodyweight</option><option>Stretch or mobility</option><option>Swim</option><option>Roller skating</option><option>Something else</option></select>
+  <div class="tiny-choice-row"><button id="fitnessStart" type="button">Start 10 mins</button><button id="fitnessChange" type="button">Choose something else</button><button id="fitnessRest" type="button">Rest today</button></div>
+  <div id="fitnessTimerPanel" hidden><output id="fitnessClock" class="tiny-clock" aria-label="Time remaining">10:00</output><div class="tiny-choice-row"><button id="fitnessStop" type="button">Finish for now</button><button id="fitnessMore" type="button" hidden>Keep going 10 mins</button></div></div>
+  <p id="fitnessStatus" role="status">Choose an activity that is comfortable for you.</p>
+  <button id="fitnessLog" type="button" hidden>Log this session</button>
+  <p class="note">Your reward: a coffee and some reading time. No catching up if you miss a day.</p>
+ </section>
+ <section class="panel"><h3>Recent sessions</h3><div id="fitnessHistory" class="stack"></div></section>
+</section>
+<section class="screen" id="literary" data-home-page>
+ <h2>Reading &amp; writing</h2>
+ <section class="panel tiny-guide">
+  <h3>Something just for you</h3>
+  <div class="tiny-choice-row"><button id="literaryAudio" type="button">Log an audiobook</button><button id="literaryBook" type="button">Log reading</button><button id="literaryWrite" type="button">Write</button></div>
+  <p id="writingPrompt"></p><button id="nextWritingPrompt" type="button">Another writing idea</button>
+  <p class="note">Write it yourself, without recording. A few lines are enough.</p>
+ </section>
+ <section class="panel"><h3>Your reading and writing</h3><div id="literaryHistory" class="stack"></div></section>
+</section>
+<section class="screen" id="greek" data-home-page>
+ <h2>Everyday Greek</h2>
+ <section class="panel tiny-guide">
+  <div class="tiny-choice-row"><button id="greekWords" type="button" aria-pressed="true">Everyday words</button><button id="greekLetters" type="button" aria-pressed="false">Letters</button></div>
+  <p class="note">Written Greek you’ll see in Cyprus. Listen using your device’s Greek voice; it may be standard Greek rather than Cypriot dialect.</p>
+  <p id="greekContext" class="note"></p>
+  <p id="greekCard" class="tiny-greek-word" lang="el"></p>
+  <p id="greekAnswer" hidden></p>
+  <div class="tiny-choice-row"><button id="greekListen" type="button">Listen</button><button id="greekReveal" type="button">Show meaning</button><button id="greekNext" type="button">Next</button></div>
+  <p id="greekStatus" class="note" role="status"></p>
+ </section>
+ <button type="button" id="greekPracticeNote">Make a practice note</button>
+</section>
 <section class="screen" id="sync">
   <h2>Sync devices</h2>
   <p class="panel today-focus">Use the same meals, recipes, local tasks, shopping lists and grocery checkmarks on your computer and iPhone.</p>
@@ -937,6 +1003,15 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
     <button class="action-button secondary-action" id="backupReload" type="button">Load latest saved data</button>
   </section>
 </section>
+<dialog id="brainDumpDialog" class="edit-dialog" aria-labelledby="brainDumpHeading">
+ <form id="brainDumpForm" class="stack"><h2 id="brainDumpHeading">Get it out of your head</h2>
+  <label for="brainDumpText">Write or dictate thoughts, one per line</label>
+  <textarea id="brainDumpText" rows="7" maxlength="16000" required></textarea>
+  <p class="note">Each line becomes an Inbox item. You can decide what to do with them afterwards.</p>
+  <p id="brainDumpStatus" class="note" role="status"></p>
+  <div class="tiny-choice-row"><button type="submit">Save to Inbox</button><button type="button" id="brainDumpCancel">Close</button></div>
+ </form>
+</dialog>
 <dialog id="addToBankDialog" class="edit-dialog" aria-labelledby="addToBankHeading">
   <form class="stack" id="addToBankForm">
     <h2 id="addToBankHeading">Add to Brain Bank</h2>
@@ -1196,7 +1271,7 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=home-notes-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=home-cleanup-1"></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
+</script><script src="/tiny-rules.js?v=life-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=life-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=life-1"></script><script src="/daily-tools.js?v=life-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
  const inbox=document.querySelector('[data-screen="wishlist"]'),bank=document.getElementById('headerBank'),view=document.getElementById('wishlist');
  function markNotes(){

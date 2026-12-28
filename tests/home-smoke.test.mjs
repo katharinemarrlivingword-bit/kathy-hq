@@ -7,7 +7,7 @@ import { packSyncData, unpackSyncData } from '../public/sync-data.js';
 const root = new URL('../public/', import.meta.url);
 const file = name => readFileSync(new URL(name, root), 'utf8');
 const markup=file('index.html'),notes=file('notes.js'),tiny=file('tiny.js'),find=file('find.js');
-const home=markup.slice(markup.indexOf('<section class="screen cabinet-dashboard" id="home"'),markup.indexOf('<section class="screen task-overview compact-tasks" id="all-work-tasks"'));
+const home=markup.slice(markup.indexOf('<section class="screen active cabinet-dashboard" id="home"'),markup.indexOf('<section class="screen task-overview compact-tasks" id="all-work-tasks"'));
 const footer=home.slice(home.indexOf('<footer id="homeMaintenance"'));
 const note=(title,pinned,brainBank=false)=>({title,lines:[{text:title,style:'text',checked:false}],pinned,brainBank,edited:42});
 
@@ -32,7 +32,7 @@ test('Old pin attributes remain stored; all visible note lists ignore pin state'
   assert.doesNotMatch(markup,/id="notePin"|id="bankPinned"|data-cabinet-notes|Pinned Notes/);
   assert.doesNotMatch(notes,/Saved · Pinned|Number\(b\.pinned\)|filter\(\(\[,n\]\)=>n\.pinned\)/);
   assert.match(notes,/bankList\.replaceChildren\(\.\.\.bankNotes\.map/);
-  assert.match(notes,/drawUnfiledNotes\(notes\.filter\(\(\[id, note\]\) => !note\.brainBank && !isPersonal\(id\)\)/);
+  assert.match(notes,/notes\.filter\(\(\[id, note\]\) => !note\.brainBank && !isPersonal\(id\)\)/);
 });
 test('Personal note records and former pins survive existing sync serializer unchanged',()=>{
   const food={notes:{'old-pinned':note('Old note',true),'bank-pinned':note('Old bank',true,true),'personal-note:synthetic':note('New text',false)}};

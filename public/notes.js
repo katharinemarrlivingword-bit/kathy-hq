@@ -157,6 +157,61 @@
   let lastSaved;
   let dirty = false;
   let copyQueued = false;
+  let reviewMode = false;
+  let reviewCurrent;
+  const reviewSkipped = new Set();
+  const reviewStatus = element('inboxReviewStatus');
+  const reviewStart = element('startInboxReview');
+  const reviewSkip = element('skipInboxReview');
+  const reviewEnd = element('endInboxReview');
+  function reviewInbox() {
+    if (!openNotes(false)) return;
+    reviewMode = true;
+    reviewSkipped.clear();
+    reviewCurrent = undefined;
+    screen.classList.add('inboxReview');
+    drawList();
+  }
+  function stopReview() {
+    reviewMode = false;
+    reviewCurrent = undefined;
+    reviewSkipped.clear();
+    screen.classList.remove('inboxReview');
+    drawList();
+  }
+  reviewStart.onclick = reviewInbox;
+  reviewEnd.onclick = stopReview;
+  reviewSkip.onclick = () => {
+    if (dirty && !save()) return;
+    if (reviewCurrent) reviewSkipped.add(reviewCurrent);
+    reviewCurrent = undefined;
+    drawList();
+  };
+  document.querySelectorAll('[data-review-inbox]').forEach(button=>button.onclick=reviewInbox);
+  const dumpDialog = element('brainDumpDialog');
+  const dumpText = element('brainDumpText');
+  const dumpStatus = element('brainDumpStatus');
+  document.querySelectorAll('[data-brain-dump]').forEach(button=>button.onclick=()=>{
+    dumpStatus.textContent='';
+    if(!dumpDialog.open)dumpDialog.showModal();
+    dumpText.focus();
+  });
+  element('brainDumpCancel').onclick = () => dumpDialog.close();
+  element('brainDumpForm').onsubmit = event => {
+    event.preventDefault();
+    const thoughts = TinyRules.splitDump(dumpText.value);
+    if (!thoughts.length) { dumpStatus.textContent='Write at least one thought.'; return; }
+    if (thoughts.length>100) { dumpStatus.textContent='Keep this batch to 100 lines or fewer. Your draft is still here.'; return; }
+    if (dirty && !save()) { dumpStatus.textContent='Resolve the open note before saving this dump.'; return; }
+    const notes={...notesFoodActions.read('notes')};
+    const edited=Date.now();
+    thoughts.forEach((text,i)=>{notes[crypto.randomUUID()]=noteFromText(text,edited+i)});
+    if(!notesFoodActions.update('notes',notes,dumpStatus,'Saved to Inbox.'))return;
+    dumpText.value='';
+    dumpDialog.close();
+    reviewInbox();
+    filedStatus.textContent=thoughts.length+' thoughts saved to Inbox.';
+  };
   const filingNotes = new Set();
   // A confirmed remote write must not be repeated if the local note cannot yet be filed.
   const groceryReceiptKey = 'kathy_note_grocery_receipts_v1';
@@ -534,7 +589,22 @@
       .sort(([, a], [, b]) => b.edited - a.edited);
     const notes = all.filter(([, note]) => !note.deleted && !note.filed && (!query || noteText(note).toLowerCase().includes(query)));
     const deleted = all.filter(([, note]) => note.deleted && !note.filed);
-    drawUnfiledNotes(notes.filter(([id, note]) => !note.brainBank && !isPersonal(id)), query);
+    const inboxNotes=notes.filter(([id, note]) => !note.brainBank && !isPersonal(id));
+    const reviewActive=reviewMode && !screen.classList.contains('bankView') && !personal;
+    reviewStart.hidden=reviewActive;
+    reviewSkip.hidden=reviewEnd.hidden=!reviewActive;
+    if(reviewActive){
+      const available=TinyRules.dueOrder(inboxNotes.filter(([id])=>!reviewSkipped.has(id)),noteDueKey);
+      if(!available.some(([id])=>id===reviewCurrent))reviewCurrent=available[0]?.[0];
+      reviewSkip.disabled=!reviewCurrent;
+      reviewStatus.textContent=available.length ? available.length+' to review in this pass. Start with one; dated items come first.' :
+        'Review finished for now. Skipped items are still in your Inbox.';
+      drawUnfiledNotes(available.filter(([id])=>id===reviewCurrent),query);
+      if(!available.length && inboxNotes.length)noteList.querySelector(':scope > .note').textContent='No more items in this pass.';
+    }else{
+      reviewStatus.textContent='';
+      drawUnfiledNotes(inboxNotes,query);
+    }
     const myNotes = notes.filter(([id,note]) => isPersonal(id) && !note.brainBank);
     personalList.replaceChildren(...myNotes.map(([id,note]) => noteCard(id,note)));
     if (!myNotes.length) {
@@ -925,6 +995,22 @@
     window.scrollTo(0,0);
     return true;
   }
+  // Explicit personal journal actions share the existing private note saver.
+  notesFoodActions.openPersonalDraft=title=>{
+    if(!openNotes(false,true))return false;
+    select('personal-note:'+crypto.randomUUID());
+    draft.title=String(title).slice(0,240);
+    drawBankTitle();
+    focusLine(0);
+    editor.scrollIntoView({block:'start'});
+    return true;
+  };
+  notesFoodActions.addPersonalRecord=(title,text,feedback)=>{
+    const id='personal-note:'+crypto.randomUUID();
+    const note={...noteFromText(String(text).slice(0,20000),Date.now()),title:String(title).slice(0,240)};
+    return notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[id]:note},feedback,'Saved to Notes.');
+  };
+  notesFoodActions.startReview=reviewInbox;
   notesFoodActions.openFoundNote=id=>{
     const note=notesFoodActions.read('notes')[id];
     if(note&&!note.deleted&&!note.filed&&openNotes(!!note.brainBank,isPersonal(id)&&!note.brainBank))select(id,true);
