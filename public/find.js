@@ -103,7 +103,7 @@
   for(const line of String(read('cupboard')||'').split('\n').filter(x=>x&&x!=='[object Object]')){
    add('Cupboard',line,'',()=>{show('food');point(byId('cupboardItems'))});
   }
-  const pages={home:'Home',work:'Work',wishlist:'Inbox','all-home-tasks':'Home Tasks','all-work-tasks':'Work Tasks',food:'Meal Plans',shopping:'Groceries',fitness:'Fitness',literary:'Reading & writing',greek:'Everyday Greek','other-shopping':'Other Shopping',calendar:'Calendar',clients:'Clients',properties:'Properties',contractors:'Contractors',inspections:'Inspections',changeovers:'Changeovers',done:'Done'};
+  const pages={home:'Home',work:'Work',wishlist:'Inbox','all-home-tasks':'Home Tasks','all-work-tasks':'Work Tasks',food:'Meal Plans',shopping:'Groceries',fitness:'Fitness',literary:'Reading & writing',greek:'Everyday Greek','assistant-review':'Assistant suggestions','other-shopping':'Other Shopping',calendar:'Calendar',clients:'Clients',properties:'Properties',contractors:'Contractors',inspections:'Inspections',changeovers:'Changeovers',done:'Done'};
   for(const [id,name] of Object.entries(pages))add('Page',name,'',()=>id==='wishlist'?document.querySelector('[data-screen=wishlist]').click():show(id));
   add('Page','Brain Bank','',()=>byId('headerBank').click());
   add('Page','Notes','',()=>document.querySelector('[data-personal-notes]').click());

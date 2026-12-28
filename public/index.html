@@ -543,6 +543,8 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #dailyGuide [hidden],#fitnessTimerPanel[hidden],#greekAnswer[hidden]{display:none!important}
 #wishlist.inboxReview:not(.bankView):not(.personalNotesView) .note-inline-card .note-destinations{display:flex!important;flex-wrap:wrap;gap:5px}
 #wishlist.inboxReview:not(.bankView):not(.personalNotesView) .note-inline-card [data-note-destination="backburner"]{display:inline-flex!important}
+#assistant-review :is(h4,p,summary){overflow-wrap:anywhere}
+#assistant-review [hidden]{display:none!important}
 </style></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
@@ -654,7 +656,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <h3 id="dailyGuideTitle">What shall I do now?</h3>
   <div class="tiny-choice-row"><button type="button" id="guideTen">Just 10 mins</button><button type="button" id="guideMore">I have time</button><button type="button" id="guideRescue">Feeling overwhelmed</button></div>
   <p id="guideSuggestion" role="status">One thing at a time. Choose what feels manageable.</p>
-  <div class="tiny-choice-row"><button type="button" id="guideDo" hidden>Start</button><button type="button" data-brain-dump>Brain dump</button><button type="button" data-review-inbox>Tidy my inbox</button></div>
+  <div class="tiny-choice-row"><button type="button" id="guideDo" hidden>Start</button><button type="button" data-brain-dump>Brain dump</button><button type="button" data-review-inbox>Tidy my inbox</button><button type="button" id="assistantHome" data-go="assistant-review">Assistant suggestions</button></div>
 </section>
 <nav class="tiny-choice-row tiny-life-links" aria-label="Personal activities">
  <button data-go="fitness" type="button">Fitness</button><button data-go="literary" type="button">Reading &amp; writing</button><button data-go="greek" type="button">Greek</button>
@@ -905,6 +907,51 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <details id="recentlyDeletedNotes" hidden><summary>Recently Deleted</summary><div id="noteDeletedList" class="stack"></div></details>
 </section><section class="screen" id="backburner" data-home-page><h2>Back Burner</h2><div class="empty">Deliberately parked home things will live here.</div></section>
 <section class="screen" id="done"><h2>Done</h2></section>
+<section class="screen" id="assistant-review" data-home-page>
+ <h2>Assistant suggestions</h2>
+ <section class="panel tiny-guide" aria-labelledby="assistantReviewTitle">
+  <h3 id="assistantReviewTitle">One thing at a time</h3>
+  <p id="assistantCount" role="status">No suggestions yet.</p>
+  <article id="assistantItem" class="stack" hidden>
+   <p class="note" id="assistantSourceText"></p>
+   <h4 id="assistantItemTitle"></h4>
+   <p id="assistantItemText" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+   <p id="assistantSuggestion" role="status"></p>
+   <div class="tiny-choice-row">
+    <button id="assistantAccept" type="button">Add to Inbox</button>
+    <button id="assistantBank" type="button">Save to Brain Bank</button>
+    <button id="assistantSkip" type="button">Skip for now</button>
+   </div>
+   <details id="assistantIgnoreOptions"><summary>Ignore this suggestion</summary>
+    <label id="assistantRememberRow" class="tiny-inline" hidden><input type="checkbox" id="assistantRemember">Suggest ignoring this exact email sender in future</label>
+    <button type="button" id="assistantIgnore">Ignore in Tiny</button>
+    <p class="note">This does not delete or change the original message.</p>
+   </details>
+  </article>
+  <button type="button" id="assistantRestart" hidden>Review skipped items</button>
+  <p class="note" id="assistantFeedback" role="status"></p>
+ </section>
+ <details class="panel" id="assistantIntake"><summary>Add information to review</summary>
+  <form id="assistantForm" class="stack">
+   <p class="note">For now, paste one item yourself. These are local suggestions, not a connection to your accounts.</p>
+   <label for="assistantSource">Where did it come from?</label>
+   <select id="assistantSource"><option>Email</option><option>Calendar</option><option>WhatsApp</option><option>Other</option></select>
+   <label for="assistantSender">Sender or source (optional)</label>
+   <input id="assistantSender" maxlength="240" autocomplete="off" placeholder="Email address or contact name">
+   <label for="assistantTitle">Short title</label>
+   <input id="assistantTitle" maxlength="240" required>
+   <label for="assistantText">Message or information</label>
+   <textarea id="assistantText" rows="5" maxlength="16000" required></textarea>
+   <button id="assistantAdd" type="submit">Add to suggestions</button>
+   <p class="note" id="assistantAddStatus" role="status"></p>
+  </form>
+ </details>
+ <details class="panel" id="assistantIgnored"><summary id="assistantIgnoredTitle">Ignored suggestions</summary>
+  <p class="note">Kept here in case you change your mind. Remembered senders only affect future suggestions, not your original messages.</p>
+  <div id="assistantIgnoredList" class="stack"></div>
+  <button type="button" id="assistantShowMore" hidden>Show more ignored items</button>
+ </details>
+</section>
 <section class="screen" id="fitness" data-home-page>
  <h2>Fitness 2027</h2>
  <section class="panel tiny-guide">
@@ -1271,7 +1318,7 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=life-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=life-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=life-1"></script><script src="/daily-tools.js?v=life-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
+</script><script src="/tiny-rules.js?v=life-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=life-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=assistant-1"></script><script src="/daily-tools.js?v=life-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
  const inbox=document.querySelector('[data-screen="wishlist"]'),bank=document.getElementById('headerBank'),view=document.getElementById('wishlist');
  function markNotes(){
