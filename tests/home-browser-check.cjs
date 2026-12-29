@@ -510,10 +510,13 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('[data-screen=wishlist]').click();
  const chase=page.locator('#noteList .note-inline-card').filter({hasText:'Synthetic chase original Thought'});
  // Open and cancel to verify no filing takes place without an explicit save.
- await chase.locator('[data-note-destination=waiting-for]').click();
+ await chase.getByRole('button',{name:'Edit',exact:true}).click();
+ await page.locator('#noteEditor [data-note-destination=waiting-for]').click();
  assert.equal(await page.locator('#waitingTitle').inputValue(),'Synthetic chase original Thought');
  await page.locator('#waitingCancel').click();assert.ok(await chase.isVisible());
  const originalThought=await page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes).find(([,n])=>n.lines[0].text==='Synthetic chase original Thought'));
+ await page.locator('#startInboxReview').click();
+ await page.locator('#noteSearch').fill('Synthetic chase original Thought');
  await chase.locator('[data-note-destination=waiting-for]').click();
  await page.locator('#waitingTitle').fill('Synthetic chase name');
  await page.locator('#waitingPerson').fill('Sample Client');
@@ -527,7 +530,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  const moved=await page.evaluate(id=>JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes[id],originalThought[0]);
  assert.deepEqual(moved.lines,originalThought[1].lines);assert.equal(moved.title,originalThought[1].title);assert.equal(moved.filed,true);
  await page.locator('[data-screen=wishlist]').click();assert.equal(await chase.count(),0);
- await page.locator('[data-note-view=all]').click();await page.locator('#filedNotesLibrary summary').first().click();
+ await page.locator('[data-note-view=all]').click();if(await page.locator('#filedNotesLibrary').getAttribute('open')===null)await page.locator('#filedNotesLibrary > summary').click();
  assert.ok(await page.locator('#filedNotesList').getByText('Synthetic chase original Thought',{exact:true}).isVisible());
  await page.locator('#findAll').fill('Synthetic chase original Thought');
  const chaseResult=page.locator('#findResults button').filter({hasText:'Synthetic chase name'});
