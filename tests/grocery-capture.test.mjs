@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import merge from '../public/groceries.js';
-import rules from '../public/simple-note-rules.js';
+import {readFileSync} from 'node:fs';
+const merge=eval(readFileSync(new URL('../public/groceries.js',import.meta.url),'utf8')+'\nmergeGroceries;');
+const rules=eval(readFileSync(new URL('../public/simple-note-rules.js',import.meta.url),'utf8')+'\nTinySimpleNote;');
 import {packSyncData,unpackSyncData,validSyncRecords} from '../public/sync-data.js';
 const week='2026-12-28',next='2027-01-04';
 const base=lines=>lines.map(line=>({line,source:'ticktick'}));
