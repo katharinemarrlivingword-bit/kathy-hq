@@ -514,7 +514,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#noteEditor [data-note-destination=waiting-for]').click();
  assert.equal(await page.locator('#waitingTitle').inputValue(),'Synthetic chase original Thought');
  await page.locator('#waitingCancel').click();assert.ok(await chase.isVisible());
- const originalThought=await page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes).find(([,n])=>n.lines[0].text==='Synthetic chase original Thought'));
+ const originalThought=await page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes).find(([,n])=>n.lines[0]?.text==='Synthetic chase original Thought'));
  await page.locator('#startInboxReview').click();
  await page.locator('#noteSearch').fill('Synthetic chase original Thought');
  await chase.locator('[data-note-destination=waiting-for]').click();
