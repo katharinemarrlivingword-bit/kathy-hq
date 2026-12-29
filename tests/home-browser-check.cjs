@@ -531,7 +531,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.deepEqual(moved.lines,originalThought[1].lines);assert.equal(moved.title,originalThought[1].title);assert.equal(moved.filed,true);
  await page.locator('[data-screen=wishlist]').click();assert.equal(await chase.count(),0);
  await page.locator('[data-note-view=all]').click();if(await page.locator('#filedNotesLibrary').getAttribute('open')===null)await page.locator('#filedNotesLibrary > summary').click();
- assert.ok(await page.locator('#filedNotesList').getByText('Synthetic chase original Thought',{exact:true}).isVisible());
+ assert.ok(await page.locator('#filedNotesList summary').filter({hasText:/^Synthetic chase original Thought$/}).isVisible());
  await page.locator('#findAll').fill('Synthetic chase original Thought');
  const chaseResult=page.locator('#findResults button').filter({hasText:'Synthetic chase name'});
  assert.equal(await chaseResult.count(),1);await chaseResult.click();assert.ok(await chaseCard.isVisible());
