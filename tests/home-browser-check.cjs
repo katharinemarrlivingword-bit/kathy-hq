@@ -846,6 +846,78 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  await page.locator('#simpleNoteClose').click();
  passed('Unfiled new note survives navigation and opens directly at phone width');
+ // Use synthetic account details only. Real CRM data is never read by this check.
+ const crmBefore=await page.evaluate(()=>structuredClone(notesFoodActions.read('crm')));
+ await page.evaluate(()=>{
+   const crm=notesFoodActions.read('crm');
+   const next={...crm,clients:{...crm.clients,'field-client':{name:'Field sample client',fields:{'Client ID':'field-client','Owner Name':'Field sample client',Email:'field@example.invalid',Deposit:0,Active:false,Instructions:'Line one\nLine two',Unused:'   '}}},
+     properties:{...crm.properties,'field-property':{name:'Field sample property',fields:{'Property ID':'field-property','Property Name':'Field sample property','Client ID':'client-sample',Bedrooms:2,Pool:false}},'blank-property':{name:'Blank sample property',fields:{'Property ID':'blank-property','Property Name':'Blank sample property','Client ID':'client-sample'}}},
+     contractors:{...crm.contractors,'field-contractor':{name:'Field sample contractor',fields:{'Contractor ID':'field-contractor','Company Name':'Field sample contractor',Trade:'Test electrician',Insured:false}}}};
+   notesFoodActions.update('crm',next,document.createElement('p'),'test fixture');
+ });
+ const formFor=group=>page.locator('#'+group+' .crm-account-form');
+ const field=(form,name)=>form.locator('[name="'+name+'"]');
+ const openAccount=async(group,id)=>{
+   await goTab('[data-screen='+group+']');
+   const card=page.locator('#'+group+' .crm-card[data-record="'+id+'"]');
+   if(!(await card.evaluate(node=>node.open)))await card.locator('summary').click();
+   await card.locator('.crm-edit-account').click();
+   assert.ok(await formFor(group).isVisible());
+   return formFor(group);
+ };
+ let accountForm=await openAccount('clients','client-sample');
+ assert.equal(await field(accountForm,'Email').inputValue(),'');
+ assert.equal(await field(accountForm,'Deposit').inputValue(),'');
+ assert.equal(await field(accountForm,'Active').inputValue(),'');
+ assert.equal(await field(accountForm,'Unused').count(),0);
+ assert.equal(await field(accountForm,'Trade').count(),0);
+ assert.equal(await field(accountForm,'Client ID').getAttribute('readonly'),'');
+ await field(accountForm,'Email').fill('updated@example.invalid');
+ await field(accountForm,'Deposit').fill('0');await field(accountForm,'Active').selectOption('false');
+ await accountForm.getByRole('button',{name:'Save changes',exact:true}).click();
+ let account=await page.evaluate(()=>notesFoodActions.read('crm').clients['client-sample']);
+ assert.equal(account.fields['Client ID'],'client-sample');assert.equal(account.fields.Email,'updated@example.invalid');assert.equal(account.fields.Deposit,0);assert.equal(account.fields.Active,false);
+ assert.equal(await page.evaluate(()=>notesFoodActions.read('crm').properties['field-property'].fields['Client ID']),'client-sample');
+ assert.ok(await page.evaluate(()=>Object.values(notesFoodActions.read('notes')).some(n=>n.relatedId==='client-sample')));
+ passed('Client edit reveals fields from other clients, preserves exact account identity, typed zero/false and existing property/note links');
+ await page.locator('#clients .crm-directory').getByRole('button',{name:'+ Client',exact:true}).click();
+ accountForm=formFor('clients');
+ assert.equal(await field(accountForm,'Instructions').count(),1);assert.equal(await field(accountForm,'Unused').count(),0);
+ await field(accountForm,'Owner Name').fill('New sample client');
+ await field(accountForm,'Instructions').fill('First\nSecond');
+ await accountForm.getByRole('button',{name:'Save account',exact:true}).click();
+ account=await page.evaluate(()=>Object.values(notesFoodActions.read('crm').clients).find(r=>r.name==='New sample client'));
+ assert.equal(account.fields.Instructions,'First\nSecond');
+ accountForm=await openAccount('properties','blank-property');
+ assert.equal(await field(accountForm,'Bedrooms').inputValue(),'');
+ assert.equal(await field(accountForm,'Pool').inputValue(),'');
+ assert.equal(await field(accountForm,'Client ID').inputValue(),'client-sample');
+ await field(accountForm,'Bedrooms').fill('3');await field(accountForm,'Pool').selectOption('false');
+ await accountForm.getByRole('button',{name:'Save changes',exact:true}).click();
+ assert.equal(await page.evaluate(()=>notesFoodActions.read('crm').properties['blank-property'].fields.Bedrooms),3);
+ await page.locator('#properties .crm-directory').getByRole('button',{name:'+ Property',exact:true}).click();
+ accountForm=formFor('properties');
+ assert.equal(await field(accountForm,'Bedrooms').count(),1);
+ await field(accountForm,'Property Name').fill('New sample property');
+ await field(accountForm,'Client ID').selectOption('client-sample');
+ await accountForm.getByRole('button',{name:'Save account',exact:true}).click();
+ account=await page.evaluate(()=>Object.values(notesFoodActions.read('crm').properties).find(r=>r.name==='New sample property'));
+ assert.equal(account.fields['Client ID'],'client-sample');
+ passed('Client/property creation and property editing use their respective field unions; multi-line text and parent links survive');
+ accountForm=await openAccount('contractors','supplier-sample');
+ assert.equal(await field(accountForm,'Trade').inputValue(),'');
+ assert.equal(await field(accountForm,'Insured').inputValue(),'');
+ await field(accountForm,'Trade').fill('Temporary edit');
+ await accountForm.getByRole('button',{name:'Cancel',exact:true}).click();
+ assert.deepEqual(await page.evaluate(()=>notesFoodActions.read('crm').contractors['supplier-sample']),crmBefore.contractors['supplier-sample']);
+ await page.locator('#contractors .crm-directory').getByRole('button',{name:'+ Contractor',exact:true}).click();
+ accountForm=formFor('contractors');
+ await field(accountForm,'Company Name').fill('New sample contractor');
+ await field(accountForm,'Insured').selectOption('false');
+ await accountForm.getByRole('button',{name:'Save account',exact:true}).click();
+ assert.equal(await page.evaluate(()=>Object.values(notesFoodActions.read('crm').contractors).find(r=>r.name==='New sample contractor').fields.Insured),false);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ passed('Contractor forms expose the correct fields, cancellation preserves the original and the phone layout does not overflow');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

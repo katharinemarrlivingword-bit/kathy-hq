@@ -1,11 +1,7 @@
 (() => {
-  const groups = {
-    clients: { label: 'Clients', id: 'Client ID', name: 'Owner Name' },
-    properties: { label: 'Properties', id: 'Property ID', name: 'Property Name' },
-    contractors: { label: 'Contractors', id: 'Contractor ID', name: 'Company Name' },
-  };
+  const groups = TinyCRMFields.definitions;
   const labels = { _notes: 'Additional notes', _score: 'Calculated score', _updatedAt: 'Recorded update time', _updatedBy: 'Recorded updated by' };
-  const safeKey = key => !['__proto__', 'constructor', 'prototype'].includes(key);
+  const safeKey = TinyCRMFields.safe;
   const input = document.getElementById('crmFile');
   const status = document.getElementById('crmImportStatus');
   const confirm = document.getElementById('crmImport');
@@ -102,6 +98,11 @@
     identifier.textContent = [record.fields['Town / Village']||owner?.['Town / Village'],record.fields['Trade']||record.fields['Property Address']|| (group==='properties' && owner?.['Property Address']),id].filter(Boolean).join(' · ');
     summary.append(name, identifier);
     card.append(summary);
+    const edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'action-button secondary-action crm-edit-account';
+    edit.textContent = 'Edit account';
+    edit.onclick = () => directories.get(group).openForm(id);
+    card.append(edit);
     const details = document.createElement('dl');
     for (const [key, value] of Object.entries(record.fields)) {
       const label = document.createElement('dt');
@@ -188,42 +189,119 @@
     search.setAttribute('aria-label', search.placeholder);
     search.oninput = () => renderDirectory(group);
     list.className = 'stack';
-    directories.set(group, { list, search });
     const add=document.createElement('button');
-    add.textContent='+ '+({clients:'Client',properties:'Property',contractors:'Contractor'})[group];
-    const form=document.createElement('form');form.hidden=true;form.className='stack panel';
-    const message=document.createElement('p');message.setAttribute('role','status');
+    add.type='button';
     const def=groups[group];
-    add.onclick=()=>{
-      if(!form.hidden){form.hidden=true;return}
-      form.replaceChildren();form.hidden=false;
-      const fields=group==='contractors'?['Trade','Contact Person','Mobile Number']:['Property Address','Town / Village'];
-      if(group==='clients')fields.push('Mobile Number');
-      if(group==='properties')fields.unshift('Client ID');
-      for(const field of [def.name,...fields]){
-        const label=document.createElement('label');label.textContent=field==='Client ID'?'Client':field;
-        const input=document.createElement(field==='Client ID'?'select':'input');input.name=field;
-        input.required=field===def.name||field==='Client ID';input.maxLength=500;
-        if(field==='Client ID'){
-          input.add(new Option('Choose client',''));
-          for(const [id,c] of Object.entries(notesFoodActions.read('crm').clients||{}))input.add(new Option(c.name,id));
-        }
-        label.append(input);form.append(label);
+    add.textContent='+ '+def.singular;
+    const form=document.createElement('form');
+    form.hidden=true;form.className='stack panel crm-account-form';
+    form.setAttribute('aria-label',def.singular+' details');
+    const message=document.createElement('p');message.className='note';message.setAttribute('role','status');
+    let editingId, baseline, controls=[];
+    const scrollForm=()=>form.scrollIntoView({block:'start'});
+    function closeForm(){
+      region.insertBefore(message,form);
+      form.hidden=true;form.replaceChildren();editingId=undefined;baseline=undefined;controls=[];
+    }
+    function openForm(id){
+      if(!form.hidden){
+        message.textContent='Finish or cancel the open '+def.singular.toLowerCase()+' form first.';
+        scrollForm();return;
       }
-      const submit=document.createElement('button');submit.textContent='Save';form.append(submit);
-    };
+      const all=notesFoodActions.read('crm');
+      const records=all[group]||{};
+      const record=id&&records[id];
+      if(id&&!record){message.textContent='This account could not be found.';return;}
+      editingId=id;baseline=record?structuredClone(record):undefined;controls=[];
+      form.replaceChildren();form.hidden=false;message.textContent='';
+      const heading=document.createElement('h3');
+      heading.textContent=(record?'Edit ':'New ')+def.singular.toLowerCase();form.append(heading);
+      for(const field of TinyCRMFields.fields(group,records)){
+        const label=document.createElement('label');
+        label.textContent=labels[field]||field;
+        const relation=TinyCRMFields.relation(group,field);
+        const type=TinyCRMFields.kind(group,field,records,record);
+        const storedValue=record?.fields?.[field];
+        const controlValue=field===def.name&&record&&!TinyCRMFields.populated(storedValue)?record.name:storedValue??'';
+        const ownId=field===def.id;
+        let input;
+        if(ownId){
+          input=document.createElement('input');input.readOnly=true;
+          input.value=String(record?record.fields[def.id]??id:'Assigned on save');
+          input.setAttribute('aria-label',def.id);
+        }else if(relation){
+          input=document.createElement('select');
+          input.add(new Option('Not linked',''));
+          const related=all[relation]||{};
+          for(const [key,account] of Object.entries(related).sort((a,b)=>a[1].name.localeCompare(b[1].name))){
+            input.add(new Option(account.name+' · '+String(account.fields[groups[relation].id]??key),key));
+          }
+          if(controlValue!==''&&!Object.hasOwn(related,String(controlValue))){
+            // An orphaned or old ID remains selectable and unchanged until Kathy chooses another.
+            input.add(new Option('Saved link (not found) · '+String(controlValue),String(controlValue)));
+          }
+          input.value=String(controlValue);
+          input.required=!record&&group==='properties'&&field==='Client ID';
+        }else if(type==='boolean'){
+          input=document.createElement('select');
+          for(const [title,value] of [['Not recorded',''],['Yes','true'],['No','false']])input.add(new Option(title,value));
+          input.value=String(controlValue);
+        }else{
+          // Textareas preserve multi-line text and allow unrestricted existing lengths.
+          const multiline=type==='string'&&field!==def.name&&(String(controlValue).includes('\n')||String(controlValue).length>120||/notes|comments|instructions|address/i.test(field));
+          input=document.createElement(multiline?'textarea':'input');
+          if(multiline)input.rows=3;
+          else if(type==='number'){input.type='number';input.step='any';}
+          if(field===def.name){input.required=true;input.maxLength=1000;}
+          input.value=String(controlValue);
+        }
+        input.name=field;
+        label.append(input);form.append(label);
+        controls.push({key:field,input,initial:input.value,type});
+      }
+      const actions=document.createElement('div');actions.className='notes-actions';
+      const submit=document.createElement('button');submit.type='submit';submit.textContent=record?'Save changes':'Save account';
+      const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary-action';cancel.textContent='Cancel';
+      cancel.onclick=()=>{closeForm();message.textContent='No changes saved.';};
+      actions.append(submit,cancel);form.append(actions,message);
+      scrollForm();form.querySelector('[name="'+def.name+'"]')?.focus({preventScroll:true});
+    }
+    directories.set(group,{list,search,openForm});
+    add.onclick=()=>openForm();
     form.onsubmit=e=>{
       e.preventDefault();
-      const fields=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]).filter(([,v])=>v));
-      const name=fields[def.name];if(!name)return;
-      const all=notesFoodActions.read('crm'),id=group.slice(0,3).toUpperCase()+crypto.randomUUID().slice(0,8);
-      fields[def.id]=id;
-      if(group==='properties')fields['Owner Name']=all.clients[fields['Client ID']].name;
-      if(notesFoodActions.update('crm',{...all,[group]:{...all[group],[id]:{name,fields}}},message,'Saved.')){
-        form.hidden=true;search.value='';renderDirectory(group);
+      const all=notesFoodActions.read('crm'),records=all[group]||{};
+      const record=editingId&&records[editingId];
+      if(editingId&&JSON.stringify(record)!==JSON.stringify(baseline)){
+        message.textContent='This account changed since you opened it. Your edits are still here; review the saved account before trying again.';return;
       }
+      const edits=controls.map(({key,input,initial,type})=>({key,raw:input.value,initial,type}));
+      try{
+        for(const entry of edits){
+          const relation=TinyCRMFields.relation(group,entry.key);
+          if(relation&&(!record||entry.raw!==entry.initial)&&entry.raw&&!Object.hasOwn(all[relation]||{},entry.raw)){
+            throw Error('Choose an existing '+groups[relation].singular.toLowerCase()+'.');
+          }
+        }
+        if(!record&&group==='properties'&&!Object.hasOwn(all.clients||{},edits.find(x=>x.key==='Client ID')?.raw||'')){
+          throw Error('Choose an existing client.');
+        }
+        // Keep the existing allocator unchanged until the separate number repair is validated.
+        let id=editingId;
+        if(!id){do{id=group.slice(0,3).toUpperCase()+crypto.randomUUID().slice(0,8);}while(Object.hasOwn(records,id));}
+        const next=TinyCRMFields.merge(group,record,id,edits);
+        // Keep an explicitly typed owner name. Only fill the old automatic default on new properties.
+        if(!record&&group==='properties'&&!TinyCRMFields.populated(next.fields['Owner Name'])){
+          next.fields['Owner Name']=all.clients[next.fields['Client ID']].name;
+        }
+        if(notesFoodActions.update('crm',{...all,[group]:{...records,[id]:next}},message,'Saved.')){
+          closeForm();search.value='';renderDirectory(group);
+          const card=[...list.querySelectorAll('.crm-card')].find(node=>node.dataset.record===id);
+          if(card){card.open=true;card.scrollIntoView({block:'start'});}
+        }
+      }catch(error){message.textContent=error.message||'Could not save this account.';}
     };
-    region.append(add,form,message,search,list);
+    region.append(add,message,form,search,list);
     region.closest('.screen').addEventListener('screen-shown', () => renderDirectory(group));
   }
   document.addEventListener('kathy-sync-applied', renderDirectories);

@@ -124,3 +124,14 @@ html body .app.app.app .compact-diary-details .event-time{overflow-x:auto}
 #simpleNoteComposer button[aria-pressed="true"]{outline:3px solid #a41d60;outline-offset:1px}
 #simpleNoteComposer label{min-width:0}
 #simpleNoteComposer input[type=date],#simpleNoteComposer select{max-width:100%;min-width:0;box-sizing:border-box}
+
+/* Account details share Tiny's existing work palette and use a single readable form. */
+.crm-account-form[hidden]{display:none!important}
+.crm-account-form{min-width:0;gap:12px}
+.crm-account-form label{display:block;min-width:0;overflow-wrap:anywhere}
+.crm-account-form :is(input,select,textarea){display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:5px 0 0!important;font-size:16px}
+.crm-account-form select{min-height:44px}
+.crm-account-form textarea{resize:vertical;min-height:70px}
+.crm-account-form input[readonly]{opacity:.85}
+.crm-account-form .notes-actions{display:flex;flex-wrap:wrap;gap:8px}
+.crm-account-form .notes-actions button{min-height:44px}
