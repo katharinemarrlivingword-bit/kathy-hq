@@ -1275,6 +1275,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await page.evaluate(()=>JSON.stringify(notesFoodActions.read('notes'))),waitingBefore);
  await goTab('[data-screen=greek]');
  assert.equal(await page.evaluate(()=>window.__fieldSpeech.aborted),true);
+ if(!(await page.locator('#greekLookupPanel').evaluate(node=>node.open)))await page.locator('#greekLookupPanel > summary').click();
  await page.locator('#greekLookupInput').fill('');
  await page.getByRole('button',{name:'Dictate Greek word',exact:true}).click();
  assert.equal(await page.evaluate(()=>window.__fieldSpeech.lang),'el-GR');
