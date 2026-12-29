@@ -74,7 +74,7 @@
     if(id&&(!n?.simpleCapture||n.deleted||(n.filed&&!TinySimpleNote.taskDestination(n.simpleCapture.destination)&&!['recipe','groceries'].includes(n.simpleCapture.destination))))return false;
     active=id||'personal-note:'+crypto.randomUUID();baseline=n||undefined;taskBaseline=taskFor();recipeBaseline=recipeFor();createdDate=n?.simpleCapture.createdDate||todayKey();
     dirty=false;pending=false;status.textContent='';
-    restore(n?savedFields(n):{body:'',destination:buttons.some(b=>b.dataset.simpleFile===destination)?destination:'draft',bullets:false,scope:options.scope??'personal',relatedId:options.relatedId||''});
+    restore(n?savedFields(n):{body:typeof options.initialText==='string'?options.initialText.slice(0,20000):'',destination:buttons.some(b=>b.dataset.simpleFile===destination)?destination:'draft',bullets:false,scope:options.scope??'personal',relatedId:options.relatedId||''});
     if(n&&TinySimpleNote.taskDestination(choice)&&taskBaseline)date.value=taskDateKey(taskBaseline.dueDate)||'';
     initialFields=fields();
     const unfinished=edits()[active];
@@ -89,7 +89,9 @@
     if(n?.simpleCapture.destination==='recipe'&&!TinySimpleNote.recipeMatches(active,n,recipeFor())){
       status.textContent='The saved recipe and note no longer match. Your text is safe; review the saved record before editing.';
     }else if(!n&&choice==='recipe')status.textContent='Add a recipe name and ingredients or instructions. Your draft is saved as you type.';
-    panel.hidden=false;refresh();(choice==='recipe'&&!n?recipeTitle:body).focus();panel.scrollIntoView({block:'start'});return true;
+    panel.hidden=false;refresh();(choice==='recipe'&&!n?recipeTitle:body).focus();
+    if(!n&&options.initialText&&choice!=='recipe')body.setSelectionRange(body.value.length,body.value.length);
+    panel.scrollIntoView({block:'start'});return true;
   }
   notesFoodActions.openSimpleCapture=open;
   function persistDraft(){

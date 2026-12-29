@@ -1126,13 +1126,10 @@
     return true;
   };
   notesFoodActions.openLinkedDraft=(group,id)=>{
-    const category=group==='clients'?'client':group==='contractors'?'supplier':null;
+    const destination=group==='clients'?'client-note':group==='contractors'?'contractor-note':null;
     const record=notesFoodActions.read('crm')[group]?.[id];
-    if(!category||!record||!openNotes(false,true,category))return false;
-    select('personal-note:'+crypto.randomUUID(),false,undefined,category);
-    draft.relatedId=id;draft.relatedName=record.name;draft.categoryChosen=true;suggestEnabled=false;
-    drawCategory();focusLine(0);editor.scrollIntoView({block:'start'});
-    return true;
+    if(!destination||!record)return false;
+    return notesFoodActions.openSimpleCapture?.(undefined,destination,{relatedId:id})??false;
   };
   notesFoodActions.addPersonalRecord=(title,text,feedback)=>{
     const id='personal-note:'+crypto.randomUUID();

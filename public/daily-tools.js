@@ -213,8 +213,9 @@
   const literaryTitle=q('literaryTitle'),literaryFilter=q('literaryFilter'),literarySearch=q('literarySearch');
   let literaryLimit=8;
   function newLiterary(prefix){
-    const title=literaryTitle.value.trim()||titleDate();
-    if(notesFoodActions.openPersonalDraft(prefix+title))literaryTitle.value='';
+    const writing=prefix==='Writing · ',title=literaryTitle.value.trim();
+    const initialText=writing?(title?title+'\n\n':''):prefix+(title||titleDate())+'\n\n';
+    if(notesFoodActions.openSimpleCapture(undefined,writing?'writing':'reference',{scope:'personal',initialText}))literaryTitle.value='';
   }
   q('literaryAudio').onclick=()=>newLiterary('Reading · Audiobook · ');
   q('literaryBook').onclick=()=>newLiterary('Reading · Book · ');
@@ -427,7 +428,7 @@
   q('greekLetters').onclick=()=>{speech?.cancel();greekReviewing=false;greekMode='letters';greekIndex=0;drawGreek()};
   q('greekReveal').onclick=()=>{const answer=q('greekAnswer');answer.hidden=!answer.hidden;q('greekReveal').textContent=answer.hidden?'Show meaning':'Hide meaning'};
   q('greekNext').onclick=()=>{speech?.cancel();greekIndex=(greekIndex+1)%greekDeck().length;drawGreek()};
-  q('greekPracticeNote').onclick=()=>notesFoodActions.openPersonalDraft('Greek · '+titleDate());
+  q('greekPracticeNote').onclick=()=>notesFoodActions.openSimpleCapture(undefined,'reference',{scope:'personal',initialText:'Greek · '+titleDate()+'\n\n'});
   drawGreek();
   function refreshHistory(){
     journalList('fitnessHistory',['Fitness ·']);

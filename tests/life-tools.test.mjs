@@ -52,7 +52,7 @@ function localHarness(){
   const speech={getVoices:()=>[{lang:'el-GR'}],cancel(){},speak(a){actions.push(['speak',a.text,a.lang])}};
   const utterance=class{constructor(text){this.text=text}};
   const document={getElementById:node,createElement:()=>({className:'',textContent:'',append(){}}),addEventListener(){},querySelector(){return {click(){actions.push(['dump'])}}}};
-  runInNewContext(daily,{document,window:{speechSynthesis:speech,SpeechSynthesisUtterance:utterance},SpeechSynthesisUtterance:utterance,TinyRules:globalThis.TinyRules,Intl,Date:dates,setInterval:fn=>{timer=fn;return 1},clearInterval(){timer=undefined},show:page=>actions.push(['show',page]),notesFoodActions:{read:()=>stored,update(field,next,status,message){for(const [key,value] of Object.entries(next))stored[key]=value;status.textContent=message;return true},startReview:()=>actions.push(['review']),openPersonalDraft:title=>actions.push(['draft',title]),openFoundNote:id=>actions.push(['open',id]),addPersonalRecord(title,text){actions.push(['record',title,text]);return true}}});
+  runInNewContext(daily,{document,window:{speechSynthesis:speech,SpeechSynthesisUtterance:utterance},SpeechSynthesisUtterance:utterance,TinyRules:globalThis.TinyRules,Intl,Date:dates,setInterval:fn=>{timer=fn;return 1},clearInterval(){timer=undefined},show:page=>actions.push(['show',page]),notesFoodActions:{read:()=>stored,update(field,next,status,message){for(const [key,value] of Object.entries(next))stored[key]=value;status.textContent=message;return true},startReview:()=>actions.push(['review']),openPersonalDraft:title=>actions.push(['draft',title]),openSimpleCapture:(_id,destination,options)=>{actions.push(['capture',destination,options.initialText,options.scope]);return true},openFoundNote:id=>actions.push(['open',id]),addPersonalRecord(title,text){actions.push(['record',title,text]);return true}}});
   return {node,actions,stored,advance(ms){now+=ms;timer?.()}};
 }
 test('Fitness starts only when asked, completes a ten-minute block, logs once',()=>{
@@ -71,12 +71,17 @@ test('Literary activities open typed note drafts; Greek reveals and reads fixed 
   const h=localHarness();
   h.node('literaryAudio').onclick();
   h.node('literaryWrite').onclick();
-  assert.match(h.actions[0][1],/^Reading · Audiobook/);
-  assert.match(h.actions[1][1],/^Writing ·/);
+  assert.equal(h.actions[0][1],'reference');
+  assert.match(h.actions[0][2],/^Reading · Audiobook · /);
+  assert.equal(h.actions[0][3],'personal');
+  assert.deepEqual(h.actions[1],['capture','writing','','personal']);
   assert.equal(h.node('greekCard').textContent,'πατάτες');
   h.node('greekReveal').onclick();assert.equal(h.node('greekAnswer').hidden,false);
   h.node('greekListen').onclick();assert.deepEqual(h.actions[2],['speak','πατάτες','el-GR']);
   h.node('greekLetters').onclick();assert.equal(h.node('greekCard').textContent,'Α α');
+  h.node('greekPracticeNote').onclick();
+  assert.equal(h.actions[3][1],'reference');assert.match(h.actions[3][2],/^Greek · /);
+  assert.equal(h.actions[3][3],'personal');
 });
 
 test('Home focus guidance starts only on request; pausing freezes and resuming completes the ten-minute block',()=>{
@@ -174,7 +179,8 @@ test('Literary history includes explicitly categorised writing and resumes the s
  assert.equal(rules.literaryEntries(h.stored,'book','page 20')[0][0],'c');
  assert.equal(rules.literaryEntries(h.stored,'writing').length,1);
  h.node('literaryTitle').value='Another memoir';h.node('literaryAudio').onclick();
- assert.deepEqual(h.actions[2],['draft','Reading · Audiobook · Another memoir']);
+ assert.deepEqual(h.actions[2],['capture','reference','Reading · Audiobook · Another memoir\n\n','personal']);
+ assert.equal(rules.literaryKind({category:'inbox',title:'Unfinished story',simpleCapture:{destination:'draft',draftChoice:{destination:'writing'}}}),'writing');
 });
 test('Fitness variety uses logged activities only and gentle choice does not start or record a session',()=>{
  const h=localHarness(),rules=globalThis.TinyRules;

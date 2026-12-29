@@ -23,7 +23,7 @@
   }
   function literaryKind(n){
     if(n.deleted||n.filed||n.brainBank||n.monthEndQuery||n.wardrobe||n.greekPractice||n.waitingFor&&!n.waitingFor.returned)return null;
-    if(n.category==='writing'||n.title?.startsWith('Writing ·'))return 'writing';
+    if(n.category==='writing'||n.title?.startsWith('Writing ·')||(n.simpleCapture?.destination==='draft'&&n.simpleCapture.draftChoice?.destination==='writing'))return 'writing';
     if(n.title?.startsWith('Reading · Audiobook ·'))return 'audio';
     if(n.title?.startsWith('Reading · Book ·'))return 'book';
     return null;
