@@ -726,11 +726,13 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await priority.locator('input').isChecked()); // overdue first
  // Select exactly the two known example items, even if prior fixtures contain another priority.
  const unwanted=page.locator('#lifeContent .life-priority').filter({hasNotText:/Synthetic shopping|Synthetic work call/}).locator('input:checked');
- while(await unwanted.count())await unwanted.first().uncheck();
- if(!(await priority.locator('input').isChecked()))await priority.locator('input').check();
+ for(let attempts=0;await unwanted.count()&&attempts<2;attempts++)await unwanted.first().click();
+ assert.equal(await unwanted.count(),0);
+ if(!(await priority.locator('input').isChecked()))await priority.locator('input').click();
  const workChoice=page.locator('#lifeContent .life-priority').filter({hasText:'Synthetic work call'});
  if(!(await workChoice.isVisible()))await page.locator('#lifeContent summary').click();
- if(!(await workChoice.locator('input').isChecked()))await workChoice.locator('input').check();
+ if(!(await workChoice.locator('input').isChecked()))await workChoice.locator('input').click();
+ assert.ok(await priority.locator('input').isChecked());assert.ok(await workChoice.locator('input').isChecked());
  await page.locator('#lifeNext').click();assert.match(await page.locator('#lifeContent').innerText(),/Before getting dressed/);
  await page.locator('#lifePass').click();assert.match(await page.locator('#lifeContent').innerText(),/Fit priorities/);
  await page.getByLabel('Finish by time for Synthetic shopping').fill('00:00');
