@@ -334,7 +334,9 @@
     practice=undefined;practiceStart.disabled=false;practiceStop.hidden=true;practiceStop.disabled=false;
     if(!session.result&&!session.error)practiceStatus.textContent='No word recognised. Try again whenever you like.';
   }
+  document.addEventListener('tiny-field-voice-start',()=>{resetPractice(false);speech?.cancel()});
   practiceStart.onclick=()=>{
+    window.TinyVoiceFields?.stop();
     if(practice)return;
     resetPractice();
     const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -387,6 +389,7 @@
   }
   const speech=window.speechSynthesis;
   function speakGreek(text,status){
+    window.TinyVoiceFields?.stop();
     resetPractice();
     if(!speech||!window.SpeechSynthesisUtterance){status.textContent='Speech is unavailable in this browser.';return;}
     const voices=speech.getVoices();

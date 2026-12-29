@@ -186,6 +186,7 @@
     search.type = 'search';
     search.placeholder = 'Search ' + group;
     search.setAttribute('aria-label', search.placeholder);
+    search.dataset.tinyDictationLabel=search.placeholder;
     search.oninput = () => renderDirectory(group);
     list.className = 'stack';
     const add=document.createElement('button');
@@ -307,6 +308,7 @@
         }
         input.name=field;
         label.append(input);form.append(label);
+        if(type==='string'&&!ownId&&!relation&&(field===def.name||['_notes','Notes','Comments','Description','Contact Person'].includes(field)))window.TinyVoiceFields?.attach(input,labels[field]||field);
         controls.push({key:field,input,initial:input.value,type});
       }
       const actions=document.createElement('div');actions.className='notes-actions';

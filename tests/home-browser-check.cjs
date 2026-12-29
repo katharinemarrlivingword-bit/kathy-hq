@@ -1249,6 +1249,56 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await goTab('[data-note-view=writing]');assert.ok(await page.locator('#personalNotesList .note-row').filter({hasText:'Synthetic unfinished typed writing'}).isVisible());
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  passed('Unified note, automatic text-only voice capture, task shortcut, one-action Inbox filing and typed writing drafts share the same editor');
+ // Reusable dictation targets keep typed text, do not submit forms, and detach stale callbacks.
+ assert.equal(await page.locator('#wishlist .tiny-field-dictate:visible').count(),0);
+ await page.evaluate(()=>{
+   window.SpeechRecognition=class {
+     constructor(){window.__fieldSpeech=this;}
+     start(){this.onstart?.();}
+     stop(){this.onend?.();}
+     abort(){this.aborted=true;this.onend?.();}
+     result(text,index=0){const results=Array.from({length:index+1},()=>({isFinal:true,0:{transcript:text}}));this.onresult?.({resultIndex:index,results});}
+   };
+ });
+ await goTab('[data-screen=waiting-for]');
+ await page.locator('#waitingNew').click();
+ const waitingBefore=await page.evaluate(()=>JSON.stringify(notesFoodActions.read('notes')));
+ await page.locator('#waitingTitle').fill('Already typed');
+ await page.getByRole('button',{name:'Dictate follow-up title',exact:true}).click();
+ await page.evaluate(()=>{window.__oldFieldSpeech=window.__fieldSpeech;window.__fieldSpeech.result('spoken title');window.__fieldSpeech.result('spoken title');});
+ assert.equal(await page.locator('#waitingTitle').inputValue(),'Already typed spoken title');
+ await page.getByRole('button',{name:'Dictate follow-up details',exact:true}).click();
+ await page.evaluate(()=>{window.__oldFieldSpeech.result('stale');window.__fieldSpeech.result('spoken detail');});
+ assert.equal(await page.evaluate(()=>window.__oldFieldSpeech.aborted),true);
+ assert.equal(await page.locator('#waitingDetails').inputValue(),'spoken detail');
+ assert.equal(await page.locator('#waitingTitle').inputValue(),'Already typed spoken title');
+ assert.equal(await page.evaluate(()=>JSON.stringify(notesFoodActions.read('notes'))),waitingBefore);
+ await goTab('[data-screen=greek]');
+ assert.equal(await page.evaluate(()=>window.__fieldSpeech.aborted),true);
+ await page.locator('#greekLookupInput').fill('');
+ await page.getByRole('button',{name:'Dictate Greek word',exact:true}).click();
+ assert.equal(await page.evaluate(()=>window.__fieldSpeech.lang),'el-GR');
+ await page.evaluate(()=>window.__fieldSpeech.result('πατάτες'));
+ assert.equal(await page.locator('#greekLookupInput').inputValue(),'πατάτες');
+ await page.locator('#greekSpeak').click();
+ assert.equal(await page.locator('#greekLookupInput').inputValue(),'πατάτες');
+ assert.equal(await page.locator('#greekLookupInput + .tiny-dictation-controls button').getAttribute('aria-pressed'),'false');
+ await page.locator('#greekStopSpeaking').click();
+ await page.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;});
+ await page.getByRole('button',{name:'Dictate Greek word',exact:true}).click();
+ assert.match(await page.locator('#greekLookupInput + .tiny-dictation-controls').innerText(),/keyboard/);
+ passed('Field dictation preserves typed text, prevents duplicate and stale results, stops on navigation and Greek practice, uses Greek recognition and offers keyboard fallback');
+ await goTab('[data-screen=clients]');
+ const clientForm=page.locator('#clients .crm-account-form');
+ await page.locator('#clients').getByRole('button',{name:'+ Client',exact:true}).click();
+ assert.ok(await clientForm.getByRole('button',{name:'Dictate Owner Name',exact:true}).isVisible());
+ assert.equal(await clientForm.getByRole('button',{name:'Dictate Client ID',exact:true}).count(),0);
+ await clientForm.getByRole('button',{name:'Cancel',exact:true}).click();
+ await goTab('[data-note-view=writing]');
+ assert.equal(await page.locator('#wishlist .tiny-field-dictate:visible').count(),0);
+ assert.equal(await page.locator('#newVoiceNote').isVisible(),false);
+ assert.equal(await page.locator('#recipeIngredients + .tiny-dictation-controls,#cupboardItems + .tiny-dictation-controls,#literaryTitle + .tiny-dictation-controls').count(),0);
+ passed('Account names offer dictation, account numbers and My Writing do not, and meal inputs are unchanged');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

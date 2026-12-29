@@ -212,7 +212,10 @@
   };
   save.onclick=file;
   el('simpleNoteClose').onclick=()=>{const target=returnScreen;if(close()){notesFoodActions.redrawSimpleNotes();if(target&&target!=='wishlist')show(target);}};
+  document.addEventListener('tiny-field-voice-start',stopVoice);
   function startVoice(){
+    if(choice==='writing')return;
+    window.TinyVoiceFields?.stop();
     if(voice){try{voice.stop()}catch{stopVoice()}return;}
     const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!Recognition){status.textContent='Use your keyboard microphone to dictate into this note.';body.focus();return;}

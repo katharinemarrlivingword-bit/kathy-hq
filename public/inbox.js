@@ -93,7 +93,9 @@ function stopTaskSpeech(){
   const speech=taskSpeech;taskSpeech=undefined;taskEditDictate.textContent='Dictate details';
   if(speech){speech.onresult=speech.onend=speech.onerror=null;try{speech.abort()}catch{}}
 }
+document.addEventListener('tiny-field-voice-start',stopTaskSpeech);
 taskEditDictate.onclick=()=>{
+  window.TinyVoiceFields?.stop();
   if(savingTask||!taskEditor.open)return;
   if(taskSpeech){stopTaskSpeech();taskEditStatus.textContent='Dictation finished. Review before saving.';return;}
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;

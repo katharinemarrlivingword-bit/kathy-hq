@@ -52,6 +52,7 @@
     }
   }
   function beginVoice() {
+    window.TinyVoiceFields?.stop();
     cancelVoice();
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
@@ -1160,6 +1161,7 @@
   element('bankSearch').oninput=drawList;
   personalSearch.oninput=drawList;
   document.querySelectorAll('[data-note-view]').forEach(button=>button.onclick=()=>button.dataset.noteView==='bank'?openNotes(true):openNotes(false,true,button.dataset.noteView));
+  document.addEventListener('tiny-field-voice-start',cancelVoice);
   document.addEventListener('screen-shown',event=>{
     if(event.target.id!=='wishlist'&&voiceSession)cancelVoice();
   },true);
