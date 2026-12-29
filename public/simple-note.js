@@ -13,7 +13,8 @@
   const recipeValid=()=>!!(recipeTitle.value.trim()&&(body.value.trim()||ingredients.value.trim()));
   const savedFields=note=>{
     const recipe=note.simpleCapture.recipe||note.simpleCapture.recipeDraft;
-    return {body:note.lines.map(l=>l.text).join('\n'),destination:recipe?'recipe':note.simpleCapture.destination,bullets:note.simpleCapture.bullets,date:note.simpleCapture.date||'',scope:note.simpleCapture.scope||'personal',relatedId:note.relatedId||'',...(recipe?{recipeMode:true,recipeTitle:recipe.title,ingredients:recipe.ingredients}:{})};
+    const draftChoice=note.simpleCapture.draftChoice;
+    return {body:note.lines.map(l=>l.text).join('\n'),destination:recipe?'recipe':draftChoice?.destination||note.simpleCapture.destination,bullets:note.simpleCapture.bullets,date:note.simpleCapture.date||'',scope:draftChoice?.scope??note.simpleCapture.scope??'personal',relatedId:note.relatedId||draftChoice?.relatedId||'',...(recipe?{recipeMode:true,recipeTitle:recipe.title,ingredients:recipe.ingredients}:{})};
   };
   function edits(){try{return JSON.parse(localStorage.getItem(draftKey)||'{}')}catch{return {}}}
   function protectEdit(){
@@ -45,7 +46,7 @@
     el('simpleNoteLinkRow').hidden=!relatedGroup;
     el('simpleNoteScopeRow').hidden=choice!=='reference';
     scope.disabled=link.disabled=!!baseline&&baseline.simpleCapture.destination!=='draft';
-    el('simpleNoteDateRow').hidden=['recipe','groceries'].includes(choice)||!!baseline&&baseline.simpleCapture.destination!=='draft'&&!TinySimpleNote.taskDestination(choice);
+    el('simpleNoteDateRow').hidden=choice!=='draft'&&!TinySimpleNote.taskDestination(choice);
     el('simpleNoteBullets').setAttribute('aria-pressed',String(bullets));
     el('simpleNoteDictate').hidden=choice==='writing';
     const recipeMode=choice==='recipe',filed=!!baseline&&baseline.simpleCapture.destination!=='draft';
@@ -63,17 +64,17 @@
     link.value=id;
   }
   function restore(f){
-    body.value=f.body;choice=f.destination;bullets=!!f.bullets;scope.value=f.scope||'personal';date.value=f.date||'';
+    body.value=f.body;choice=f.destination;bullets=!!f.bullets;scope.value=f.scope??'personal';date.value=f.date||'';
     recipeTitle.value=f.recipeTitle||'';ingredients.value=f.ingredients||'';
     relatedGroup='';if(choice==='client-note'||choice==='contractor-note')fillLinks(choice==='client-note'?'clients':'contractors',f.relatedId);
   }
-  function open(id,destination){
-    if(!notesFoodActions.prepareSimpleCapture())return false;
+  function open(id,destination,options={}){
+    if(!notesFoodActions.prepareSimpleCapture(options.keepView))return false;
     const n=id&&notesFoodActions.read('notes')[id];
     if(id&&(!n?.simpleCapture||n.deleted||(n.filed&&!TinySimpleNote.taskDestination(n.simpleCapture.destination)&&!['recipe','groceries'].includes(n.simpleCapture.destination))))return false;
     active=id||'personal-note:'+crypto.randomUUID();baseline=n||undefined;taskBaseline=taskFor();recipeBaseline=recipeFor();createdDate=n?.simpleCapture.createdDate||todayKey();
     dirty=false;pending=false;status.textContent='';
-    restore(n?savedFields(n):{body:'',destination:['recipe','groceries'].includes(destination)?destination:'draft',bullets:false});
+    restore(n?savedFields(n):{body:'',destination:buttons.some(b=>b.dataset.simpleFile===destination)?destination:'draft',bullets:false,scope:options.scope??'personal',relatedId:options.relatedId||''});
     if(n&&TinySimpleNote.taskDestination(choice)&&taskBaseline)date.value=taskDateKey(taskBaseline.dueDate)||'';
     initialFields=fields();
     const unfinished=edits()[active];
@@ -96,8 +97,8 @@
     if(baseline&&baseline.simpleCapture.destination!=='draft')return protectEdit();
     if(!equal(current(),baseline)){status.textContent='A newer saved note exists. Copy your text before leaving.';return false;}
     try{
-      const n=TinySimpleNote.record(baseline,{...fields(),destination:'draft'}, {},Date.now(),createdDate);
-      if(!notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[active]:n},status,'Draft saved in Notes.'))return false;
+      const n=TinySimpleNote.record(baseline,{...fields(),draftDestination:choice,destination:'draft'}, {},Date.now(),createdDate);
+      if(!notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[active]:n},status,'Saved in Inbox and Notes.'))return false;
       baseline=n;dirty=false;notesFoodActions.redrawSimpleNotes();return true;
     }catch(e){status.textContent=e.message;return false;}
   }
@@ -157,7 +158,15 @@
     }catch{status.textContent='Could not finish saving. Your original note is kept; try again.';}
     finally{pending=false;}
   }
-  el('simpleNewNote').onclick=()=>open();
+  // Every general capture starts here. Category tabs preselect a destination;
+  // no new note is filed until the user chooses the existing Save as option.
+  function captureFromNotes(voice=false){
+    const view=panel.closest('.screen').dataset.activeNoteView;
+    const presets={writing:'writing',bank:'brain-bank',client:'client-note',supplier:'contractor-note','work-reference':'reference',personal:'reference'};
+    if(open(undefined,presets[view],{keepView:true,scope:view==='work-reference'?'work':'personal'})&&voice&&choice!=='writing')startVoice();
+  }
+  el('simpleNewNote').onclick=()=>captureFromNotes();
+  el('newVoiceNote').onclick=()=>captureFromNotes(true);
   body.oninput=recipeTitle.oninput=ingredients.oninput=changed;date.oninput=scope.onchange=link.onchange=()=>{
     if(choice==='draft'){if(body.value.trim())persistDraft();return;}
     if(baseline&&baseline.simpleCapture.destination!=='draft')changed();
@@ -178,7 +187,9 @@
       if(combined.length>20000){status.textContent='This recipe is too long to combine into one note. Save it as a recipe or shorten the text first.';return;}
       body.value=combined;recipeTitle.value=ingredients.value='';
     }
-    const enteringRecipe=d==='recipe'&&choice!=='recipe';
+    const sameChoice=choice===d;
+    const enteringRecipe=d==='recipe'&&!sameChoice;
+    if(sameChoice&&((relatedGroup&&link.value)||(d==='reference'&&scope.value))){if(d==='reference'||d==='client-note'||d==='contractor-note'){file();return;}}
     choice=d;relatedGroup='';
     if(d==='recipe'){
       if(enteringRecipe)recipeTitle.value=TinySimpleNote.title(body.value);
@@ -191,7 +202,7 @@
   };
   save.onclick=file;
   el('simpleNoteClose').onclick=()=>{if(close())notesFoodActions.redrawSimpleNotes();};
-  el('simpleNoteDictate').onclick=()=>{
+  function startVoice(){
     if(voice){try{voice.stop()}catch{stopVoice()}return;}
     const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!Recognition){status.textContent='Use your keyboard microphone to dictate into this note.';body.focus();return;}
@@ -207,7 +218,8 @@
       r.onerror=()=>{if(voice===r){stopVoice();status.textContent='Dictation stopped. Use your keyboard microphone or type.';}};
       r.start();el('simpleNoteDictate').textContent='Stop dictation';status.textContent='Listening…';
     }catch{stopVoice();status.textContent='Dictation unavailable. Use your keyboard microphone.';}
-  };
+  }
+  el('simpleNoteDictate').onclick=startVoice;
   document.addEventListener('screen-shown',e=>{if(e.target.id!=='wishlist'&&active)close();},true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
   window.addEventListener('pagehide',stopVoice);

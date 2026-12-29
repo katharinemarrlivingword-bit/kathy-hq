@@ -20,6 +20,20 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
    }
    await button.click();
  }
+ // Historical editor paths are exercised with synthetic records; new capture
+ // must never rely on the removed legacy launchers.
+ const legacyNewNote=async(title='')=>{assert.equal(await page.evaluate(title=>notesFoodActions.openPersonalDraft(title),title),true);};
+ const legacyThought=async text=>{
+   assert.equal(await page.evaluate(text=>{const id=crypto.randomUUID();return notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[id]:{title:'',lines:[{text,style:'text',checked:false}],pinned:false,edited:Date.now(),category:'inbox'}},document.createElement('p'),'synthetic legacy thought');},text),true);
+ };
+ const captureDraft=async text=>{
+   await page.locator('#simpleNewNote').click();await page.locator('#simpleNoteText').fill(text);
+   assert.match(await page.locator('#simpleNoteStatus').innerText(),/Inbox and Notes/);
+   await page.locator('#simpleNoteClose').click();
+ };
+ const personalReference=async()=>{
+   await page.locator('#simpleNoteComposer [data-simple-file=reference]').click();await page.locator('#simpleNoteScope').selectOption('personal');await page.locator('#simpleNoteClose').click();
+ };
  const errors=[];
  page.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR '+String(e).slice(0,350))});
  // Every backend call is stubbed at localhost; no live account or user data.
@@ -55,19 +69,19 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await goTab('#headerBank');assert.ok(await page.locator('#brainBankList').getByText('Former pinned bank',{exact:true}).isVisible());assert.ok(await page.locator('#brainBankList').getByText('Regular bank',{exact:true}).isVisible());assert.equal(await page.locator('#bankPinned,#notePin').count(),0);
  await goTab('[data-screen=wishlist]');assert.ok(await page.locator('#noteList').getByText('Former pinned inbox',{exact:true}).isVisible());passed('Former pinned notes remain in original lists with no pin UI');
  await goTab('[data-screen=home]');await goTab('[data-personal-notes]');assert.ok(await page.locator('#personalNotes').isVisible());assert.ok(!(await page.locator('#noteList').isVisible()));
- await page.locator('#newPersonalNote').click();await page.locator('#noteLines textarea').fill('My private text test');await page.locator('#saveClose').click();
+ await page.locator('#simpleNewNote').click();await page.locator('#simpleNoteText').fill('My private text test');await personalReference();
  assert.ok(await page.locator('#personalNotesList').getByText('My private text test',{exact:true}).isVisible());
  let stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes);
  assert.equal(Object.keys(stored).filter(x=>x.startsWith('personal-note:')).length,1);assert.equal(stored['old-bank'].title,'Former pinned bank');passed('Dedicated Notes create/save uses existing storage and preserves old records');
- await page.locator('#newVoiceNote').click();assert.ok(await page.locator('#stopNoteVoice').isVisible());
+ await page.locator('#newVoiceNote').click();assert.equal(await page.locator('#simpleNoteDictate').textContent(),'Stop dictation');
  await page.evaluate(()=>window.__voice.result('Dictated synthetic text'));
- await page.locator('#stopNoteVoice').click();assert.ok(await page.locator('#saveClose').isEnabled());assert.equal(await page.locator('#noteLines textarea').inputValue(),'Dictated synthetic text');
- await page.locator('#saveClose').click();assert.ok(await page.locator('#personalNotesList').getByText('Dictated synthetic text',{exact:true}).isVisible());
+ await page.locator('#simpleNoteDictate').click();assert.equal(await page.locator('#simpleNoteText').inputValue(),'Dictated synthetic text');
+ await personalReference();assert.ok(await page.locator('#personalNotesList').getByText('Dictated synthetic text',{exact:true}).isVisible());
  passed('One-button voice note starts injected speech recognition; final transcript saves text only');
  // Voice navigation must cancel the mock and ignore subsequent stale events.
  await page.locator('#newVoiceNote').click();await goTab('[data-screen=home]');assert.equal(await page.evaluate(()=>window.__voice.aborted),true);passed('Voice stops on navigation');
  await goTab('[data-personal-notes]');await page.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined});
- await page.locator('#newVoiceNote').click();assert.match(await page.locator('#noteDictationStatus').innerText(),/keyboard/);assert.ok(await page.locator('#noteLines textarea').isVisible());passed('Unsupported browser receives keyboard/typing fallback');
+ await page.locator('#newVoiceNote').click();assert.match(await page.locator('#simpleNoteStatus').innerText(),/keyboard/);assert.ok(await page.locator('#simpleNoteText').isVisible());passed('Unsupported browser receives keyboard/typing fallback');
  await goTab('[data-screen=home]');await page.setViewportSize({width:390,height:844});await page.waitForTimeout(100);
  const mobile=await page.evaluate(()=>({viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,rows:[...document.querySelectorAll('.tiny-tab-row')].map(r=>({client:r.clientWidth,scroll:r.scrollWidth,buttons:[...r.querySelectorAll('button:not([hidden])')].map(b=>b.getBoundingClientRect().height)}))}));
  assert.ok(mobile.scrollWidth<=mobile.viewport+2);assert.equal(mobile.rows.length,2);assert.equal(mobile.rows[0].buttons.length,4);assert.ok(mobile.rows.every(r=>r.client<=mobile.viewport&&r.buttons.every(h=>h>=42)));
@@ -367,17 +381,15 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  // Category tabs work on one set of notes, including original notes and thoughts.
  await goTab('[data-note-view=all]');
  assert.ok(await page.locator('#personalNotesList').getByText('Former pinned bank',{exact:true}).isVisible());
- assert.ok(await page.locator('#captureText').isVisible());
- await page.locator('#captureText').fill('Synthetic unified thought');
- await page.locator('#capture button[type=submit]').click();
- await page.locator('#saveClose').click();
+ assert.equal(await page.locator('#captureText,#newPersonalNote').count(),0);
+ await captureDraft('Synthetic unified thought');
  assert.ok(await page.locator('#personalNotesList').getByText('Synthetic unified thought',{exact:true}).isVisible());
  await goTab('[data-screen=wishlist]');
  assert.ok(await page.locator('#noteList').getByText('Synthetic unified thought',{exact:true}).isVisible());
  const categories=[['writing','Writing draft'],['brain-dump','Dump note'],['personal','Personal note'],['client','Client note'],['supplier','Supplier note'],['work-reference','Reference note']];
  for(const [category,content] of categories){
    await goTab('[data-note-view=all]');
-   await page.locator('#newPersonalNote').click();
+   await legacyNewNote();
    await page.locator('#noteLines textarea').fill(content);
    await page.locator('#noteCategories input[value="'+category+'"]').check();
    if(category==='client')await page.locator('#noteLinkedRecord').selectOption('client-sample');
@@ -405,15 +417,15 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(library['old-bank'].pinned);
  passed('All six categories, one-copy library, thought review, client and supplier linking and existing notes');
  await page.setViewportSize({width:390,height:844});
- await goTab('[data-note-view=all]');await page.locator('#newPersonalNote').click();
- assert.ok(await page.locator('#noteCategories').isVisible());
+ await goTab('[data-note-view=all]');await page.locator('#simpleNewNote').click();
+ assert.ok(await page.locator('.simple-note-choices').isVisible());
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  await goTab('[data-screen=work]');
  assert.equal(await page.locator('#work #capture,#work #dailyGuide,#work #monthEndQueryForm').count(),0);
  passed('Category controls fit phone viewport; Work remains agenda-only');
  // Optional suggestions neither silently classify nor duplicate notes.
  await goTab('[data-note-view=all]');
- await page.locator('#newPersonalNote').click();
+ await legacyNewNote();
  await page.locator('#noteLines textarea').fill('Call Sample Client about a quote');
  assert.match(await page.locator('#noteCategorySuggestion').innerText(),/Sample Client/);
  assert.ok(await page.locator('#noteCategories input[value=personal]').isChecked());
@@ -461,10 +473,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Waiting for creates, edits, completes, reopens and stays isolated from ordinary notes on mobile');
  // The normal Inbox tab always shows all unfiled Thoughts, even after a skipped review.
  await goTab('[data-note-view=all]');
- await page.locator('#captureText').fill('Synthetic thought to find again');
- await page.locator('#capture button[type=submit]').click();
- assert.match(await page.locator('#captureStatus').innerText(),/Inbox and All notes/);
- await page.locator('#saveClose').click();
+ await captureDraft('Synthetic thought to find again');
  await goTab('[data-screen=wishlist]');
  assert.ok(await page.locator('#noteList').getByText('Synthetic thought to find again',{exact:true}).isVisible());
  const countBeforeReview=await page.locator('#noteList .note-inline-card').count();
@@ -514,9 +523,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Tomorrow outfit shows photos at the top, stored once, and fits on mobile');
  // File an existing Thought into Waiting for without duplicating or losing the original.
  await goTab('[data-note-view=all]');
- await page.locator('#captureText').fill('Synthetic chase original Thought');
- await page.locator('#capture button[type=submit]').click();
- await page.locator('#saveClose').click();
+ await legacyThought('Synthetic chase original Thought');
  await goTab('[data-screen=wishlist]');
  const chase=page.locator('#noteList .note-inline-card').filter({hasText:'Synthetic chase original Thought'});
  // Open and cancel to verify no filing takes place without an explicit save.
@@ -552,8 +559,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('An Inbox Thought can be cancelled, filed into Waiting for, found, and returned without copying or changing its original content');
  // Search can also locate a normal filed note, with no reliance on the current Inbox filter.
  await goTab('[data-note-view=all]');
- await page.locator('#captureText').fill('Synthetic searchable filed thought');
- await page.locator('#capture button[type=submit]').click();await page.locator('#saveClose').click();
+ await legacyThought('Synthetic searchable filed thought');
  await goTab('[data-screen=wishlist]');
  const filedRow=page.locator('#noteList .note-inline-card').filter({hasText:'Synthetic searchable filed thought'});
  await filedRow.getByRole('button',{name:'Done',exact:true}).click();
@@ -633,7 +639,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  // Writing includes notes categorised Writing even when not named with the default prefix.
  await goTab('[data-note-view=writing]');
  assert.ok(!(await page.locator('#newVoiceNote').isVisible()));
- await page.locator('#newPersonalNote').click();
+ await legacyNewNote('Writing · ');
  await page.locator('#bankNoteTitle').fill('Synthetic short story');
  await page.locator('#noteLines textarea').fill('My own first paragraph.');
  assert.ok(!(await page.locator('#noteVoiceControls').isVisible()));
@@ -1076,6 +1082,37 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.deepEqual(await page.evaluate(()=>tickTickGroceries.items),['2 onions','1 litre milk','2 eggs']);
  assert.deepEqual(await page.evaluate(()=>({weeks:notesFoodActions.read('weeks'),shopping:notesFoodActions.read('shopping'),recipes:notesFoodActions.read('recipes')})),groceryBefore);
  passed('Groceries file immediately, merge singular and plural quantities, edit the original note without duplicates, retain check/undo and leave the remote list and meal plans untouched');
+ // New capture, task shortcut and Inbox review all share one composer.
+ await goTab('[data-note-view=all]');
+ assert.equal(await page.locator('#noteCaptureActions button:visible').count(),2);
+ assert.equal(await page.locator('#capture,#newPersonalNote').count(),0);
+ await captureDraft('Synthetic review one-note pathway');
+ await goTab('[data-screen=wishlist]');
+ await page.locator('#noteSearch').fill('Synthetic review one-note pathway');
+ const unifiedRow=page.locator('#noteList .note-inline-card').filter({hasText:'Synthetic review one-note pathway'});
+ assert.equal(await unifiedRow.locator('button').count(),1);
+ await page.locator('#startInboxReview').click();
+ await page.locator('#noteSearch').fill('Synthetic review one-note pathway');
+ await unifiedRow.getByRole('button',{name:'Open and file note: Synthetic review one-note pathway'}).click();
+ assert.equal(await simpleBody.inputValue(),'Synthetic review one-note pathway');
+ assert.ok(await page.locator('#skipInboxReview').isVisible());
+ await fileSimple('work-task');await simple.locator('#simpleNoteClose').click();
+ assert.ok(await page.locator('#skipInboxReview').isVisible());
+ assert.equal(await unifiedRow.count(),0);
+ assert.equal(await page.evaluate(()=>readCapturedInbox().filter(t=>t.title==='Synthetic review one-note pathway').length),1);
+ await goTab('[data-screen=all-home-tasks]');
+ await page.locator('#all-home-tasks [data-cabinet-new=personal-task]').click();assert.ok(await simple.isVisible());
+ await simpleBody.fill('Synthetic task from unified shortcut');await fileSimple('personal-task');await simple.locator('#simpleNoteClose').click();
+ assert.equal(await page.evaluate(()=>readCapturedInbox().filter(t=>t.title==='Synthetic task from unified shortcut').length),1);
+ await goTab('[data-note-view=writing]');
+ await page.locator('#simpleNewNote').click();assert.equal(await simple.locator('[data-simple-file=writing]').getAttribute('aria-pressed'),'true');
+ assert.equal(await simple.locator('#simpleNoteDictate').isVisible(),false);
+ await simpleBody.fill('Synthetic unfinished typed writing');await simple.locator('#simpleNoteClose').click();
+ await goTab('[data-note-view=all]');await page.locator('#personalNotesList .note-row').filter({hasText:'Synthetic unfinished typed writing'}).click();
+ assert.equal(await simple.locator('#simpleNoteDictate').isVisible(),false);await fileSimple('writing');await simple.locator('#simpleNoteClose').click();
+ await goTab('[data-note-view=writing]');assert.ok(await page.locator('#personalNotesList .note-row').filter({hasText:'Synthetic unfinished typed writing'}).isVisible());
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ passed('Unified note, automatic text-only voice capture, task shortcut, one-action Inbox filing and typed writing drafts share the same editor');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

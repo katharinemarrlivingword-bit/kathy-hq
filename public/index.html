@@ -626,7 +626,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
       <div class="tasklist compact-diary" id="diaryEvents"><div class="empty">Loading today’s diary…</div></div>
       </section>
       <div class="calendar-recovery" id="todayCalendarRecovery"></div>
-      <section class="cabinet-quick-actions" aria-label="Quick Add"><h3><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#plus"></use></svg>Quick Add</h3><div><button type="button" data-cabinet-new="task"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#check"></use></svg><span>Task</span></button><a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#calendar"></use></svg><span>Appointment</span></a><button type="button" data-cabinet-new="note"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Note</span></button></div></section>
+      <section class="cabinet-quick-actions" aria-label="Quick Add"><h3><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#plus"></use></svg>Quick Add</h3><div><a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#calendar"></use></svg><span>Appointment</span></a><button type="button" data-cabinet-new="note"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Note</span></button></div></section>
     </article>
     <aside class="cabinet-sidebar" aria-label="Today overview">
       <section class="cabinet-glance"><h3><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#chart"></use></svg>At a Glance</h3><div><button type="button" data-go="calendar"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#calendar"></use></svg><strong data-cabinet-count="todayAppointments">—</strong><span>Appointments</span></button><button type="button" data-go="all-tasks"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#check"></use></svg><strong data-cabinet-count="todayTasks">—</strong><span>Tasks</span></button><button type="button" data-go="food"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#cutlery"></use></svg><span>Meal Plans</span></button><button type="button" data-go="shopping"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#basket"></use></svg><span>Shopping</span></button></div></section>
@@ -728,10 +728,12 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 </section>
 <section class="screen task-overview compact-tasks" id="all-work-tasks">
   <h2>Work Tasks</h2>
+  <div class="notes-actions"><button type="button" class="action-button" data-cabinet-new="work-task">Add task</button></div>
   <section><h3>With deadlines</h3><div class="tasklist" id="datedWorkTasks"></div></section>
 </section>
 <section class="screen task-overview compact-tasks" id="undated-work-tasks" data-work-page>
   <h2>Work undated tasks</h2>
+  <div class="notes-actions"><button type="button" class="action-button" data-cabinet-new="work-task">Add task</button></div>
   <section><div class="tasklist" id="undatedWorkTasks"></div></section>
 </section>
 <section class="screen" id="properties" data-work-page><h2>Properties</h2><div class="crm-directory" data-directory="properties"></div></section><section class="screen" id="inspections" data-work-page><h2>Inspections</h2><p class="note">From Google Calendar · Next 30 days</p><div class="calendar-recovery" id="inspectionCalendarRecovery"></div><div class="tasklist compact-diary" id="inspectionEvents" aria-live="polite"><div class="empty">Loading inspections…</div></div></section><section class="screen" id="changeovers" data-work-page><h2>Changeovers</h2><p class="note">From Google Calendar · Next 30 days</p><div class="tasklist compact-diary" id="changeoverEvents"></div></section><section class="screen" id="contractors" data-work-page><h2>Contractors</h2><div class="crm-directory" data-directory="contractors"></div></section><section class="screen" id="clients" data-work-page><h2>Clients</h2><div class="crm-directory" data-directory="clients"></div><details class="panel crm-import" hidden>
@@ -799,10 +801,12 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   </details>
 </section><section class="screen task-overview compact-tasks" id="all-home-tasks" data-home-page>
   <h2>Personal Tasks</h2>
+  <div class="notes-actions"><button type="button" class="action-button" data-cabinet-new="personal-task">Add task</button></div>
   <section><h3>With deadlines</h3><div class="tasklist" id="datedHomeTasks"></div></section>
 </section>
 <section class="screen task-overview compact-tasks" id="undated-home-tasks" data-home-page>
   <h2>Personal undated tasks</h2>
+  <div class="notes-actions"><button type="button" class="action-button" data-cabinet-new="personal-task">Add task</button></div>
   <section><div class="tasklist" id="homeTaskList"></div></section>
 </section>
 <section class="screen cabinet-dashboard compact-tasks" id="all-tasks">
@@ -852,8 +856,8 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
     <p id="otherShoppingStatus" class="note" role="status"></p>
   </form></details>
 </section><section class="screen cabinet-dashboard" id="wishlist">
-  <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Inbox</span></h2><button class="action-button cabinet-new-note" type="button" data-cabinet-new="note">Note</button></header>
-  <div class="notes-actions"><button type="button" id="simpleNewNote" class="action-button">New note (simplified)</button></div>
+  <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Inbox</span></h2></header>
+  <div class="notes-actions" id="noteCaptureActions"><button type="button" id="simpleNewNote" class="action-button">New note</button><button type="button" id="newVoiceNote" class="action-button secondary-action">New voice note</button></div>
   <article class="panel note-editor simple-note" id="simpleNoteComposer" hidden>
     <div class="row"><h3>Your note</h3><button type="button" id="simpleNoteClose" class="secondary-action">Close</button></div>
     <div class="notes-actions"><button type="button" id="simpleNoteBullets" aria-pressed="false">Bullet list</button><button type="button" id="simpleNoteDictate">Dictate</button></div>
@@ -970,16 +974,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
     <button class="action-button secondary-action backup-link" id="noteViewOtherShopping" type="button" hidden>View Other Shopping</button>
   <section class="panel note-index" id="personalNotes" aria-labelledby="personalNotesTitle" hidden>
     <h3 id="personalNotesTitle">All notes</h3>
-<form class="capture thought-capture" id="capture">
-  <label for="captureText">Thought</label>
-  <div class="thought-entry">
-    <input id="captureText" placeholder="What’s in your head?" maxlength="4000" required>
-    <button type="submit">Save thought</button>
-  </div>
-</form>
-<p id="captureStatus" class="note task-action-message" role="status"></p>
-    <div class="notes-actions"><button type="button" id="newPersonalNote">New note</button><button type="button" id="newVoiceNote">New voice note</button><button type="button" id="splitBrainDump" data-brain-dump hidden>Split a brain dump into notes</button></div>
-    <p class="note">Voice uses your browser’s speech service, which may process audio online. Tiny saves text only.</p>
+    <div class="notes-actions"><button type="button" id="splitBrainDump" data-brain-dump hidden>Split a brain dump into notes</button></div>
     <label id="noteFilterRow" hidden>Filter by <select id="noteRecordFilter"></select></label>
     <input type="search" id="personalNoteSearch" aria-label="Search notes" placeholder="Search notes">
     <div id="personalNotesList" class="stack"></div>
@@ -1019,7 +1014,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   </template>
   <section class="panel note-index" id="brainBank" aria-labelledby="brainBankTitle">
     <h3 id="brainBankTitle">Brain Bank</h3>
-    <button class="aqua" id="newBank">+ New entry</button><input id="bankSearch" placeholder="Search Brain Bank" type="search" aria-label="Search Brain Bank">
+    <input id="bankSearch" placeholder="Search Brain Bank" type="search" aria-label="Search Brain Bank">
 <h3>Saved for later</h3><div id="brainBankList" class="stack"></div><div id="parked"></div>
   </section>
   <details class="panel" id="oldWishList" hidden><summary>Saved Wish List items</summary><div id="oldWishListItems"></div></details>
@@ -1577,4 +1572,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=reading-fitness-1" defer></script><script src="/inbox.js?v=personal-tasks-1" defer></script><script src="/calendar.js?v=personal-tasks-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=grocery-capture-1" defer></script><script src="/crm-field-rules.js?v=1" defer></script><script src="/crm-number-rules.js?v=1" defer></script><script src="/crm.js?v=account-numbers-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=lifeflow-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=personal-tasks-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=grocery-capture-1" defer></script><script src="/simple-note.js?v=grocery-capture-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=reading-fitness-1" defer></script><script src="/inbox.js?v=personal-tasks-1" defer></script><script src="/calendar.js?v=personal-tasks-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=unified-entry-1" defer></script><script src="/crm-field-rules.js?v=1" defer></script><script src="/crm-number-rules.js?v=1" defer></script><script src="/crm.js?v=account-numbers-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=lifeflow-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=personal-tasks-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=unified-entry-1" defer></script><script src="/simple-note.js?v=unified-entry-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>

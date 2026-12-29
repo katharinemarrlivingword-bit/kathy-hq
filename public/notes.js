@@ -26,9 +26,6 @@
   let shareOrigin;
   let taskOrigin;
   const showTaskDiary = taskDiaryRenderer(element('noteTaskDiaryTitle'), element('noteTaskDiaryEvents'));
-  const thoughtForm = element('capture');
-  const thoughtInput = element('captureText');
-  const thoughtStatus = element('captureStatus');
   const copyStatus = element('noteCopyStatus');
   const numbersKey = 'kathy_note_whatsapp_shortcuts';
   const emptyLine = () => ({ text: '', style: 'text', checked: false });
@@ -53,14 +50,6 @@
       session.recognition.onresult = session.recognition.onend = session.recognition.onerror = session.recognition.onstart = null;
       try { session.recognition.abort(); } catch {}
     }
-  }
-  function newPersonal(voice = false) {
-    const view=screen.classList.contains('personalNotesView')?noteView:'all';
-    if (!openNotes(false, true, view)) return;
-    select('personal-note:' + crypto.randomUUID(),false,undefined,TinyNoteCategories.valid(view)?view:'personal');
-    focusLine(0);
-    editor.scrollIntoView({block:'start'});
-    if (voice && view!=='writing') beginVoice();
   }
   function beginVoice() {
     cancelVoice();
@@ -150,8 +139,6 @@
     try { voiceSession.recognition.stop(); }
     catch { cancelVoice(); voiceStatus.textContent = 'Dictation stopped. Review your text.'; }
   };
-  element('newPersonalNote').onclick = () => newPersonal(false);
-  element('newVoiceNote').onclick = () => newPersonal(true);
   let active;
   let draft;
   let noteView='all';
@@ -265,6 +252,7 @@
   reviewStart.onclick = reviewInbox;
   reviewEnd.onclick = stopReview;
   reviewSkip.onclick = () => {
+    if(notesFoodActions.closeSimpleCapture?.()===false)return;
     if (dirty && !save()) return;
     if (reviewCurrent) reviewSkipped.add(reviewCurrent);
     reviewCurrent = undefined;
@@ -381,22 +369,6 @@
     copyQueued = true;
     queueMicrotask(copyInbox);
   }
-
-  thoughtInput.oninput = () => { thoughtStatus.textContent = ''; };
-  thoughtForm.onsubmit = event => {
-    event.preventDefault();
-    const text = thoughtInput.value.trim();
-    if (!text) { thoughtInput.focus(); return; }
-    if(dirty&&!save()){thoughtStatus.textContent='Resolve the open note first. Your thought is still here.';return;}
-    const id = crypto.randomUUID();
-    const notes = { ...notesFoodActions.read('notes'), [id]: {...noteFromText(text, Date.now()),category:'inbox'} };
-    if (!notesFoodActions.update('notes', notes, thoughtStatus, 'Thought saved to Inbox and All notes.')) return;
-    thoughtForm.reset();
-    if (screen.classList.contains('active')) {
-      element('noteSearch').value = '';
-      select(id);
-    }
-  };
 
   function setNoteLayout(note) {
     if (note.brainBank && !note.title?.trim()) {
@@ -636,7 +608,7 @@
     drawNotePreview(button, id, note, deleted);
     button.onclick = () => {
       if (active !== id && dirty && !save()) return;
-      if (!deleted) { if(note.simpleCapture&&notesFoodActions.openSimpleCapture){notesFoodActions.openSimpleCapture(id);return;} select(id, true); return; }
+      if (!deleted) { if(note.simpleCapture&&notesFoodActions.openSimpleCapture){notesFoodActions.openSimpleCapture(id,undefined,{keepView:true});return;} select(id, true); return; }
       select(id);
       delete draft.deleted;
       if (save()) select(id, true);
@@ -653,9 +625,22 @@
     }
     noteList.querySelector(':scope > .note')?.remove();
     notes.forEach(([id, note], index) => {
-      let card = regularCards.get(id);
-      if (!card) {
+      let card=regularCards.get(id);
+      const simple=note.simpleCapture?.destination==='draft';
+      if(card&&card.dataset.simpleDraft!==String(simple)){card.remove();regularCards.delete(id);card=undefined;}
+      if(simple){
+        if(!card){
+          card=document.createElement('article');card.className='note-inline-card';card.dataset.simpleDraft='true';
+          const button=document.createElement('button');button.type='button';button.className='note-row';
+          button.onclick=()=>notesFoodActions.openSimpleCapture?.(id,undefined,{keepView:true});
+          card.append(button);regularCards.set(id,card);
+        }
+        const button=card.firstElementChild;
+        drawNotePreview(button,id,note);
+        button.setAttribute('aria-label','Open and file note: '+(note.title||'Untitled note'));
+      }else if(!card){
         card = element('unfiledNoteCard').content.firstElementChild.cloneNode(true);
+        card.dataset.simpleDraft='false';
         const preview = document.createElement('div');
         drawInboxRow(preview,id,note);
         preview.id = 'unfiled-note-' + encodeURIComponent(id);
@@ -918,7 +903,7 @@
       } else {
         clearEditor();
         filedStatus.textContent = message;
-        document.querySelector('#wishlist [data-cabinet-new="note"]').focus();
+        element('simpleNewNote').focus();
       }
     } catch {
       feedback.textContent = 'Could not save your task. Try again.';
@@ -926,13 +911,7 @@
   };
 
   for (const button of document.querySelectorAll('[data-cabinet-new]')) {
-    button.addEventListener('click', () => {
-      if (dirty && !save()) return;
-      const task=button.dataset.cabinetNew==='task';
-      if(!openNotes(false,!task))return;
-      select(task?crypto.randomUUID():'personal-note:'+crypto.randomUUID(),!task,undefined,task?undefined:'personal');
-      if (task) openTaskForm(editor.querySelector('[data-note-destination="home-tasks"]'), '');
-    });
+    button.addEventListener('click', () => notesFoodActions.openSimpleCapture?.(undefined,button.dataset.cabinetNew));
   }
 
   element('noteTaskCancel').onclick = () => {
@@ -1118,7 +1097,6 @@
     const title=bank?'Brain Bank':personal?(noteView==='all'?'Notes':TinyNoteCategories.labels[noteView]):'Inbox';
     screen.querySelector('h2 span').textContent=title;
     element('personalNotesTitle').textContent=noteView==='all'?'All notes':title;
-    thoughtForm.hidden=thoughtStatus.hidden=!personal||noteView!=='all';
     element('splitBrainDump').hidden=!(personal&&noteView==='brain-dump');
     element('noteSearch').value=element('bankSearch').value=personalSearch.value='';
     recordFilter.replaceChildren();
@@ -1129,7 +1107,14 @@
     window.scrollTo(0,0);
     return true;
   }
-  notesFoodActions.prepareSimpleCapture=()=>openNotes(false,true,'all');
+  notesFoodActions.prepareSimpleCapture=keepView=>{
+    if(!keepView||!screen.classList.contains('active'))return openNotes(false,true,'all');
+    // Open within the current Inbox review or Notes category. Keep the pass,
+    // filter and search intact instead of sending Kathy back to All notes.
+    if(notesFoodActions.closeSimpleCapture?.()===false)return false;
+    if(dirty&&!save())return false;
+    clearEditor();drawList();return true;
+  };
   notesFoodActions.redrawSimpleNotes=drawList;
   // Existing personal logs and writing use the same library and IDs.
   notesFoodActions.openPersonalDraft=title=>{
@@ -1182,12 +1167,7 @@
   window.addEventListener('pagehide',cancelVoice);
   document.querySelectorAll('[data-bank]').forEach(b=>b.onclick=()=>openNotes(true));
   document.querySelector('[data-screen="wishlist"]').onclick=()=>openNotes(false);
-  element('newBank').onclick=()=>{
-    if(dirty && !save())return;
-    select(crypto.randomUUID(),true);
-    draft.brainBank=true;
-    drawBankTitle();drawList();
-  };
+
   element('noteDate').onchange=e=>{
     draft.manualDate=true;
     draft.inboxDue=e.target.value||'';

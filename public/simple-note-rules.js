@@ -32,6 +32,7 @@ const TinySimpleNote=(()=>{
     if(taskDestination(destination)||destination==='groceries')result.filed=true;
     if(destination==='writing')result.writingDate=old?.writingDate||day;
     if(recipeDraft)result.simpleCapture.recipeDraft={title:recipeTitle,ingredients};
+    if(destination==='draft'&&Object.hasOwn(categories,fields.draftDestination)&&fields.draftDestination!=='draft')result.simpleCapture.draftChoice={destination:fields.draftDestination,scope,relatedId};
     if(destination==='recipe'){
       result.filed=true;
       result.simpleCapture.recipe={title:recipeTitle.trim(),ingredients};

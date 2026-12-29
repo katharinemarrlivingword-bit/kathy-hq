@@ -63,3 +63,11 @@ test('Recipe drafts retain title and ingredients even when instructions are stil
  assert.throws(()=>r.recipe('id',{...f,destination:'recipe',ingredients:''}));
  const recipe=r.recipe('id',{...f,destination:'recipe'});assert.equal(recipe.method,'');assert.equal(recipe.ingredients,'1 tomato');
 });
+
+test('Unfiled drafts keep the chosen destination without filing or losing typed content',()=>{
+ const n=r.record(undefined,{body:'My unfinished story',destination:'draft',draftDestination:'writing'},crm,1,day);
+ assert.equal(n.category,'inbox');assert.equal(n.filed,undefined);assert.equal(n.simpleCapture.destination,'draft');assert.equal(n.simpleCapture.draftChoice.destination,'writing');
+ const decoded=unpackSyncData(packSyncData({notes:{n}},[])).food.notes.n;
+ assert.deepEqual(decoded,n);
+ const filed=r.record(n,{body:n.lines[0].text,destination:'writing'},crm,2,day);assert.equal(filed.simpleCapture.draftChoice,undefined);assert.equal(filed.category,'writing');
+});
