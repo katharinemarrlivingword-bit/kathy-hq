@@ -23,13 +23,14 @@ test('New Home start and all five requested workflows have local navigation',()=
 test('Brain dump splits into independent nonempty lines without rewriting words',()=>{
   assert.deepEqual(splitDump('  Call Mick\n\nBuy bread\r\n  Work on quotes  '),['Call Mick','Buy bread','Work on quotes']);
   assert.deepEqual(splitDump('  \n  '),[]);
-  assert.match(notes,/notes\[crypto\.randomUUID\(\)\]=\{\.\.\.noteFromText\(text,edited\+i\),category:\x27brain-dump\x27\}/);
+  assert.match(notes,/notes\[crypto\.randomUUID\(\)\]=\{\.\.\.TinySimpleNote\.record\(undefined,\{body:text,destination:'draft'\}/);
+  assert.match(notes,/category:'brain-dump'/);
   assert.match(notes,/notesFoodActions\.update\('notes',notes,dumpStatus/);
 });
 test('Review prioritises due dates, retains every record and never mutates its input',()=>{
-  const entries=[['a',{edited:2}],['b',{inboxDue:'2027-01-04',edited:4}],['c',{inboxDue:'2026-12-27',edited:8}],['d',{edited:1}]];
+  const entries=[['a',{edited:2}],['b',{inboxDue:'2027-01-04',edited:4}],['c',{inboxDue:'2026-12-27',edited:8}],['d',{edited:1}],['e',{edited:9,simpleCapture:{destination:'draft',date:'2026-12-28'}}]];
   const original=structuredClone(entries);
-  assert.deepEqual(dueOrder(entries,date=>date).map(([id])=>id),['c','b','d','a']);
+  assert.deepEqual(dueOrder(entries,date=>date).map(([id])=>id),['c','e','b','d','a']);
   assert.deepEqual(entries,original);
   assert.match(notes,/reviewSkipped\.add\(reviewCurrent\)/);
   assert.match(notes,/drawUnfiledNotes\(available\.filter\(\(\[id\]\)=>id===reviewCurrent\)/);

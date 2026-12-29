@@ -24,7 +24,7 @@ const TinySimpleNote=(()=>{
     const related=group&&crm[group]?.[relatedId];
     if(group&&!related)throw Error('Choose an existing '+(group==='clients'?'client':'contractor')+'.');
     const result={...old,title:destination==='recipe'||recipeDraft?(recipeTitle.trim()||title(body)||'Recipe draft'):title(body,destination==='writing'),lines:[{text:body,style:'text',checked:false}],pinned:old?.pinned??false,edited:now,
-      category:destination==='reference'&&scope==='work'?'work-reference':categories[destination],categoryChosen:destination!=='draft',
+      category:destination==='draft'&&old?.category==='brain-dump'?'brain-dump':destination==='reference'&&scope==='work'?'work-reference':categories[destination],categoryChosen:destination!=='draft',
       simpleCapture:{version:1,destination,bullets:!!bullets,createdDate:old?.simpleCapture?.createdDate||day, ...(destination==='reference'?{scope}:{}),...((taskDestination(destination)||destination==='draft')?{date}:{})}};
     delete result.relatedId;delete result.relatedName;delete result.brainBank;delete result.inboxDue;delete result.filed;
     if(group){result.relatedId=relatedId;result.relatedName=related.name;}

@@ -274,9 +274,13 @@
     if (!thoughts.length) { dumpStatus.textContent='Write at least one thought.'; return; }
     if (thoughts.length>100) { dumpStatus.textContent='Keep this batch to 100 lines or fewer. Your draft is still here.'; return; }
     if (dirty && !save()) { dumpStatus.textContent='Resolve the open note before saving this dump.'; return; }
+    if(notesFoodActions.closeSimpleCapture?.()===false){dumpStatus.textContent='Resolve the open note before saving this dump.';return;}
     const notes={...notesFoodActions.read('notes')};
-    const edited=Date.now();
-    thoughts.forEach((text,i)=>{notes[crypto.randomUUID()]={...noteFromText(text,edited+i),category:'brain-dump'}});
+    const edited=Date.now(),day=todayKey();
+    // Only new split thoughts use the shared editor. Never convert an existing note.
+    thoughts.forEach((text,i)=>{
+      notes[crypto.randomUUID()]={...TinySimpleNote.record(undefined,{body:text,destination:'draft'}, {},edited+i,day),category:'brain-dump'};
+    });
     if(!notesFoodActions.update('notes',notes,dumpStatus,'Saved to Inbox.'))return;
     dumpText.value='';
     dumpDialog.close();
@@ -519,6 +523,7 @@
     if(notesFoodActions.read('notes')[id]?.simpleCapture&&notesFoodActions.openSimpleCapture)return notesFoodActions.openSimpleCapture(id);
     if (dirty && !save()) return;
     select(id);
+    if(field==='all'){focusLine(0);editor.scrollIntoView({block:'start'});return;}
     const groups = {
       title: [bankTitleField],
       details: [lines, editor.querySelector('.format'), element('noteAddLine')],
@@ -532,7 +537,7 @@
     focus?.focus();
     editor.scrollIntoView({block:'start'});
   }
-  function drawInboxRow(row,id,note) {
+  function drawInboxRow(row,id,note,actions=row.closest('.note-inline-card')?.querySelector('.legacy-note-shortcuts')) {
     row.className='task tinyRow inbox-note-task';
     const date=document.createElement('span');
     date.className='tiny-task-date';
@@ -542,11 +547,11 @@
     const title=document.createElement('strong');title.textContent=note.title||note.lines.find(line=>line.text.trim())?.text.split('\n')[0]||'Empty note';info.append(title);
     const details=note.lines.map(line=>line.text).join('\n').trim();
     if(details&&details!==title.textContent){const small=document.createElement('small');small.textContent=details;info.append(small);}
-    info.tabIndex=0;info.setAttribute('role','button');info.setAttribute('aria-label','Edit task title: '+title.textContent);
-    info.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openInboxField(id,'title')}};
-    row.onclick=e=>{if(!e.target.closest('button'))openInboxField(id,'title')};
-    const actions=document.createElement('div');actions.className='inbox-actions';
-    for(const [label,field] of [['Edit','details'],['Change date','date'],['Done','done']]){
+    info.tabIndex=0;info.setAttribute('role','button');info.setAttribute('aria-label','Open and file note: '+title.textContent);
+    info.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openInboxField(id,'all')}};
+    row.onclick=()=>openInboxField(id,'all');
+    actions?.replaceChildren();
+    for(const [label,field] of [['Change date','date'],['Done','done']]){
       const button=document.createElement('button');button.type='button';button.textContent=label;
       button.onclick=()=>{
         if(field!=='done'){openInboxField(id,field);return;}
@@ -559,9 +564,9 @@
           finishFiling(id,'Marked done.',row.closest('.note-inline-card'),true);
         } catch {filedStatus.textContent='Could not mark this done. Please try again.';}
       };
-      actions.append(button);
+      actions?.append(button);
     }
-    row.replaceChildren(date,info,actions);
+    row.replaceChildren(date,info);
   }
   function drawNotePreview(button, id, note, deleted = false) {
     if(button.classList.contains('inbox-note-task')){drawInboxRow(button,id,note);return;}
@@ -586,7 +591,7 @@
       tag.textContent=[categoryLabel(id,note),relatedName(note)].filter(Boolean).join(' · ');
       button.append(tag);
     }
-    const dueLabel = note.writingDate&&note.simpleCapture?.destination==='writing' ? new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'}).format(new Date(note.writingDate+'T12:00:00')) : noteDueLabel(note.inboxDue);
+    const dueLabel = note.writingDate&&note.simpleCapture?.destination==='writing' ? new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'}).format(new Date(note.writingDate+'T12:00:00')) : noteDueLabel(note.simpleCapture?.destination==='draft'?note.simpleCapture.date:note.inboxDue);
     if (dueLabel) {
       const due = document.createElement('small');
       due.className = 'note-due';
@@ -642,7 +647,7 @@
         card = element('unfiledNoteCard').content.firstElementChild.cloneNode(true);
         card.dataset.simpleDraft='false';
         const preview = document.createElement('div');
-        drawInboxRow(preview,id,note);
+        drawInboxRow(preview,id,note,card.querySelector('.legacy-note-shortcuts'));
         preview.id = 'unfiled-note-' + encodeURIComponent(id);
         card.setAttribute('aria-labelledby', preview.id);
         card.prepend(preview);
@@ -790,7 +795,7 @@
       // Keep confirmation in its own status region, never in another note's card.
       if (!holdPosition) return;
       if (next?.isConnected) window.scrollBy(0, next.getBoundingClientRect().top - top);
-      (nearby?.querySelector('[data-note-destination="work-undated"]') || element('noteSearch'))
+      (nearby?.querySelector('.note-row,.tinyInfo[role="button"]') || element('noteSearch'))
         .focus({ preventScroll: true });
     };
   }

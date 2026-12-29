@@ -71,3 +71,14 @@ test('Unfiled drafts keep the chosen destination without filing or losing typed 
  assert.deepEqual(decoded,n);
  const filed=r.record(n,{body:n.lines[0].text,destination:'writing'},crm,2,day);assert.equal(filed.simpleCapture.draftChoice,undefined);assert.equal(filed.category,'writing');
 });
+
+test('Split brain dump drafts stay in Brain dump while edited, then move only when filed',()=>{
+ const original={...make('draft'),category:'brain-dump'};
+ const changed=make('draft',{body:'Edited thought',date:day},original);
+ assert.equal(changed.category,'brain-dump');assert.equal(changed.simpleCapture.date,day);
+ assert.equal(original.lines[0].text,'First line\nSecond line');
+ assert.equal(make('reference',{scope:'personal'},changed).category,'personal');
+ assert.equal(make('brain-bank',{},changed).brainBank,true);
+ const restored=unpackSyncData(packSyncData({notes:{changed}},[])).food.notes.changed;
+ assert.deepEqual(restored,changed);
+});

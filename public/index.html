@@ -541,8 +541,12 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 .tiny-inline{display:flex!important;align-items:center;gap:6px}
 .tiny-clock,.tiny-greek-word{font-size:clamp(34px,7vw,52px);font-weight:750;text-align:center;margin:8px 0}
 #dailyGuide [hidden],#fitness [hidden],#fitnessTimerPanel[hidden],#greekAnswer[hidden],#greekStopSpeaking[hidden],#greekHeard[hidden]{display:none!important}
-#wishlist.inboxReview:not(.bankView):not(.personalNotesView) .note-inline-card .note-destinations{display:flex!important;flex-wrap:wrap;gap:5px}
-#wishlist.inboxReview:not(.bankView):not(.personalNotesView) .note-inline-card [data-note-destination="backburner"]{display:inline-flex!important}
+#wishlist .legacy-note-actions[open] .note-destinations{display:flex!important;flex-wrap:wrap;gap:5px}
+#wishlist .legacy-note-actions{margin:4px 8px 8px}
+#wishlist .legacy-note-actions>summary,#simpleNoteMore>summary{cursor:pointer;padding:8px 0;font-size:13px}
+#wishlist .legacy-note-shortcuts{display:flex;flex-wrap:wrap;gap:6px}
+#wishlist .inbox-note-task{grid-template-columns:auto minmax(0,1fr)}
+#wishlist .inbox-note-task .tinyInfo{cursor:pointer}
 #assistant-review :is(h4,p,summary){overflow-wrap:anywhere}
 #assistant-review [hidden]{display:none!important}
 #wardrobe [hidden]{display:none!important}
@@ -884,6 +888,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
     <label id="simpleNoteLinkRow" hidden>Account<select id="simpleNoteLink"></select></label>
     <p class="note">For Groceries, write one item per line. Dictation uses your browser speech service; Tiny stores text only.</p>
     <button type="button" id="simpleNoteSave" hidden>Save changes</button>
+    <details id="simpleNoteMore" hidden><summary>More actions</summary><button type="button" id="simpleNoteWaiting">Waiting for</button></details>
     <p class="note" id="simpleNoteStatus" role="status"></p>
   </article>
   <article class="panel note-editor" id="noteEditor" hidden>
@@ -996,6 +1001,8 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <template id="unfiledNoteCard">
     <article class="note-inline-card">
       <div class="note-inline-feedback"><p class="note" role="status"></p></div>
+      <details class="legacy-note-actions"><summary>More actions</summary>
+      <div class="legacy-note-shortcuts inbox-actions"></div>
       <div class="note-destinations notes-actions note-inline-primary" aria-label="File this note as a task">
         <button type="button" data-note-destination="work-undated" aria-controls="noteTaskForm" aria-expanded="false">Work Task</button>
         <button type="button" data-note-destination="home-tasks" aria-controls="noteTaskForm" aria-expanded="false">Personal Task</button>
@@ -1010,6 +1017,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
         <button type="button" data-note-destination="backburner">Back Burner</button>
         <button type="button" data-note-destination="share">Share</button>
       </div>
+      </details>
     </article>
   </template>
   <section class="panel note-index" id="brainBank" aria-labelledby="brainBankTitle">
@@ -1572,4 +1580,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=specialist-entry-1" defer></script><script src="/inbox.js?v=personal-tasks-1" defer></script><script src="/calendar.js?v=personal-tasks-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=specialist-entry-1" defer></script><script src="/crm-field-rules.js?v=1" defer></script><script src="/crm-number-rules.js?v=1" defer></script><script src="/crm.js?v=account-numbers-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=unified-entry-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=specialist-entry-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=personal-tasks-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=unified-entry-1" defer></script><script src="/simple-note.js?v=specialist-entry-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=inbox-filing-1" defer></script><script src="/inbox.js?v=personal-tasks-1" defer></script><script src="/calendar.js?v=personal-tasks-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=inbox-filing-1" defer></script><script src="/crm-field-rules.js?v=1" defer></script><script src="/crm-number-rules.js?v=1" defer></script><script src="/crm.js?v=account-numbers-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=unified-entry-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=specialist-entry-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=personal-tasks-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=inbox-filing-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
