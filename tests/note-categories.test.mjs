@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {packSyncData,unpackSyncData} from '../public/sync-data.js';
-const r=createRequire(import.meta.url)('../public/note-categories.js');
+const r=runInNewContext(readFileSync(new URL('../public/note-categories.js',import.meta.url),'utf8')+'\nTinyNoteCategories;');
 const note=(title,extra={})=>({title,lines:[{text:title,style:'text',checked:false}],pinned:false,edited:1,...extra});
 test('Legacy notes and Brain Bank are not overwritten or duplicated',()=>{
  const old=note('Old thought'),personal=note('Old personal'),writing=note('Writing · earlier');
