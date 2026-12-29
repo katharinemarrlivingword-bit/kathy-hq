@@ -112,11 +112,14 @@
   }else if(n.wardrobe.archived)card.append(textNode('span','Archived item','note'));
   return card;
  }
- function tomorrow(){
-  const d=new Date();d.setDate(d.getDate()+1);
+ function dateOffset(days){
+  const d=new Date();d.setDate(d.getDate()+days);
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
  }
+ const tomorrow=()=>dateOffset(1);
  q('wardrobeDate').value=tomorrow();
+ q('wardrobeToday').onclick=()=>{q('wardrobeDate').value=dateOffset(0)};
+ q('wardrobeTomorrow').onclick=()=>{q('wardrobeDate').value=tomorrow()};
  q('wardrobeClear').onclick=()=>{selection.clear();planStatus.textContent='Selection cleared.';draw()};
  q('wardrobeSuggest').onclick=()=>{
   if(selection.size&&!window.confirm('Replace the current outfit selection?'))return;
@@ -146,10 +149,10 @@
   q('wardrobePhotoSpace').textContent='Thumbnail space: '+Math.min(100,Math.round(size/rules.PHOTO_BUDGET*100))+'% used.';
   const saved=rules.outfits(notes).sort(([,a],[,b])=>b.edited-a.edited);
   q('wardrobeSavedTitle').textContent='Saved outfits ('+saved.length+')';
-  q('wardrobeOutfits').replaceChildren(...saved.slice(0,outfitLimit).map(([id,n])=>{
+  function outfitCard(id,n,upcoming=false){
    const card=document.createElement('article');card.className='panel tiny-guide';
    card.append(textNode('strong',n.title));
-   if(n.wardrobe.date)card.append(textNode('p',new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date(n.wardrobe.date+'T12:00:00')),'note'));
+   if(n.wardrobe.date)card.append(textNode('p',upcoming?(n.wardrobe.date===dateOffset(0)?'Today':'Tomorrow'):new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date(n.wardrobe.date+'T12:00:00')),'note'));
    const strip=document.createElement('div');strip.className='wardrobe-strip';for(const itemId of n.wardrobe.items){
     const item=notes[itemId];strip.append(imageTile(rules.recognized(itemId,item)&&!item.deleted?item:undefined));
    }
@@ -157,8 +160,15 @@
     if(selection.size&&!window.confirm('Replace the current outfit selection?'))return;
     selection.clear();n.wardrobe.items.forEach(itemId=>{if(rules.recognized(itemId,read()[itemId])&&!read()[itemId].deleted)selection.add(itemId)});
     q('wardrobeOutfitName').value=n.title;q('wardrobeDate').value=tomorrow();planStatus.textContent='Ready to reuse or adjust.';draw();q('wardrobeBoard').scrollIntoView({block:'start'});
-   }),button('Archive outfit',()=>archive(id,true)));return card;
-  }));
+   }));
+   if(!upcoming)card.append(button('Archive outfit',()=>archive(id,true)));
+   return card;
+  }
+  q('wardrobeOutfits').replaceChildren(...saved.slice(0,outfitLimit).map(([id,n])=>outfitCard(id,n)));
+  const upcoming=saved.filter(([,n])=>[dateOffset(0),tomorrow()].includes(n.wardrobe.date)).sort(([,a],[,b])=>a.wardrobe.date.localeCompare(b.wardrobe.date));
+  const next=q('wardrobeUpcomingList');next.replaceChildren(...upcoming.slice(0,6).map(([id,n])=>outfitCard(id,n,true)));
+  if(!upcoming.length)next.append(textNode('p','Nothing planned yet. Choose tomorrow when saving an outfit.','note'));
+  if(upcoming.length>6)next.append(textNode('p','More outfits in your saved list below.','note'));
   if(!saved.length)q('wardrobeOutfits').append(textNode('p','No saved outfits yet.','note'));
   q('wardrobeOutfitsMore').hidden=saved.length<=outfitLimit;
   const archived=rules.rows(notes).filter(([,n])=>n.wardrobe.archived).sort(([,a],[,b])=>b.edited-a.edited);
@@ -178,5 +188,6 @@
  q('wardrobeArchiveMore').onclick=()=>{archiveLimit+=12;draw()};
  document.addEventListener('screen-shown',e=>{if(e.target.id==='wardrobe')draw()},true);
  document.addEventListener('kathy-sync-applied',draw);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&q('wardrobe').classList.contains('active'))draw()});
  draw();
 })();

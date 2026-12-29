@@ -30,5 +30,5 @@ test('All six category records use the same note IDs and sync format',()=>{
 });
 test('Filed content remains readable, but private internal records are not presented as notes',()=>{
  assert.ok(r.matches('old',note('Filed',{filed:true}),'all'));
- for(const n of [note('Wardrobe',{wardrobe:{kind:'item'},filed:true}),note('Ignored',{assistantReview:{state:'ignored'},filed:true}),note('Pending',{assistantReview:{state:'pending'},filed:true}),note('Month query',{monthEndQuery:true}),note('Deleted',{deleted:1})])assert.ok(!r.matches('id',n,'all'));
+ for(const n of [note('Greek practice',{greekPractice:{version:1,keep:true},filed:true}),note('Wardrobe',{wardrobe:{kind:'item'},filed:true}),note('Ignored',{assistantReview:{state:'ignored'},filed:true}),note('Pending',{assistantReview:{state:'pending'},filed:true}),note('Month query',{monthEndQuery:true}),note('Deleted',{deleted:1})])assert.ok(!r.matches('id',n,'all'));
 });

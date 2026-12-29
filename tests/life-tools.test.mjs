@@ -46,13 +46,13 @@ function localHarness(){
     return nodes.get(id);
   }
   node('fitnessActivity').value='Walk';
-  const actions=[];let now=1000,timer;
+  const actions=[];let now=1000,timer;const stored={};
   const dates=class extends Date {static now(){return now}};
   const speech={getVoices:()=>[{lang:'el-GR'}],cancel(){},speak(a){actions.push(['speak',a.text,a.lang])}};
   const utterance=class{constructor(text){this.text=text}};
   const document={getElementById:node,createElement:()=>({className:'',textContent:'',append(){}}),addEventListener(){},querySelector(){return {click(){actions.push(['dump'])}}}};
-  runInNewContext(daily,{document,window:{speechSynthesis:speech,SpeechSynthesisUtterance:utterance},SpeechSynthesisUtterance:utterance,TinyRules:globalThis.TinyRules,Intl,Date:dates,setInterval:fn=>{timer=fn;return 1},clearInterval(){timer=undefined},show:page=>actions.push(['show',page]),notesFoodActions:{read:()=>({}),startReview:()=>actions.push(['review']),openPersonalDraft:title=>actions.push(['draft',title]),openFoundNote(){},addPersonalRecord(title,text){actions.push(['record',title,text]);return true}}});
-  return {node,actions,advance(ms){now+=ms;timer?.()}};
+  runInNewContext(daily,{document,window:{speechSynthesis:speech,SpeechSynthesisUtterance:utterance},SpeechSynthesisUtterance:utterance,TinyRules:globalThis.TinyRules,Intl,Date:dates,setInterval:fn=>{timer=fn;return 1},clearInterval(){timer=undefined},show:page=>actions.push(['show',page]),notesFoodActions:{read:()=>stored,update(field,next,status,message){for(const [key,value] of Object.entries(next))stored[key]=value;status.textContent=message;return true},startReview:()=>actions.push(['review']),openPersonalDraft:title=>actions.push(['draft',title]),openFoundNote(){},addPersonalRecord(title,text){actions.push(['record',title,text]);return true}}});
+  return {node,actions,stored,advance(ms){now+=ms;timer?.()}};
 }
 test('Fitness starts only when asked, completes a ten-minute block, logs once',()=>{
   const h=localHarness();
@@ -110,4 +110,29 @@ test('Greek situations switch the vocabulary deck and keep letter practice separ
  assert.equal(h.node('greekCard').textContent,'πόρτα');
  h.node('greekCategory').value='Shopping';h.node('greekCategory').onchange();
  assert.equal(h.node('greekCard').textContent,'πατάτες');
+});
+
+test('Five minutes is optional; pause and resume exclude interruptions, then log once',()=>{
+ const h=localHarness();h.node('fitnessDuration').value='5';h.node('fitnessDuration').onchange();
+ assert.equal(h.node('fitnessStart').textContent,'Start 5 mins');
+ h.node('fitnessStart').onclick();assert.equal(h.node('fitnessClock').textContent,'05:00');
+ h.advance(60000);h.node('fitnessPause').onclick();assert.equal(h.node('fitnessClock').textContent,'04:00');
+ h.advance(360000);assert.equal(h.node('fitnessClock').textContent,'04:00');
+ h.node('fitnessPause').onclick();h.advance(240000);
+ assert.equal(h.node('fitnessClock').textContent,'00:00');assert.match(h.node('fitnessStatus').textContent,/Five minutes done/);
+ h.node('fitnessLog').onclick();assert.match(h.actions[0][1],/5 min/);
+});
+test('Greek practice list is explicit, reversible, and never saves a speech transcript',()=>{
+ const h=localHarness();
+ h.node('greekRemember').onclick();
+ const id=globalThis.TinyRules.greekPracticeId('words','πατάτες');
+ assert.equal(h.stored[id].greekPractice.keep,true);
+ assert.equal(h.stored[id].filed,true);
+ h.node('greekNext').onclick();assert.equal(h.node('greekCard').textContent,'νερό');
+ h.node('greekReview').onclick();assert.equal(h.node('greekCard').textContent,'πατάτες');
+ h.node('greekRemember').onclick();assert.equal(h.stored[id].greekPractice.keep,false);
+ assert.equal(h.node('greekReview').disabled,true);
+ h.node('greekLetters').onclick();h.node('greekRemember').onclick();
+ assert.equal(Object.keys(h.stored).length,2);assert.equal(h.stored[globalThis.TinyRules.greekPracticeId('letters','Α α')].greekPractice.keep,true);
+ assert.deepEqual(structuredClone(unpackSyncData(packSyncData({notes:h.stored},[]),{}).food.notes),structuredClone(h.stored));
 });

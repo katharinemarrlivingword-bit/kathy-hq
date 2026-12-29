@@ -384,9 +384,10 @@
     event.preventDefault();
     const text = thoughtInput.value.trim();
     if (!text) { thoughtInput.focus(); return; }
+    if(dirty&&!save()){thoughtStatus.textContent='Resolve the open note first. Your thought is still here.';return;}
     const id = crypto.randomUUID();
     const notes = { ...notesFoodActions.read('notes'), [id]: {...noteFromText(text, Date.now()),category:'inbox'} };
-    if (!notesFoodActions.update('notes', notes, thoughtStatus, 'Saved to Inbox.')) return;
+    if (!notesFoodActions.update('notes', notes, thoughtStatus, 'Thought saved to Inbox and All notes.')) return;
     thoughtForm.reset();
     if (screen.classList.contains('active')) {
       element('noteSearch').value = '';
@@ -1083,6 +1084,7 @@
   function openNotes(bank, personal=false, view='all'){
     if(dirty&&!save())return false;
     clearEditor();
+    reviewMode=false;reviewCurrent=undefined;reviewSkipped.clear();screen.classList.remove('inboxReview');
     noteView=personal?view:'all';
     screen.classList.toggle('bankView',bank);
     screen.classList.toggle('personalNotesView',personal);

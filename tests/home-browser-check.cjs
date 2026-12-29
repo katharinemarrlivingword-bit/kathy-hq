@@ -449,6 +449,59 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(Object.values(f).filter(n=>n.waitingFor).length,1);
  assert.ok(f['old-bank'].pinned);
  passed('Waiting for creates, edits, completes, reopens and stays isolated from ordinary notes on mobile');
+ // The normal Inbox tab always shows all unfiled Thoughts, even after a skipped review.
+ await page.locator('[data-note-view=all]').click();
+ await page.locator('#captureText').fill('Synthetic thought to find again');
+ await page.locator('#capture button[type=submit]').click();
+ assert.match(await page.locator('#captureStatus').innerText(),/Inbox and All notes/);
+ await page.locator('#saveClose').click();
+ await page.locator('[data-screen=wishlist]').click();
+ assert.ok(await page.locator('#noteList').getByText('Synthetic thought to find again',{exact:true}).isVisible());
+ const countBeforeReview=await page.locator('#noteList .note-inline-card').count();
+ await page.locator('#startInboxReview').click();await page.locator('#skipInboxReview').click();
+ await page.locator('[data-screen=home]').click();
+ await page.locator('[data-screen=wishlist]').click();
+ assert.equal(await page.locator('#noteList .note-inline-card').count(),countBeforeReview);
+ assert.ok(await page.locator('#noteList').getByText('Synthetic thought to find again',{exact:true}).isVisible());
+ await page.locator('[data-note-view=all]').click();
+ assert.ok(await page.locator('#personalNotesList').getByText('Synthetic thought to find again',{exact:true}).isVisible());
+ passed('Thought capture identifies both locations and reopening Inbox restores the full list after skip');
+ // Short fitness session can pause without losing time; no mandatory length.
+ await page.locator('[data-screen=fitness]').click();
+ await page.locator('#fitnessDuration').selectOption('5');
+ await page.locator('#fitnessStart').click();
+ assert.match(await page.locator('#fitnessClock').innerText(),/^(05:00|04:59)$/);
+ await page.locator('#fitnessPause').click();
+ const frozen=await page.locator('#fitnessClock').innerText();
+ await page.waitForTimeout(1100);assert.equal(await page.locator('#fitnessClock').innerText(),frozen);
+ await page.locator('#fitnessPause').click();await page.locator('#fitnessStop').click();await page.locator('#fitnessLog').click();
+ passed('Fitness shorter option, pause, resume and explicit logging work on phone viewport');
+ // Review explicitly selected vocabulary, independently of normal deck and actual speech.
+ await page.locator('[data-screen=greek]').click();await page.locator('#greekCategory').selectOption('Shopping');
+ await page.locator('#greekRemember').click();
+ await page.locator('#greekNext').click();
+ assert.notEqual(await page.locator('#greekCard').innerText(),'πατάτες');
+ await page.locator('#greekReview').click();assert.equal(await page.locator('#greekCard').innerText(),'πατάτες');
+ await page.locator('#greekRemember').click();assert.ok(await page.locator('#greekReview').isDisabled());
+ await page.locator('#greekLetters').click();await page.locator('#greekRemember').click();
+ await page.locator('#greekReview').click();assert.equal(await page.locator('#greekCard').innerText(),'Α α');
+ await page.locator('[data-note-view=all]').click();
+ assert.equal(await page.locator('#personalNotesList').getByText('Greek practice · Α α',{exact:true}).count(),0);
+ assert.equal(await page.locator('#filedNotesList').getByText('Greek practice · Α α',{exact:true}).count(),0);
+ passed('Greek words and letters can be kept and removed from a separate private practice list');
+ // Ready-to-wear outfits appear on the Outfits page without creating any second record.
+ await page.locator('[data-screen=wardrobe]').click();
+ if(await page.locator('#wardrobeClear').isEnabled())await page.locator('#wardrobeClear').click();
+ await page.locator('#wardrobeSuggest').click();
+ await page.locator('#wardrobeOutfitName').fill('Synthetic tomorrow outfit');
+ await page.locator('#wardrobeTomorrow').click();await page.locator('#wardrobeSaveOutfit').click();
+ const tomorrowOutfit=page.locator('#wardrobeUpcomingList article').filter({hasText:'Synthetic tomorrow outfit'});
+ assert.ok(await tomorrowOutfit.isVisible());assert.ok(await tomorrowOutfit.getByText('Tomorrow',{exact:true}).isVisible());
+ assert.ok(await tomorrowOutfit.locator('.wardrobe-tile-media').count()>0);
+ const outfits=await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes));
+ assert.equal(outfits.filter(n=>n.title==='Synthetic tomorrow outfit'&&n.wardrobe?.kind==='outfit').length,1);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ passed('Tomorrow outfit shows photos at the top, stored once, and fits on mobile');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

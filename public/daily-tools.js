@@ -104,41 +104,61 @@
     if(!notes.length){const p=document.createElement('p');p.className='note';p.textContent='Nothing logged yet. Start whenever you like.';list.append(p);}
   }
 
-  // A ten-minute minimum, not a calendar commitment. Nothing happens without a click.
-  let session;
-  let clockTimer;
-  const fitnessStatus=q('fitnessStatus'), clock=q('fitnessClock');
-  const log=q('fitnessLog'), more=q('fitnessMore');
-  const choose=q('fitnessActivity'), start=q('fitnessStart'), stop=q('fitnessStop');
+  // Variable work days: a short block by choice, never a fixed schedule.
+  let session,clockTimer;
+  const fitnessStatus=q('fitnessStatus'),clock=q('fitnessClock');
+  const log=q('fitnessLog'),more=q('fitnessMore'),pause=q('fitnessPause'),duration=q('fitnessDuration');
+  const choose=q('fitnessActivity'),start=q('fitnessStart'),stop=q('fitnessStop');
+  const chosenMinutes=()=>duration.value==='5'?5:10;
+  duration.onchange=()=>{start.textContent='Start '+chosenMinutes()+' mins';};
   function durationLabel(seconds){
     const minutes=Math.floor(seconds/60);
     return minutes?minutes+' min':seconds?'Less than 1 min':'0 min';
   }
+  function updateRemaining(){
+    if(session.running&&!session.paused)session.remaining=Math.max(0,Math.min(session.blockMs,session.deadline-Date.now()));
+    clock.value=clock.textContent=TinyRules.formatClock(Math.ceil(session.remaining/1000));
+  }
   function tick(){
-    if(!session?.running)return;
-    const remaining=Math.max(0,Math.ceil((session.deadline-Date.now())/1000));
-    clock.value=clock.textContent=TinyRules.formatClock(remaining);
-    if(!remaining)finish(true);
+    if(!session?.running||session.paused)return;
+    updateRemaining();
+    if(!session.remaining)finish(true);
+  }
+  function run(){
+    session.paused=false;session.deadline=Date.now()+session.remaining;pause.textContent='Pause';
+    clearInterval(clockTimer);clockTimer=setInterval(tick,1000);tick();
   }
   function begin(continuing=false){
     if(session?.running)return;
-    if(!continuing)session={activity:choose.value,seconds:0,logged:false};
-    session.running=true;session.start=Date.now();session.deadline=session.start+600000;
-    q('fitnessTimerPanel').hidden=false;stop.hidden=false;more.hidden=true;log.hidden=true;
-    choose.disabled=true;start.disabled=true;log.disabled=false;
-    fitnessStatus.textContent='Just this ten-minute block. Stop whenever you need to.';
-    clearInterval(clockTimer);clockTimer=setInterval(tick,1000);tick();
+    if(!continuing){
+      if(session&&!session.logged&&session.seconds>0&&!window.confirm('Start a new session without logging your last one?'))return;
+      session={activity:choose.value,seconds:0,logged:false};
+    }
+    const minutes=continuing?10:chosenMinutes();
+    session.running=true;session.blockMs=minutes*60000;session.remaining=session.blockMs;
+    q('fitnessTimerPanel').hidden=false;stop.hidden=false;pause.hidden=false;more.hidden=true;log.hidden=true;
+    choose.disabled=true;start.disabled=true;duration.disabled=true;log.disabled=false;
+    fitnessStatus.textContent='Just this '+minutes+'-minute block. Stop whenever you need to.';
+    run();
   }
   function finish(completed=false){
     if(!session?.running)return;
-    session.seconds+=Math.max(0,Math.min(600,Math.floor((Date.now()-session.start)/1000)));
-    session.running=false;clearInterval(clockTimer);
-    start.disabled=false;choose.disabled=false;stop.hidden=true;more.hidden=false;log.hidden=false;
-    fitnessStatus.textContent=completed?'You did your ten minutes! Coffee and reading count as a lovely reward, or keep going if you want.':
+    updateRemaining();
+    session.seconds+=Math.max(0,Math.floor((session.blockMs-session.remaining)/1000));
+    session.running=false;session.paused=false;clearInterval(clockTimer);
+    start.disabled=false;choose.disabled=false;duration.disabled=false;stop.hidden=true;pause.hidden=true;more.hidden=false;log.hidden=false;
+    fitnessStatus.textContent=completed?(session.blockMs===600000?'You did your ten minutes!':'Five minutes done!')+
+      ' Coffee and reading count as a lovely reward, or keep going if you want.':
       'That counts. You can finish now or carry on if it feels good.';
   }
   start.onclick=()=>begin();
   stop.onclick=()=>finish();
+  pause.onclick=()=>{
+    if(!session?.running)return;
+    if(session.paused){run();fitnessStatus.textContent='Welcome back. Just a little more, if you want.';return;}
+    tick();if(!session.running)return;
+    session.paused=true;clearInterval(clockTimer);pause.textContent='Resume';fitnessStatus.textContent='Paused. Pick up whenever you are ready.';
+  };
   more.onclick=()=>begin(true);
   q('fitnessChange').onclick=()=>{
     if(session?.running){fitnessStatus.textContent='Finish this block first, then choose another activity.';return;}
@@ -213,14 +233,38 @@
     ['Χ χ','Chi: ch as in loch, or a softer h-like sound','χι'],
     ['Ψ ψ','Psi: ps','ψι'],['Ω ω','Omega: o','ωμέγα']
   ];
-  let greekMode='words',greekIndex=0;
+  let greekMode='words',greekIndex=0,greekReviewing=false;
+  const baseGreek=()=>greekMode==='letters'?letters:words;
+  const savedGreek=()=>baseGreek().filter(row=>TinyRules.greekPracticeKept(notesFoodActions.read('notes'),greekMode,row[0]));
   const greekDeck=()=>{
+    if(greekReviewing){const saved=savedGreek();if(saved.length)return saved;greekReviewing=false;}
     if(greekMode==='letters')return letters;
     const category=q('greekCategory').value;
     const selected=words.filter(row=>row[2]===category);
     return selected.length?selected:words;
   };
-  const currentGreek=()=>greekDeck()[greekIndex];
+  const currentGreek=()=>{const deck=greekDeck();greekIndex=Math.min(greekIndex,deck.length-1);return deck[greekIndex];};
+  const remember=q('greekRemember'),review=q('greekReview');
+  function reviewControls(){
+    const row=currentGreek(),kept=TinyRules.greekPracticeKept(notesFoodActions.read('notes'),greekMode,row[0]);
+    const count=savedGreek().length;
+    remember.textContent=kept?'Remove from practice':'Practise again later';
+    remember.setAttribute('aria-pressed',String(kept));
+    review.textContent=greekReviewing?'All '+(greekMode==='letters'?'letters':'words'):'My practice '+(greekMode==='letters'?'letters':'words')+' ('+count+')';
+    review.setAttribute('aria-pressed',String(greekReviewing));review.disabled=!count&&!greekReviewing;
+  }
+  remember.onclick=()=>{
+    const row=currentGreek(),notes=notesFoodActions.read('notes'),label=row[0];
+    const keep=!TinyRules.greekPracticeKept(notes,greekMode,label);
+    const id=TinyRules.greekPracticeId(greekMode,label);
+    if(!notesFoodActions.update('notes',{...notes,[id]:TinyRules.greekPracticeRecord(greekMode,label,keep,Date.now())},q('greekStatus'),''))return;
+    drawGreek();
+    q('greekStatus').textContent=keep?'Saved for another practice.':'Removed from your practice list.';
+  };
+  review.onclick=()=>{
+    if(!greekReviewing&&!savedGreek().length)return;
+    speech?.cancel();greekReviewing=!greekReviewing;greekIndex=0;drawGreek();
+  };
   const practiceStart=q('greekSpeak'),practiceStop=q('greekStopSpeaking');
   const practiceStatus=q('greekPracticeStatus'),heard=q('greekHeard');
   let practice;
@@ -282,7 +326,7 @@
   function drawGreek(){
     resetPractice();
     const [label,answer,context]=currentGreek();
-    q('greekCategoryRow').hidden=greekMode!=='words';
+    q('greekCategoryRow').hidden=greekMode!=='words'||greekReviewing;
     q('greekCard').textContent=label;
     q('greekContext').textContent=greekMode==='words'?context:'Learn to recognise a letter.';
     q('greekAnswer').textContent=answer;
@@ -290,6 +334,7 @@
     q('greekStatus').textContent='';
     q('greekWords').setAttribute('aria-pressed',String(greekMode==='words'));
     q('greekLetters').setAttribute('aria-pressed',String(greekMode==='letters'));
+    reviewControls();
   }
   const speech=window.speechSynthesis;
   q('greekListen').onclick=()=>{
@@ -302,9 +347,9 @@
     utterance.onerror=()=>q('greekStatus').textContent='This device couldn’t play the Greek voice.';
     speech.cancel();speech.speak(utterance);
   };
-  q('greekCategory').onchange=()=>{speech?.cancel();greekMode='words';greekIndex=0;drawGreek()};
-  q('greekWords').onclick=()=>{speech?.cancel();greekMode='words';greekIndex=0;drawGreek()};
-  q('greekLetters').onclick=()=>{speech?.cancel();greekMode='letters';greekIndex=0;drawGreek()};
+  q('greekCategory').onchange=()=>{speech?.cancel();greekReviewing=false;greekMode='words';greekIndex=0;drawGreek()};
+  q('greekWords').onclick=()=>{speech?.cancel();greekReviewing=false;greekMode='words';greekIndex=0;drawGreek()};
+  q('greekLetters').onclick=()=>{speech?.cancel();greekReviewing=false;greekMode='letters';greekIndex=0;drawGreek()};
   q('greekReveal').onclick=()=>{const answer=q('greekAnswer');answer.hidden=!answer.hidden;q('greekReveal').textContent=answer.hidden?'Show meaning':'Hide meaning'};
   q('greekNext').onclick=()=>{speech?.cancel();greekIndex=(greekIndex+1)%greekDeck().length;drawGreek()};
   q('greekPracticeNote').onclick=()=>notesFoodActions.openPersonalDraft('Greek · '+titleDate());
@@ -315,8 +360,8 @@
   }
   document.addEventListener('screen-shown',event=>{
     if(event.target.id==='fitness'||event.target.id==='literary')refreshHistory();
-    if(event.target.id!=='greek'){speech?.cancel();resetPractice();}
+    if(event.target.id!=='greek'){speech?.cancel();resetPractice();}else drawGreek();
   },true);
-  document.addEventListener('kathy-sync-applied',refreshHistory);
+  document.addEventListener('kathy-sync-applied',()=>{refreshHistory();if(q('greek').classList.contains('active'))drawGreek();});
   refreshHistory();
 })();

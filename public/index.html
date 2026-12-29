@@ -540,7 +540,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 .tiny-life-links button{flex:1;min-width:90px}
 .tiny-inline{display:flex!important;align-items:center;gap:6px}
 .tiny-clock,.tiny-greek-word{font-size:clamp(34px,7vw,52px);font-weight:750;text-align:center;margin:8px 0}
-#dailyGuide [hidden],#fitnessTimerPanel[hidden],#greekAnswer[hidden],#greekStopSpeaking[hidden],#greekHeard[hidden]{display:none!important}
+#dailyGuide [hidden],#fitness [hidden],#fitnessTimerPanel[hidden],#greekAnswer[hidden],#greekStopSpeaking[hidden],#greekHeard[hidden]{display:none!important}
 #wishlist.inboxReview:not(.bankView):not(.personalNotesView) .note-inline-card .note-destinations{display:flex!important;flex-wrap:wrap;gap:5px}
 #wishlist.inboxReview:not(.bankView):not(.personalNotesView) .note-inline-card [data-note-destination="backburner"]{display:inline-flex!important}
 #assistant-review :is(h4,p,summary){overflow-wrap:anywhere}
@@ -1053,11 +1053,13 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <p id="fitnessIntro">No fixed training time. Start whenever you have a gap. Ten minutes counts; more is optional.</p>
   <label for="fitnessActivity">What feels good today?</label>
   <select id="fitnessActivity"><option>Walk</option><option>Run / walk</option><option>Weights</option><option>Bodyweight</option><option>Stretch or mobility</option><option>Swim</option><option>Roller skating</option><option>Something else</option></select>
+  <label for="fitnessDuration">How much time have you got?</label>
+  <select id="fitnessDuration"><option value="10">10 minutes</option><option value="5">Only 5 minutes</option></select>
   <div class="tiny-choice-row"><button id="fitnessStart" type="button">Start 10 mins</button><button id="fitnessChange" type="button">Choose something else</button><button id="fitnessRest" type="button">Rest today</button></div>
-  <div id="fitnessTimerPanel" hidden><output id="fitnessClock" class="tiny-clock" aria-label="Time remaining">10:00</output><div class="tiny-choice-row"><button id="fitnessStop" type="button">Finish for now</button><button id="fitnessMore" type="button" hidden>Keep going 10 mins</button></div></div>
+  <div id="fitnessTimerPanel" hidden><output id="fitnessClock" class="tiny-clock" aria-label="Time remaining">10:00</output><div class="tiny-choice-row"><button id="fitnessPause" type="button">Pause</button><button id="fitnessStop" type="button">Finish for now</button><button id="fitnessMore" type="button" hidden>Keep going 10 mins</button></div></div>
   <p id="fitnessStatus" role="status">Choose an activity that is comfortable for you.</p>
   <button id="fitnessLog" type="button" hidden>Log this session</button>
-  <p class="note">Your reward: a coffee and some reading time. No catching up if you miss a day.</p>
+  <p class="note">Shorts on, if that helps you start. Your reward: coffee and a book or audiobook. No catching up if you miss a day.</p>
  </section>
  <section class="panel"><h3>Recent sessions</h3><div id="fitnessHistory" class="stack"></div></section>
 </section>
@@ -1083,6 +1085,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <p id="greekCard" class="tiny-greek-word" lang="el"></p>
   <p id="greekAnswer" hidden></p>
   <div class="tiny-choice-row"><button id="greekListen" type="button">Listen</button><button id="greekReveal" type="button">Show meaning</button><button id="greekNext" type="button">Next</button></div>
+  <div class="tiny-choice-row"><button id="greekRemember" type="button" aria-pressed="false">Practise again later</button><button id="greekReview" type="button" aria-pressed="false">My practice words (0)</button></div>
   <p id="greekStatus" class="note" role="status"></p>
   <div class="tiny-choice-row">
    <button id="greekSpeak" type="button">Say it back</button>
@@ -1096,6 +1099,10 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 </section>
 <section class="screen" id="wardrobe" data-home-page>
  <h2>Outfits</h2>
+ <section class="panel" id="wardrobeUpcoming">
+  <h3>Today &amp; tomorrow</h3>
+  <div id="wardrobeUpcomingList" class="stack"></div>
+ </section>
  <section class="panel tiny-guide">
   <h3>Plan an outfit</h3>
   <p class="note">Lay your own clothes out together. This is a photo board, not a virtual try-on.</p>
@@ -1106,6 +1113,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
    <input id="wardrobeOutfitName" maxlength="120" placeholder="e.g. Dinner out">
    <label for="wardrobeDate">Wear on (optional)</label>
    <input id="wardrobeDate" type="date">
+   <div class="tiny-choice-row"><button type="button" id="wardrobeToday">Today</button><button type="button" id="wardrobeTomorrow">Tomorrow</button></div>
    <button id="wardrobeSaveOutfit" type="submit" disabled>Save outfit</button>
   </form>
   <p id="wardrobePlanStatus" class="note" role="status"></p>
@@ -1462,4 +1470,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=greek-practice-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=2" defer></script><script src="/notes.js?v=followups-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=1" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=tabs-1"></script><script src="/daily-tools.js?v=tabs-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=refinements-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=3" defer></script><script src="/notes.js?v=refinements-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=1" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=tabs-1"></script><script src="/daily-tools.js?v=refinements-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
