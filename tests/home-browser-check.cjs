@@ -1049,8 +1049,8 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  // Work against the fake list only; never send grocery writes to TickTick.
  const groceryBefore=await page.evaluate(()=>({weeks:structuredClone(notesFoodActions.read('weeks')),shopping:structuredClone(notesFoodActions.read('shopping')),recipes:structuredClone(notesFoodActions.read('recipes'))}));
  const stubGroceries=async()=>{
-   await goTab('[data-screen=shopping]');await page.waitForLoadState('networkidle');
-   await page.evaluate(()=>showTickTickGroceries('connected','synthetic-groceries',['2 onions','1 litre milk','2 eggs']));
+   await goTab('[data-screen=shopping]');
+   await page.evaluate(async()=>{await loadTickTick();showTickTickGroceries('connected','synthetic-groceries',['2 onions','1 litre milk','2 eggs']);});
  };
  await stubGroceries();
  const onionRow=page.locator('#groceriesItems li[data-grocery-key="amount::onion"]');
