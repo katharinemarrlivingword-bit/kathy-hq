@@ -662,7 +662,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Fitness suggests different logged-history activities and a gentle choice without starting or saving a session');
  // Test major section entry points and every contextual destination at phone and desktop sizes.
  const groupTabs={
-   home:['all-home-tasks','undated-home-tasks','calendar','waiting-for','focus','fitness','literary','greek','wardrobe','food','shopping','other-shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
+   home:['all-home-tasks','undated-home-tasks','calendar','waiting-for','focus','fitness','literary','greek','wardrobe','food','recipes','shopping','other-shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
    work:['all-work-tasks','undated-work-tasks','calendar','waiting-for','focus','clients','contractors','properties','inspections','changeovers','month-end','done','note:work-reference','note:client','note:supplier'],
    inbox:['assistant-review','waiting-for','focus','note:brain-dump'],
    notes:['focus','note:personal','note:brain-dump','note:writing','note:work-reference','note:client','note:supplier','note:bank']
