@@ -75,10 +75,47 @@ const taskEditTitle = document.getElementById('taskEditTitle');
 const taskEditDetails = document.getElementById('taskEditDetails');
 const taskEditDate = document.getElementById('taskEditDate');
 const taskEditCalendar = document.getElementById('taskEditCalendar');
-const taskEditDueLabel = document.getElementById('taskEditDueLabel');
+const taskEditSave = document.getElementById('taskEditSave');
+const taskEditDictate = document.getElementById('taskEditDictate');
 const taskEditStatus = document.getElementById('taskEditStatus');
 const noTickTickDate = '1970-01-01T00:00:00.000+0000';
-let editTask;
+let editTask, taskSpeech, savingTask=false;
+
+function taskEditFields(){return {title:taskEditTitle.value.trim(),details:taskEditDetails.value,due:taskEditDate.value};}
+function taskEditChanged(){
+  return !!editTask&&Object.entries({...taskEditFields(),title:taskEditTitle.value}).some(([key,value])=>value!==editTask.original[key]);
+}
+function refreshTaskSave(){
+  taskEditSave.hidden=!taskEditChanged();
+  taskEditSave.disabled=savingTask||!taskEditTitle.value.trim();
+}
+function stopTaskSpeech(){
+  const speech=taskSpeech;taskSpeech=undefined;taskEditDictate.textContent='Dictate details';
+  if(speech){speech.onresult=speech.onend=speech.onerror=null;try{speech.abort()}catch{}}
+}
+taskEditDictate.onclick=()=>{
+  if(savingTask||!taskEditor.open)return;
+  if(taskSpeech){stopTaskSpeech();taskEditStatus.textContent='Dictation finished. Review before saving.';return;}
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition){taskEditStatus.textContent='Use your keyboard microphone or type your details.';taskEditDetails.focus();return;}
+  try{
+    const speech=new Recognition();taskSpeech=speech;speech.lang='en-GB';speech.continuous=true;speech.interimResults=false;
+    const seen=new Set();
+    speech.onresult=event=>{
+      if(taskSpeech!==speech||!taskEditor.open||savingTask)return;
+      for(let i=event.resultIndex;i<event.results.length;i++)if(event.results[i].isFinal&&!seen.has(i)){
+        seen.add(i);
+        taskEditDetails.value=(taskEditDetails.value+(taskEditDetails.value?' ':'')+event.results[i][0].transcript.trim()).slice(0,20000);
+      }
+      refreshTaskSave();
+    };
+    speech.onend=()=>{if(taskSpeech===speech){stopTaskSpeech();taskEditStatus.textContent='Dictation finished. Review before saving.';}};
+    speech.onerror=()=>{if(taskSpeech===speech){stopTaskSpeech();taskEditStatus.textContent='Dictation unavailable. Use your keyboard microphone or type.';}};
+    speech.start();taskEditDictate.textContent='Stop dictation';taskEditStatus.textContent='Listening…';
+  }catch{stopTaskSpeech();taskEditStatus.textContent='Dictation unavailable. Use your keyboard microphone or type.';}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTaskSpeech()});
+window.addEventListener('pagehide',stopTaskSpeech);
 
 function taskEditButton(list, task, group, save) {
   const button = actionButton('Edit');
@@ -86,6 +123,18 @@ function taskEditButton(list, task, group, save) {
   button.setAttribute('aria-label', 'Edit task: ' + task.title);
   button.setAttribute('aria-haspopup', 'dialog');
   button.onclick = () => {
+    if(taskEditor.open||savingTask)return;
+    // Notes already filed as tasks must edit the same note and stable task ID.
+    // If the task was separately changed, retain the existing editor instead
+    // of overwriting either record or guessing which text is authoritative.
+    if(typeof task.id==='string'&&task.id.startsWith('note-task:')&&!task.source){
+      const id=task.id.slice('note-task:'.length),note=notesFoodActions.read('notes')[id];
+      if(note?.filed&&!note.deleted&&['work-task','personal-task'].includes(note.simpleCapture?.destination)&&
+          note.title===task.title&&note.lines.map(line=>line.text).join('\n')===task.details){
+        notesFoodActions.openSimpleCapture(id,undefined,{returnScreen:document.querySelector('.screen.active')?.id});
+        return;
+      }
+    }
     const due = taskDateKey(task.dueDate);
     const original = { title: task.title, details: task.details || '', due: due || '' };
     editTask = { list, save, original };
@@ -93,68 +142,64 @@ function taskEditButton(list, task, group, save) {
     taskEditTitle.value = original.title;
     taskEditDetails.value = original.details;
     taskEditDate.value = original.due;
-    renderTaskEditCalendar();
+    renderTaskEditCalendar(false);
     taskEditStatus.textContent = '';
-    for(const node of taskEditForm.querySelectorAll('label,#taskEditDate,#taskEditDueLabel,#taskEditCalendar'))node.hidden=false;
-    document.getElementById('taskEditHeading').textContent='Edit task';
+    refreshTaskSave();
     taskEditor.showModal();
   };
   return button;
 }
 
-// Full details and due date are visible and separately editable without expanding a row.
+// One tap on any existing task opens the same complete editing view.
 function addTaskQuickFields(card, edit, task) {
   const panel = document.createElement('div');
   panel.className = 'task-quick-fields';
-  const date = taskDateKey(task.dueDate);
-  const due = date ? 'Due ' + new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(date + 'T12:00:00')) : 'No due date';
   const details = String(task.details ?? task.note ?? task.content ?? task.desc ?? task.description ?? '').trim();
-  function field(text, label, focus) {
-    const row = document.createElement(edit ? 'button' : 'div');
-    if (edit) {
-      row.type = 'button';
-      row.setAttribute('aria-label', label + ' for ' + task.title);
-      row.onclick = () => { edit.click(); if (taskEditor.open) focus.focus({ preventScroll: true }); };
-    }
-    const value = document.createElement('span');
-    value.textContent = text;
-    row.append(value);
-    if (edit) {
-      const hint = document.createElement('small');
-      hint.className = 'task-quick-hint';
-      hint.textContent = 'Edit';
-      row.append(hint);
-    }
-    return row;
+  if(details&&details!==task.title){
+    const text=document.createElement('p');text.textContent=details;panel.append(text);card.append(panel);
   }
-  panel.append(field(due, 'Edit due date', taskEditDate),
-    field(details ? 'Details: ' + details : 'No details', 'Edit details', taskEditDetails));
-  card.append(panel);
+  if(edit){
+    const heading=card.querySelector('.task-heading');
+    heading.tabIndex=0;heading.setAttribute('role','button');
+    heading.setAttribute('aria-label','Edit task: '+task.title);
+    heading.onclick=()=>edit.click();
+    heading.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();edit.click();}};
+    edit.hidden=true;
+  }
 }
 
-function renderTaskEditCalendar() {
-  function setDueDate(date) {
-    taskEditDate.value = date;
-    taskEditDueLabel.textContent = date
-      ? 'Due ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(date + 'T12:00:00'))
-      : 'No due date';
-  }
-  const date = taskEditDate.value;
-  setDueDate(date);
-  taskEditCalendar.replaceChildren(taskDateCalendar(null, date, setDueDate));
+function renderTaskEditCalendar(keepOpen=true) {
+  const wasOpen=keepOpen&&taskEditCalendar.querySelector('details')?.open;
+  const picker=taskDateCalendar('View calendar and diary',taskEditDate.value,date=>{
+    taskEditDate.value=date;refreshTaskSave();
+  });
+  taskEditCalendar.replaceChildren(picker);
+  if(wasOpen)picker.open=true;
+  refreshTaskSave();
 }
 
-taskEditDate.onchange = renderTaskEditCalendar;
-document.getElementById('taskEditCancel').onclick = () => taskEditor.close();
+taskEditForm.addEventListener('input',refreshTaskSave);
+taskEditDate.onchange = () => renderTaskEditCalendar();
+document.querySelectorAll('[data-task-edit-date]').forEach(button=>button.onclick=()=>{
+  const day=new Date();
+  if(button.dataset.taskEditDate==='tomorrow')day.setDate(day.getDate()+1);
+  taskEditDate.value=button.dataset.taskEditDate==='none'?'':dateKey(day);
+  renderTaskEditCalendar();
+});
+document.getElementById('taskEditCancel').onclick = () => {if(!savingTask){stopTaskSpeech();taskEditor.close();}};
 taskEditor.oncancel = event => {
-  if (taskEditForm.querySelector('button[type="submit"]').disabled) event.preventDefault();
+  if (savingTask) event.preventDefault();
+  else stopTaskSpeech();
 };
+taskEditor.addEventListener('close',()=>{if(!taskEditor.open){stopTaskSpeech();editTask=undefined;}});
 taskEditForm.onsubmit = async event => {
   event.preventDefault();
   const context = editTask;
-  const title = taskEditTitle.value.trim();
-  if (!context || !title) { taskEditTitle.focus(); return; }
-  const changes = { title, details: taskEditDetails.value, due: taskEditDate.value };
+  const changes=taskEditFields();
+  if (!context || !changes.title) { taskEditTitle.focus(); return; }
+  if(savingTask||!taskEditChanged())return;
+  stopTaskSpeech();
+  savingTask=true;
   const controls = [...taskEditForm.elements];
   controls.forEach(control => { control.disabled = true; });
   try {
@@ -163,7 +208,7 @@ taskEditForm.onsubmit = async event => {
     taskMessage(context.list).textContent = 'Task changes saved.';
   } catch (error) {
     taskEditStatus.textContent = error.message || 'Could not save your changes.';
-  } finally { controls.forEach(control => { control.disabled = false; }); }
+  } finally { savingTask=false;controls.forEach(control => { control.disabled = false; });refreshTaskSave(); }
 };
 
 function tickTickEditSnapshot(task) {
@@ -1076,8 +1121,9 @@ function formatTaskRow(card,task,hideDay) {
   if(!edit||!done||card.classList.contains('tinyRow'))return;
   const due=taskDateKey(task.dueDate);
   const title=card.querySelector('.task-heading strong');
-  const info=document.createElement('div');
-  info.className='tinyInfo';info.append(title);
+  const info=edit;
+  info.className='tinyInfo task-title-button task-edit-button';
+  info.hidden=false;info.replaceChildren(title);
   const detail=task.localItem?.note||task.localItem?.content||task.content||task.desc;
   if(detail&&detail!==title.textContent){
     const small=document.createElement('small');small.textContent=detail;info.append(small);
@@ -1090,27 +1136,13 @@ function formatTaskRow(card,task,hideDay) {
   date.className='tiny-task-date';
   if(day){date.dateTime=day;date.textContent=compactTaskDate.format(new Date(day+'T12:00:00'));}
   else date.setAttribute('aria-hidden','true');
-  const change=actionButton('Change date');
-  const openEditor=edit.onclick;
-  function openField(field){
-    openEditor();
-    taskEditTitle.closest('label').hidden=field==='details';
-    taskEditDetails.closest('label').hidden=field==='title';
-    for(const node of taskEditForm.querySelectorAll('#taskEditDate,label[for=taskEditDate],#taskEditDueLabel,#taskEditCalendar'))node.hidden=field!=='date';
-    document.getElementById('taskEditHeading').textContent=field==='date'?'Change date':field==='title'?'Edit task title':'Edit task details';
-    (field==='date'?taskEditDate:field==='title'?taskEditTitle:taskEditDetails).focus();
-  }
-  // Edit opens the full task form, including the same date calendar and diary as Change date.
-  edit.onclick=openEditor;
-  change.onclick=()=>openField('date');
-  info.tabIndex=0;
-  info.setAttribute('role','button');
-  info.setAttribute('aria-label','Edit task title: '+title.textContent);
-  info.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openField('title')}};
-  card.onclick=e=>{if(!e.target.closest('button,a,input,select,textarea,summary'))openField('title')};
-
+  card.onclick=e=>{
+    if(e.target.closest('button,a,input,select,textarea,summary'))return;
+    edit.click();
+    if(taskEditor.open&&e.target.closest('time'))taskEditDate.focus({preventScroll:true});
+  };
   done.textContent='Done';
-  fields.replaceChildren(edit,change,done);
+  fields.replaceChildren(done);
   card.classList.add('tinyRow');
   if(hideDay)card.classList.add('noDay');
   card.replaceChildren(...(hideDay?[]:[date]),info,fields);

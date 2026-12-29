@@ -847,6 +847,54 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  }
  assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_local_inbox')),taskFixture);
  passed('Renamed Personal and separate dated/undated task views show existing records once per appropriate list; phone dates stay on one line without page overflow');
+ // Existing tasks: one title tap, all fields, optional diary, explicit save and text-only dictation.
+ await goTab('[data-screen=undated-work-tasks]');
+ const legacyTask=page.locator('#undated-work-tasks .tinyRow').filter({hasText:'Synthetic undated work'});
+ assert.equal(await legacyTask.locator('.inbox-actions button:visible').count(),1);
+ await legacyTask.getByRole('button',{name:'Edit task: Synthetic undated work'}).click();
+ const taskDialog=page.locator('#taskEditDialog');
+ assert.ok(await taskDialog.isVisible());
+ for(const id of ['taskEditTitle','taskEditDetails','taskEditDate'])assert.ok(await taskDialog.locator('#'+id).isVisible());
+ assert.equal(await taskDialog.locator('#taskEditSave').isVisible(),false);
+ assert.equal(await taskDialog.locator('#taskEditCalendar details').getAttribute('open'),null);
+ assert.equal(await taskDialog.locator('#taskEditCalendar .task-month-grid button').count(),0);
+ await taskDialog.locator('[data-task-edit-date=tomorrow]').click();
+ const tomorrowKey=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return dateKey(d)});
+ assert.equal(await taskDialog.locator('#taskEditDate').inputValue(),tomorrowKey);
+ assert.ok(await taskDialog.locator('#taskEditSave').isVisible());
+ await taskDialog.locator('[data-task-edit-date=none]').click();
+ assert.equal(await taskDialog.locator('#taskEditSave').isVisible(),false);
+ // Unsupported microphone is a clear fallback, not an error or a paid service.
+ await page.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined});
+ await taskDialog.locator('#taskEditDictate').click();
+ assert.match(await taskDialog.locator('#taskEditStatus').innerText(),/keyboard microphone/);
+ await page.evaluate(()=>{window.SpeechRecognition=class {
+   start(){window.__taskVoice=this;}
+   abort(){this.aborted=true;}
+   result(text){this.onresult?.({resultIndex:0,results:[{isFinal:true,0:{transcript:text}}]})}
+ }});
+ await taskDialog.locator('#taskEditDictate').click();
+ await page.evaluate(()=>window.__taskVoice.result('Synthetic task voice details'));
+ assert.equal(await taskDialog.locator('#taskEditDetails').inputValue(),'Synthetic task voice details');
+ assert.equal(await page.evaluate(()=>readCapturedInbox().find(t=>t.id==='work-undated-sample').note),undefined);
+ await taskDialog.locator('#taskEditCancel').click();
+ assert.equal(await page.evaluate(()=>window.__taskVoice.aborted),true);
+ assert.equal(await page.evaluate(()=>readCapturedInbox().find(t=>t.id==='work-undated-sample').note),undefined);
+ await legacyTask.getByRole('button',{name:'Edit task: Synthetic undated work'}).click();
+ await taskDialog.locator('#taskEditDictate').click();
+ await page.evaluate(()=>window.__taskVoice.result('Synthetic saved voice detail'));
+ await taskDialog.locator('#taskEditDictate').click();
+ await taskDialog.locator('#taskEditDate').fill('2027-01-15');
+ await taskDialog.locator('#taskEditCalendar summary').click();
+ await taskDialog.locator('#taskEditCalendar .task-month-grid button').first().waitFor({state:'visible'});
+ await taskDialog.locator('#taskEditCalendar summary').click();
+ await taskDialog.locator('#taskEditSave').click();
+ assert.equal(await taskDialog.isVisible(),false);
+ const editedLegacy=await page.evaluate(()=>readCapturedInbox().filter(t=>t.id==='work-undated-sample'));
+ assert.equal(editedLegacy.length,1);assert.equal(editedLegacy[0].section,'work-dated');assert.equal(editedLegacy[0].dueDate,'2027-01-15');
+ assert.equal(editedLegacy[0].note,'Synthetic saved voice detail');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ passed('Existing task title opens one editor; optional quick dates, lazy diary and text-only dictation save only on choice');
  // Unified capture is staged alongside legacy paths until all destinations are ready.
  await goTab('[data-note-view=all]');
  const simple=page.locator('#simpleNoteComposer'),simpleBody=page.locator('#simpleNoteText');
@@ -872,6 +920,19 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  linked=await page.evaluate(id=>readCapturedInbox().filter(t=>t.id==='note-task:'+id),taskNote[0]);
  assert.equal(linked.length,1);assert.equal(linked[0].section,'work-dated');assert.equal(linked[0].dueDate,'2027-01-12');assert.match(linked[0].note,/Details retained/);
  await page.locator('#simpleNoteClose').click();
+ // Editing from the task list must retain the same note, task identity and return path.
+ await goTab('[data-screen=all-work-tasks]');
+ await page.locator('#all-work-tasks .tinyRow').filter({hasText:'Synthetic note task edited'}).getByRole('button',{name:'Edit task: Synthetic note task edited'}).click();
+ assert.ok(await simple.isVisible());
+ assert.equal(await simpleBody.inputValue(),'Synthetic note task edited\nDetails retained');
+ assert.equal(await simple.locator('#simpleNoteDate').inputValue(),'2027-01-12');
+ await simpleBody.fill('Synthetic note task edited\nDetails retained\nExtra task-list detail');
+ await simple.locator('#simpleNoteSave').click();await simple.locator('#simpleNoteClose').click();
+ assert.ok(await page.locator('#all-work-tasks').isVisible());
+ const linkedPair=await page.evaluate(id=>({task:readCapturedInbox().filter(t=>t.id==='note-task:'+id),note:notesFoodActions.read('notes')[id]}),taskNote[0]);
+ assert.equal(linkedPair.task.length,1);assert.equal(linkedPair.task[0].note,linkedPair.note.lines[0].text);
+ assert.match(linkedPair.note.lines[0].text,/Extra task-list detail/);
+ await goTab('[data-note-view=all]');
  await newSimple('Synthetic personal task');await fileSimple('personal-task');
  records=await simpleRecords();
  const personalId=records.find(([,n])=>n.title==='Synthetic personal task')[0];

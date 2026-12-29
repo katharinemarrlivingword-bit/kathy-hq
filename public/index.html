@@ -547,6 +547,10 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wishlist .legacy-note-shortcuts{display:flex;flex-wrap:wrap;gap:6px}
 #wishlist .inbox-note-task{grid-template-columns:auto minmax(0,1fr)}
 #wishlist .inbox-note-task .tinyInfo{cursor:pointer}
+.app .task.tinyRow .task-title-button{display:block;text-align:left;min-width:0;width:100%;min-height:44px;padding:4px 0;background:transparent;color:inherit;box-shadow:none;border:0;white-space:normal;overflow-wrap:anywhere}
+.app .task-heading[role=button]{cursor:pointer}
+#taskEditCalendar summary{cursor:pointer;padding:8px 0}
+#taskEditDialog #taskEditSave[hidden]{display:none!important}
 #assistant-review :is(h4,p,summary){overflow-wrap:anywhere}
 #assistant-review [hidden]{display:none!important}
 #wardrobe [hidden]{display:none!important}
@@ -1322,13 +1326,18 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <form class="stack" id="taskEditForm">
     <h2 id="taskEditHeading" tabindex="-1" autofocus>Edit task</h2>
     <label>Task title <input id="taskEditTitle" maxlength="4000" required></label>
-    <label>Details <textarea id="taskEditDetails" rows="3" maxlength="20000"></textarea></label>
-    <p id="taskEditDueLabel" class="note"></p>
+    <label>Details <textarea id="taskEditDetails" rows="5" maxlength="20000"></textarea></label>
+    <button type="button" id="taskEditDictate" class="secondary-action">Dictate details</button>
+    <label for="taskEditDate">Due date (optional)<input id="taskEditDate" type="date"></label>
+    <div class="tiny-choice-row" aria-label="Quick due date">
+      <button type="button" data-task-edit-date="today">Today</button>
+      <button type="button" data-task-edit-date="tomorrow">Tomorrow</button>
+      <button type="button" data-task-edit-date="none">No date</button>
+    </div>
     <div id="taskEditCalendar"></div>
-    <label for="taskEditDate">Due date (optional)</label><input id="taskEditDate" type="date">
     <p class="note" id="taskEditStatus" role="status"></p>
     <div class="backup-actions task-editor-actions">
-      <button class="action-button task-edit-save" type="submit">Save</button>
+      <button class="action-button task-edit-save" type="submit" id="taskEditSave" hidden>Save changes</button>
       <button class="action-button secondary-action" type="button" id="taskEditCancel">Cancel</button>
     </div>
   </form>
@@ -1580,4 +1589,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=inbox-filing-1" defer></script><script src="/inbox.js?v=personal-tasks-1" defer></script><script src="/calendar.js?v=personal-tasks-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=inbox-filing-1" defer></script><script src="/crm-field-rules.js?v=1" defer></script><script src="/crm-number-rules.js?v=1" defer></script><script src="/crm.js?v=account-numbers-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=unified-entry-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=specialist-entry-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=personal-tasks-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=inbox-filing-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=inbox-filing-1" defer></script><script src="/inbox.js?v=task-editor-1" defer></script><script src="/calendar.js?v=personal-tasks-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=inbox-filing-1" defer></script><script src="/crm-field-rules.js?v=1" defer></script><script src="/crm-number-rules.js?v=1" defer></script><script src="/crm.js?v=account-numbers-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=unified-entry-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=specialist-entry-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=personal-tasks-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=task-editor-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
