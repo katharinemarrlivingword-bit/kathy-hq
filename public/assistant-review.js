@@ -83,11 +83,16 @@
   }
   q('assistantAccept').onclick=()=>choose('inbox');
   q('assistantBank').onclick=()=>choose('bank');
+  q('assistantWaiting').onclick=()=>{
+    if(!current)return;
+    if(!notesFoodActions.openWaitingFromSuggestion(current))feedback.textContent='Finish any open follow-up draft first. This suggestion is still here.';
+  };
   q('assistantIgnore').onclick=()=>choose('ignore');
   q('assistantSkip').onclick=()=>{if(current)skip.add(current);current=undefined;feedback.textContent='Skipped for now. It is still waiting.';showOne()};
   q('assistantRestart').onclick=()=>{skip.clear();current=undefined;showOne()};
   q('assistantShowMore').onclick=()=>{visibleIgnored+=10;showOne()};
   document.addEventListener('screen-shown',event=>{if(event.target.id==='assistant-review'||event.target.id==='home')showOne()},true);
   document.addEventListener('kathy-sync-applied',showOne);
+  document.addEventListener('kathy-assistant-reviewed',()=>{current=undefined;showOne()});
   showOne();
 })();

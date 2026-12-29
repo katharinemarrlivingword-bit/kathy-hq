@@ -337,15 +337,42 @@
     reviewControls();
   }
   const speech=window.speechSynthesis;
-  q('greekListen').onclick=()=>{
+  function speakGreek(text,status){
     resetPractice();
-    if(!speech||!window.SpeechSynthesisUtterance){q('greekStatus').textContent='Speech is unavailable in this browser.';return;}
-    const voice=speech.getVoices().find(v=>/^el(?:-|$)/i.test(v.lang));
-    if(!voice){q('greekStatus').textContent='No Greek voice found. Add a Greek voice in your device’s speech settings or try again.';return;}
-    const row=currentGreek(), utterance=new SpeechSynthesisUtterance(greekMode==='letters'?row[2]:row[0]);
+    if(!speech||!window.SpeechSynthesisUtterance){status.textContent='Speech is unavailable in this browser.';return;}
+    const voices=speech.getVoices();
+    const voice=voices.find(v=>/^el-CY$/i.test(v.lang))||voices.find(v=>/^el(?:-|$)/i.test(v.lang));
+    if(!voice){status.textContent='No Greek voice found. Add a Greek voice in your device’s speech settings or try again.';return;}
+    const utterance=new SpeechSynthesisUtterance(text);
     utterance.lang=voice.lang;utterance.voice=voice;utterance.rate=.8;
-    utterance.onerror=()=>q('greekStatus').textContent='This device couldn’t play the Greek voice.';
+    utterance.onerror=()=>status.textContent='This device couldn’t play the Greek voice.';
     speech.cancel();speech.speak(utterance);
+  }
+  q('greekListen').onclick=()=>{
+    const row=currentGreek();speakGreek(greekMode==='letters'?row[2]:row[0],q('greekStatus'));
+  };
+  // Look up typed/pasted Greek locally using only the existing vocabulary.
+  const lookupInput=q('greekLookupInput'),lookupMeaning=q('greekLookupMeaning'),lookupStatus=q('greekLookupStatus'),lookupSave=q('greekLookupSave');
+  let lookupResult;
+  function lookUp(){
+    const previous=lookupResult;
+    lookupResult=TinyRules.greekLookup(lookupInput.value,words);
+    lookupStatus.textContent='';
+    lookupMeaning.textContent=lookupResult?lookupResult.meaning:'Paste or type a Greek word first.';
+    lookupSave.disabled=!lookupResult||(!!previous&&previous.text===lookupResult.text&&lookupSave.disabled);
+    return lookupResult;
+  }
+  lookupInput.oninput=()=>{lookupResult=undefined;lookupMeaning.textContent=lookupStatus.textContent='';lookupSave.disabled=true;};
+  q('greekLookupForm').onsubmit=event=>{event.preventDefault();lookUp();};
+  q('greekLookupListen').onclick=()=>{
+    const result=lookupResult||lookUp();
+    if(result)speakGreek(result.text,lookupStatus);
+  };
+  lookupSave.onclick=()=>{
+    if(!lookupResult||lookupSave.disabled)return;
+    const title='Greek · '+lookupResult.text;
+    const meaning=lookupResult.exact?lookupResult.meaning:'Meaning to check. '+lookupResult.meaning;
+    if(notesFoodActions.addPersonalRecord(title,meaning,lookupStatus))lookupSave.disabled=true;
   };
   q('greekCategory').onchange=()=>{speech?.cancel();greekReviewing=false;greekMode='words';greekIndex=0;drawGreek()};
   q('greekWords').onclick=()=>{speech?.cancel();greekReviewing=false;greekMode='words';greekIndex=0;drawGreek()};

@@ -29,32 +29,38 @@ const TinyWaitingRules=(()=>{
 if(typeof document!=='undefined')(()=>{
   const el=id=>document.getElementById(id);
   const screen=el('waiting-for'),form=el('waitingForm'),status=el('waitingStatus'),dateInput=el('waitingDate');
-  let editingId,original,sourceId;
+  let editingId,original,sourceId,sourceScreen;
   function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
   function records(){return notesFoodActions.read('notes');}
-  function close(){form.hidden=true;form.reset();editingId=original=sourceId=undefined;el('waitingSourceHint').hidden=true;}
+  function close(){form.hidden=true;form.reset();editingId=original=sourceId=sourceScreen=undefined;el('waitingSourceHint').hidden=true;}
   function open(id,n){
     if(!form.hidden){status.textContent='Save or cancel the open entry first.';return;}
     editingId=id;original=n;form.reset();
     if(n){el('waitingTitle').value=TinyWaitingRules.title(n);el('waitingPerson').value=n.waitingFor.person;dateInput.value=n.waitingFor.date;el('waitingDetails').value=TinyWaitingRules.details(n);}
     status.textContent='';form.hidden=false;el('waitingTitle').focus();form.scrollIntoView({block:'nearest'});
   }
-  notesFoodActions.openWaitingFromNote=(id,due)=>{
+  function openLinked(id,n,due,origin){
     if(!form.hidden)return false;
-    const n=records()[id];
-    if(!n||!TinyNoteCategories.isInbox(id,n))return false;
     show('waiting-for');open();
-    sourceId=id;original=n;
+    sourceId=id;original=n;sourceScreen=origin;
     const previous=n.waitingFor?.fromNote?n.waitingFor:null;
     el('waitingTitle').value=(previous?.title||n.title||n.lines.find(l=>l.text.trim())?.text||'').split(/\r?\n/,1)[0].slice(0,240);
-    el('waitingPerson').value=previous?.person||'';
+    el('waitingPerson').value=previous?.person||(origin==='assistant-review'?n.assistantReview.sender:'')||'';
     dateInput.value=previous?.date||due||'';
     el('waitingDetails').value=previous?.details||'';
     el('waitingSourceHint').hidden=false;
     return true;
+  }
+  notesFoodActions.openWaitingFromNote=(id,due)=>{
+    const n=records()[id];
+    return !!(n&&TinyNoteCategories.isInbox(id,n)&&openLinked(id,n,due,'wishlist'));
+  };
+  notesFoodActions.openWaitingFromSuggestion=id=>{
+    const n=records()[id];
+    return !!(n&&TinyAssistantRules.recognized(id,n)&&!n.deleted&&n.filed&&n.assistantReview.state==='pending'&&openLinked(id,n,'','assistant-review'));
   };
   el('waitingNew').onclick=()=>open();
-  el('waitingCancel').onclick=()=>{const linked=!!sourceId;close();status.textContent='Draft closed.';if(linked)document.querySelector('[data-screen="wishlist"]').click();};
+  el('waitingCancel').onclick=()=>{const origin=sourceScreen;close();status.textContent='Draft closed.';if(origin)document.querySelector('[data-screen="'+origin+'"]').click();};
   form.onsubmit=e=>{
     e.preventDefault();
     const title=el('waitingTitle').value.trim();
@@ -64,8 +70,13 @@ if(typeof document!=='undefined')(()=>{
       status.textContent='This entry changed on another device. Your draft is still here.';return;
     }
     const fields={title,person:el('waitingPerson').value.trim(),date:dateInput.value,details:el('waitingDetails').value.trim()};
-    const record=sourceId?TinyWaitingRules.makeFromNote(original,fields,Date.now()):TinyWaitingRules.make(original,fields,Date.now());
-    if(notesFoodActions.update('notes',{...notes,[id]:record},status,sourceId?'Moved to Waiting for. Original Thought kept in All notes.':'Saved.')){close();draw();}
+    // Approve a pending assistant item only at the same successful save
+    // that turns it into a follow-up. Cancelling makes no change.
+    const now=Date.now();
+    const accepted=sourceScreen==='assistant-review'?TinyAssistantRules.decide(original,'inbox',now):original;
+    if(sourceScreen==='assistant-review'&&!accepted){status.textContent='This suggestion changed. Your draft is still here.';return;}
+    const record=sourceId?TinyWaitingRules.makeFromNote(accepted,fields,now):TinyWaitingRules.make(original,fields,now);
+    if(notesFoodActions.update('notes',{...notes,[id]:record},status,sourceId?'Moved to Waiting for. Original information kept in All notes.':'Saved.')){const fromAssistant=sourceScreen==='assistant-review';close();draw();if(fromAssistant)document.dispatchEvent(new Event('kathy-assistant-reviewed'));}
   };
   function changeState(id,record){
     if(!form.hidden){status.textContent='Save or cancel the open entry first.';return;}
@@ -86,7 +97,7 @@ if(typeof document!=='undefined')(()=>{
     if(body){const p=document.createElement('p');p.textContent=body;row.append(p);}
     if(w.fromNote){
       const source=document.createElement('details'),summary=document.createElement('summary'),original=document.createElement('p');
-      summary.textContent='Original Thought';
+      summary.textContent=n.assistantReview?'Original information':'Original Thought';
       original.className='waiting-original';original.textContent=[n.title,...n.lines.map(l=>(l.style==='check'?(l.checked?'✓ ':'☐ '):'')+l.text)].filter(Boolean).join('\n');
       source.append(summary,original);row.append(source);
     }
@@ -101,7 +112,7 @@ if(typeof document!=='undefined')(()=>{
         const notes=records();
         if(JSON.stringify(notes[id])!==JSON.stringify(n)){status.textContent='This entry changed. Review it before updating.';draw();return;}
         const restored=TinyWaitingRules.returnToInbox(n,Date.now());
-        if(restored&&notesFoodActions.update('notes',{...notes,[id]:restored},status,'Original Thought returned to Inbox.'))draw();
+        if(restored&&notesFoodActions.update('notes',{...notes,[id]:restored},status,'Original item returned to Inbox.'))draw();
       };
       buttons.append(back);
     }

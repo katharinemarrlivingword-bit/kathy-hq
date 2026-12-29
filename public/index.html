@@ -972,7 +972,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <p class="note">Replies, quotes, payments, deliveries or anything someone else needs to do.</p>
   <button type="button" id="waitingNew" class="action-button">+ Add something</button>
   <form id="waitingForm" class="panel stack" hidden>
-    <p id="waitingSourceHint" class="note" hidden>Your original Thought will be kept in All notes. You can return it to Inbox later.</p>
+    <p id="waitingSourceHint" class="note" hidden>Your original information will be kept in All notes. You can return it to Inbox later.</p>
     <label>Waiting for<input id="waitingTitle" required maxlength="240" placeholder="e.g. Reply about a quote"></label>
     <label>Who (optional)<input id="waitingPerson" maxlength="240"></label>
     <label>Follow up on (optional)<input type="date" id="waitingDate"></label>
@@ -1016,6 +1016,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
    <p id="assistantSuggestion" role="status"></p>
    <div class="tiny-choice-row">
     <button id="assistantAccept" type="button">Add to Inbox</button>
+    <button id="assistantWaiting" type="button">Waiting for</button>
     <button id="assistantBank" type="button">Save to Brain Bank</button>
     <button id="assistantSkip" type="button">Skip for now</button>
    </div>
@@ -1098,6 +1099,18 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <p id="greekPracticeStatus" role="status"></p>
   <p id="greekHeard" lang="el" style="overflow-wrap:anywhere" hidden></p>
  </section>
+ <details class="panel" id="greekLookupPanel">
+  <summary>Read a word or sign</summary>
+  <form id="greekLookupForm" class="stack">
+   <label for="greekLookupInput">Paste or type Greek you have seen</label>
+   <input id="greekLookupInput" lang="el" maxlength="160" required autocomplete="off" placeholder="e.g. πατάτες">
+   <div class="tiny-choice-row"><button type="submit">Look up</button><button id="greekLookupListen" type="button">Listen</button></div>
+   <p id="greekLookupMeaning" role="status" class="note"></p>
+   <button id="greekLookupSave" type="button" disabled>Save to Notes</button>
+   <p id="greekLookupStatus" role="status" class="note"></p>
+   <p class="note">Meanings come from Tiny’s current word list. Listening uses your device’s Greek voice, which may use an online speech service.</p>
+  </form>
+ </details>
  <button type="button" id="greekPracticeNote">Make a practice note</button>
 </section>
 <section class="screen" id="wardrobe" data-home-page>
@@ -1473,4 +1486,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=refinements-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=waiting-link-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=2" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=waiting-link-1"></script><script src="/daily-tools.js?v=refinements-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=greek-lookup-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=waiting-link-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=waiting-link-1"></script><script src="/daily-tools.js?v=greek-lookup-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>

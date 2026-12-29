@@ -136,3 +136,23 @@ test('Greek practice list is explicit, reversible, and never saves a speech tran
  assert.equal(Object.keys(h.stored).length,2);assert.equal(h.stored[globalThis.TinyRules.greekPracticeId('letters','Α α')].greekPractice.keep,true);
  assert.deepEqual(structuredClone(unpackSyncData(packSyncData({notes:h.stored},[]),{}).food.notes),structuredClone(h.stored));
 });
+
+test('Typed Greek lookup matches existing vocabulary, labels partial matches and does not invent meanings',()=>{
+ const h=localHarness();
+ h.node('greekLookupInput').value='ΠΑΤΑΤΕΣ';
+ h.node('greekLookupInput').oninput();h.node('greekLookupForm').onsubmit({preventDefault(){}});
+ assert.equal(h.node('greekLookupMeaning').textContent,'Potatoes');
+ assert.equal(h.actions.length,0);
+ h.node('greekLookupListen').onclick();assert.deepEqual(h.actions[0],['speak','ΠΑΤΑΤΕΣ','el-GR']);
+ h.node('greekLookupSave').onclick();h.node('greekLookupSave').onclick();
+ assert.equal(h.actions.filter(a=>a[0]==='record').length,1);
+ assert.match(h.actions[1][1],/^Greek · ΠΑΤΑΤΕΣ$/);
+ h.node('greekLookupForm').onsubmit({preventDefault(){}});
+ assert.equal(h.node('greekLookupSave').disabled,true);
+ h.node('greekLookupInput').value='νερό και πατάτες';h.node('greekLookupInput').oninput();h.node('greekLookupForm').onsubmit({preventDefault(){}});
+ assert.match(h.node('greekLookupMeaning').textContent,/Water.*Potatoes.*Other words may need translation/);
+ h.node('greekLookupInput').value='άγνωστη';h.node('greekLookupInput').oninput();h.node('greekLookupForm').onsubmit({preventDefault(){}});
+ assert.match(h.node('greekLookupMeaning').textContent,/Not in Tiny’s current word list/);
+ h.node('greekLookupInput').value='English';h.node('greekLookupInput').oninput();h.node('greekLookupForm').onsubmit({preventDefault(){}});
+ assert.equal(h.node('greekLookupSave').disabled,true);
+});

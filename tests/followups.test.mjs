@@ -67,3 +67,24 @@ test('Converting a Thought to Waiting for retains the original ID, title, checkl
  assert.equal(original.filed,undefined);
  assert.deepEqual(structuredClone(unpackSyncData(packSyncData({notes:{'same-id':moved}},[]),{}).food.notes['same-id']),structuredClone(moved));
 });
+
+test('Pending assistant item becomes a reversible follow-up only on explicit acceptance, preserving source',()=>{
+ const assistant=load('assistant-rules.js','globalThis.TinyAssistantRules');
+ const input={source:'WhatsApp',sender:'Sample Contractor',title:'Awaiting a reply',body:'Waiting for a response from the contractor.'};
+ const pending=assistant.make(input,123);
+ assert.equal(assistant.suggest(pending,new Set()).kind,'waiting');
+ assert.equal(assistant.pending({'assistant-suggestion:x':pending}).length,1);
+ const urgent=assistant.make({...input,title:'Urgent appointment'},124);
+ assert.equal(assistant.suggest(urgent,new Set()).kind,'prompt');
+ const accepted=assistant.decide(pending,'inbox',125);
+ const tracked=waiting.makeFromNote(accepted,{title:'Follow up',person:input.sender,date:'2027-01-01',details:''},125);
+ assert.equal(tracked.assistantReview.state,'inbox');
+ assert.equal(tracked.waitingFor.fromNote,true);assert.equal(tracked.filed,true);
+ assert.equal(assistant.pending({'assistant-suggestion:x':tracked}).length,0);
+ assert.deepEqual(structuredClone(tracked.lines),structuredClone(pending.lines));
+ assert.equal(pending.assistantReview.state,'pending');
+ assert.equal(assistant.duplicate({'assistant-suggestion:x':tracked},input),true);
+ const restored=waiting.returnToInbox(tracked,126);
+ assert.ok(notes.isInbox('assistant-suggestion:x',restored));
+ assert.equal(restored.assistantReview.source,'WhatsApp');
+});

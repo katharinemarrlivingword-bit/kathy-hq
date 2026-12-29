@@ -47,6 +47,8 @@
     if(/\b(urgent|due today|overdue|deadline|appointment|cancelled|cancellation|rescheduled)\b/.test(words))
       return {rank:0,kind:'prompt',text:'Suggested: review promptly. This may need attention.'};
     if(m.source==='Email'&&senders.has(emailKey(m.sender)))return {rank:3,kind:'ignore',text:'Suggested ignore: you chose to remember this sender. You can still add it.'};
+    if(/\b(awaiting|waiting for|follow up|chase up)\b/.test(words))
+      return {rank:1,kind:'waiting',text:'Possible follow-up: if someone else needs to respond, choose Waiting for. Otherwise add to Inbox.'};
     if(/\b(invoice|payment|quote|booking|inspection|repair|confirm|meeting|reply|request|please|call)\b/.test(words))
       return {rank:1,kind:'action',text:'Suggested: add to Inbox and decide what needs doing.'};
     if(m.source==='Email'&&/\b(unsubscribe|newsletter|special offer|promotion|marketing|sale ends)\b/.test(words))
