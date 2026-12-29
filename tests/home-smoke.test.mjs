@@ -111,3 +111,9 @@ test('Personal rename and separate undated task tabs retain stable internal scre
  assert.match(inbox,/renderTasks\(undatedList, tasks.filter\(task=>!dated\(task\)\)/);
  assert.match(inbox,/dated: 'home-dated', undated: 'home-tasks'/);
 });
+
+test('Unified capture removes duplicated legacy launchers and their startup references',()=>{
+ assert.doesNotMatch(markup,/id="(?:capture|captureText|newPersonalNote|newBank)"/);
+ assert.doesNotMatch(tiny,/cabinet-new-note|#newBank\b/);
+ assert.match(markup,/id="simpleNewNote"/);assert.match(markup,/id="newVoiceNote"/);
+});

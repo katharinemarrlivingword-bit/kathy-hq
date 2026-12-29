@@ -1,8 +1,6 @@
 (() => {
  const q=s=>document.querySelector(s);
  const notice=document.createElement('p');notice.id='savedNotice';notice.setAttribute('role','status');q('#noteEditor').before(notice);
- q('.cabinet-new-note').textContent='Note';
- q('#wishlist .cabinet-title').append(q('#newBank'));
  const home=q('#home');
  home.prepend(q('#oauthMessage'));
  const day=q('#today .cabinet-title');
