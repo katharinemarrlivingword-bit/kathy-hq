@@ -1063,7 +1063,7 @@
     noteView=personal?view:'all';
     screen.classList.toggle('bankView',bank);
     screen.classList.toggle('personalNotesView',personal);
-    screen.dataset.noteView=bank?'bank':personal?noteView:'inbox';
+    screen.dataset.activeNoteView=bank?'bank':personal?noteView:'inbox';
     personalNotes.hidden=!personal;
     const title=bank?'Brain Bank':personal?(noteView==='all'?'Notes':TinyNoteCategories.labels[noteView]):'Inbox';
     screen.querySelector('h2 span').textContent=title;
@@ -1217,7 +1217,7 @@
     queryInput.focus();
   };
   document.addEventListener('kathy-sync-applied', renderMonthQueries);
-  element('work').addEventListener('screen-shown', renderMonthQueries);
+  element('month-end').addEventListener('screen-shown', renderMonthQueries);
   renderMonthQueries();
 
   function savedNumbers() {

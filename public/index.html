@@ -1226,7 +1226,7 @@ let currentScreen = document.querySelector('.screen.active').id;
 
 function refreshTinyTabs() {
   const page=screens.get(currentScreen);
-  const view=page?.dataset.noteView || 'inbox';
+  const view=page?.dataset.activeNoteView || 'inbox';
   const hasTab=[...nav].some(button=>button.dataset.screen===currentScreen);
   const parent=hasTab?currentScreen:['sync','backup'].includes(currentScreen)?'home':currentScreen;
   for(const button of nav){
