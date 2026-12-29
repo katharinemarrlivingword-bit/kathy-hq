@@ -62,3 +62,7 @@ html body .app.app.app nav.bottom.tiny-tab-bar button:focus-visible{outline:3px 
 #waitingSourceHint[hidden],#noteEditor [data-note-destination="waiting-for"][hidden]{display:none!important}
 .waiting-original{white-space:pre-wrap;overflow-wrap:anywhere}
 #waiting-for .foundEntry,#filedNotesList .foundEntry{outline:3px solid #ab456e;outline-offset:3px}
+
+#literary [hidden],#newVoiceNote[hidden]{display:none!important}
+#literaryResume button{white-space:normal;overflow-wrap:anywhere;text-align:left}
+#literaryTitle,#literarySearch,#literaryFilter{width:100%;min-width:0;max-width:100%}

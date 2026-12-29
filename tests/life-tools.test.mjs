@@ -51,7 +51,7 @@ function localHarness(){
   const speech={getVoices:()=>[{lang:'el-GR'}],cancel(){},speak(a){actions.push(['speak',a.text,a.lang])}};
   const utterance=class{constructor(text){this.text=text}};
   const document={getElementById:node,createElement:()=>({className:'',textContent:'',append(){}}),addEventListener(){},querySelector(){return {click(){actions.push(['dump'])}}}};
-  runInNewContext(daily,{document,window:{speechSynthesis:speech,SpeechSynthesisUtterance:utterance},SpeechSynthesisUtterance:utterance,TinyRules:globalThis.TinyRules,Intl,Date:dates,setInterval:fn=>{timer=fn;return 1},clearInterval(){timer=undefined},show:page=>actions.push(['show',page]),notesFoodActions:{read:()=>stored,update(field,next,status,message){for(const [key,value] of Object.entries(next))stored[key]=value;status.textContent=message;return true},startReview:()=>actions.push(['review']),openPersonalDraft:title=>actions.push(['draft',title]),openFoundNote(){},addPersonalRecord(title,text){actions.push(['record',title,text]);return true}}});
+  runInNewContext(daily,{document,window:{speechSynthesis:speech,SpeechSynthesisUtterance:utterance},SpeechSynthesisUtterance:utterance,TinyRules:globalThis.TinyRules,Intl,Date:dates,setInterval:fn=>{timer=fn;return 1},clearInterval(){timer=undefined},show:page=>actions.push(['show',page]),notesFoodActions:{read:()=>stored,update(field,next,status,message){for(const [key,value] of Object.entries(next))stored[key]=value;status.textContent=message;return true},startReview:()=>actions.push(['review']),openPersonalDraft:title=>actions.push(['draft',title]),openFoundNote:id=>actions.push(['open',id]),addPersonalRecord(title,text){actions.push(['record',title,text]);return true}}});
   return {node,actions,stored,advance(ms){now+=ms;timer?.()}};
 }
 test('Fitness starts only when asked, completes a ten-minute block, logs once',()=>{
@@ -155,4 +155,39 @@ test('Typed Greek lookup matches existing vocabulary, labels partial matches and
  assert.match(h.node('greekLookupMeaning').textContent,/Not in Tiny’s current word list/);
  h.node('greekLookupInput').value='English';h.node('greekLookupInput').oninput();h.node('greekLookupForm').onsubmit({preventDefault(){}});
  assert.equal(h.node('greekLookupSave').disabled,true);
+});
+
+test('Literary history includes explicitly categorised writing and resumes the same note',()=>{
+ const h=localHarness();
+ const note=(title,category,edited,text)=>({title,category,edited,lines:[{text,style:'text',checked:false}],pinned:false});
+ h.stored['a']=note('Reading · Audiobook · Sample memoir','personal',20,'Chapter 3');
+ h.stored['b']=note('A short story','writing',30,'Opening scene');
+ h.stored['c']=note('Reading · Book · Sample novel','personal',10,'Page 20');
+ h.stored['d']=note('Unrelated','personal',40,'Other text');
+ h.node('literaryFilter').value='all';h.node('literaryFilter').onchange();
+ assert.match(h.node('literaryResumeReading').textContent,/Sample memoir/);
+ assert.match(h.node('literaryResumeWriting').textContent,/A short story/);
+ h.node('literaryResumeReading').onclick();h.node('literaryResumeWriting').onclick();
+ assert.deepEqual(h.actions,[['open','a'],['open','b']]);
+ const rules=globalThis.TinyRules;
+ assert.equal(rules.literaryEntries(h.stored,'book','page 20')[0][0],'c');
+ assert.equal(rules.literaryEntries(h.stored,'writing').length,1);
+ h.node('literaryTitle').value='Another memoir';h.node('literaryAudio').onclick();
+ assert.deepEqual(h.actions[2],['draft','Reading · Audiobook · Another memoir']);
+});
+test('Fitness variety uses logged activities only and gentle choice does not start or record a session',()=>{
+ const h=localHarness(),rules=globalThis.TinyRules;
+ const options=['Walk','Weights','Stretch or mobility','Swim','Something else'];
+ h.stored.a={title:'Fitness · sample',edited:100,lines:[{text:'Activity: Weights\nTime: 10 min'}]};
+ h.stored.b={title:'Fitness · sample',edited:50,lines:[{text:'Activity: Walk\nTime: 5 min'}]};
+ assert.equal(rules.fitnessChoice(h.stored,options,'Walk',[],false),'Stretch or mobility');
+ assert.equal(rules.fitnessChoice(h.stored,options,'Stretch or mobility',['Stretch or mobility'],false),'Swim');
+ h.node('fitnessActivity').options=options.map(value=>({value}));
+ h.node('fitnessActivity').value='Walk';
+ h.node('fitnessGentle').onclick();
+ assert.equal(h.node('fitnessActivity').value,'Stretch or mobility');
+ assert.equal(h.node('fitnessDuration').value,'5');
+ assert.equal(h.node('fitnessStart').textContent,'Start 5 mins');
+ assert.equal(h.actions.length,0);
+ assert.equal(h.node('fitnessTimerPanel').hidden,true);
 });

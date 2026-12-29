@@ -21,6 +21,35 @@
     }
     return {text:value,exact:false,meaning:matches.length?'Known words: '+matches.join('; ')+'. Other words may need translation.':'Not in Tiny’s current word list. You can still listen to it.'};
   }
+  function literaryKind(n){
+    if(n.deleted||n.filed||n.brainBank||n.monthEndQuery||n.wardrobe||n.greekPractice||n.waitingFor&&!n.waitingFor.returned)return null;
+    if(n.category==='writing'||n.title?.startsWith('Writing ·'))return 'writing';
+    if(n.title?.startsWith('Reading · Audiobook ·'))return 'audio';
+    if(n.title?.startsWith('Reading · Book ·'))return 'book';
+    return null;
+  }
+  function literaryEntries(notes,kind='all',query=''){
+    const term=String(query||'').trim().toLowerCase();
+    return Object.entries(notes).filter(([,n])=>{
+      const type=literaryKind(n);
+      return type&&(kind==='all'||type===kind)&&(!term||[n.title,...n.lines.map(l=>l.text)].join(' ').toLowerCase().includes(term));
+    }).sort(([,a],[,b])=>(b.edited||0)-(a.edited||0));
+  }
+  // Variety from explicit logs, never an exercise prescription or a required schedule.
+  function fitnessChoice(notes,activities,current,seen=[],gentle=false){
+    const choices=activities.filter(value=>typeof value==='string'&&value&&value!=='Something else'&&(!gentle||['Walk','Stretch or mobility'].includes(value)));
+    if(!choices.length)return '';
+    const latest=new Map();
+    for(const n of Object.values(notes)){
+      if(n.deleted||n.filed||!n.title?.startsWith('Fitness ·'))continue;
+      const activity=n.lines.find(l=>l.text.startsWith('Activity: '))?.text.slice(10).split('\n')[0].trim();
+      if(choices.includes(activity))latest.set(activity,Math.max(latest.get(activity)||0,n.edited||0));
+    }
+    const notCurrent=choices.filter(c=>c!==current);
+    let available=notCurrent.filter(c=>!seen.includes(c));
+    if(!available.length)available=notCurrent.length?notCurrent:choices;
+    return [...available].sort((a,b)=>(latest.get(a)||0)-(latest.get(b)||0)||choices.indexOf(a)-choices.indexOf(b))[0];
+  }
   // One reversible, fixed-vocabulary record per card; no speech transcript.
   const greekPracticeId=(mode,label)=>'greek-practice:'+mode+':'+encodeURIComponent(label);
   const greekPracticeKept=(notes,mode,label)=>{
@@ -31,5 +60,5 @@
     title:'Greek practice · '+label,lines:[{text:label,style:'text',checked:false}],pinned:false,filed:true,edited,
     greekPractice:{version:1,mode,label,keep}
   });
-  Object.defineProperty(globalThis,'TinyRules',{value:Object.freeze({dueOrder,splitDump,formatClock,matchesGreek,greekLookup,greekPracticeId,greekPracticeKept,greekPracticeRecord}),configurable:true});
+  Object.defineProperty(globalThis,'TinyRules',{value:Object.freeze({dueOrder,splitDump,formatClock,matchesGreek,greekLookup,greekPracticeId,greekPracticeKept,greekPracticeRecord,literaryKind,literaryEntries,fitnessChoice}),configurable:true});
 })();

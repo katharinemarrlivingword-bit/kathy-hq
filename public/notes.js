@@ -60,7 +60,7 @@
     select('personal-note:' + crypto.randomUUID(),false,undefined,TinyNoteCategories.valid(view)?view:'personal');
     focusLine(0);
     editor.scrollIntoView({block:'start'});
-    if (voice) beginVoice();
+    if (voice && view!=='writing') beginVoice();
   }
   function beginVoice() {
     cancelVoice();
@@ -203,6 +203,8 @@
   function drawCategory(){
     if(!draft||!active)return;
     const category=categoryFor(active,draft), group=TinyNoteCategories.group(category);
+    if(category==='writing'&&voiceSession){cancelVoice();voiceStatus.textContent='';}
+    voiceControls.hidden=category==='writing'||!screen.classList.contains('personalNotesView');
     for(const input of noteCategories.querySelectorAll('input'))input.checked=input.value===category;
     linkedRow.hidden=!group;
     editor.querySelector('[data-note-destination="waiting-for"]').hidden=!TinyNoteCategories.isInbox(active,draft);
@@ -1099,6 +1101,7 @@
     screen.classList.toggle('personalNotesView',personal);
     screen.dataset.activeNoteView=bank?'bank':personal?noteView:'inbox';
     personalNotes.hidden=!personal;
+    element('newVoiceNote').hidden=personal&&noteView==='writing';
     const title=bank?'Brain Bank':personal?(noteView==='all'?'Notes':TinyNoteCategories.labels[noteView]):'Inbox';
     screen.querySelector('h2 span').textContent=title;
     element('personalNotesTitle').textContent=noteView==='all'?'All notes':title;

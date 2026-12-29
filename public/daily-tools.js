@@ -105,7 +105,7 @@
   }
 
   // Variable work days: a short block by choice, never a fixed schedule.
-  let session,clockTimer;
+  let session,clockTimer,fitnessIdeas=[];
   const fitnessStatus=q('fitnessStatus'),clock=q('fitnessClock');
   const log=q('fitnessLog'),more=q('fitnessMore'),pause=q('fitnessPause'),duration=q('fitnessDuration');
   const choose=q('fitnessActivity'),start=q('fitnessStart'),stop=q('fitnessStop');
@@ -132,7 +132,7 @@
     if(session?.running)return;
     if(!continuing){
       if(session&&!session.logged&&session.seconds>0&&!window.confirm('Start a new session without logging your last one?'))return;
-      session={activity:choose.value,seconds:0,logged:false};
+      session={activity:choose.value,seconds:0,logged:false};fitnessIdeas=[];
     }
     const minutes=continuing?10:chosenMinutes();
     session.running=true;session.blockMs=minutes*60000;session.remaining=session.blockMs;
@@ -160,11 +160,20 @@
     session.paused=true;clearInterval(clockTimer);pause.textContent='Resume';fitnessStatus.textContent='Paused. Pick up whenever you are ready.';
   };
   more.onclick=()=>begin(true);
-  q('fitnessChange').onclick=()=>{
+  function offerFitness(gentle=false){
     if(session?.running){fitnessStatus.textContent='Finish this block first, then choose another activity.';return;}
-    choose.selectedIndex=(choose.selectedIndex+1)%choose.options.length;
-    choose.focus();fitnessStatus.textContent='New idea: '+choose.value+'. Only if you fancy it.';
-  };
+    const choices=Array.from(choose.options,o=>o.value);
+    const suggestion=TinyRules.fitnessChoice(notesFoodActions.read('notes'),choices,choose.value,fitnessIdeas,gentle);
+    if(!suggestion)return;
+    if(fitnessIdeas.includes(suggestion))fitnessIdeas=[];
+    fitnessIdeas.push(suggestion);
+    choose.value=suggestion;
+    if(gentle){duration.value='5';duration.onchange();}
+    choose.focus();
+    fitnessStatus.textContent=gentle?'Gentle idea: '+suggestion+'. Five minutes is selected, or you can rest.':'New idea: '+suggestion+'. Based on variety in your recent logs, only if it suits today.';
+  }
+  q('fitnessChange').onclick=()=>offerFitness();
+  q('fitnessGentle').onclick=()=>offerFitness(true);
   q('fitnessRest').onclick=()=>{
     if(session?.running){finish();return;}
     fitnessStatus.textContent='Rest is allowed. No missed targets to make up tomorrow.';
@@ -191,9 +200,38 @@
   let promptIndex=0;
   const showPrompt=()=>q('writingPrompt').textContent=prompts[promptIndex];
   q('nextWritingPrompt').onclick=()=>{promptIndex=(promptIndex+1)%prompts.length;showPrompt()};
-  q('literaryAudio').onclick=()=>notesFoodActions.openPersonalDraft('Reading · Audiobook · '+titleDate());
-  q('literaryBook').onclick=()=>notesFoodActions.openPersonalDraft('Reading · Book · '+titleDate());
-  q('literaryWrite').onclick=()=>notesFoodActions.openPersonalDraft('Writing · '+titleDate());
+  const literaryTitle=q('literaryTitle'),literaryFilter=q('literaryFilter'),literarySearch=q('literarySearch');
+  let literaryLimit=8;
+  function newLiterary(prefix){
+    const title=literaryTitle.value.trim()||titleDate();
+    if(notesFoodActions.openPersonalDraft(prefix+title))literaryTitle.value='';
+  }
+  q('literaryAudio').onclick=()=>newLiterary('Reading · Audiobook · ');
+  q('literaryBook').onclick=()=>newLiterary('Reading · Book · ');
+  q('literaryWrite').onclick=()=>newLiterary('Writing · ');
+  function literaryLabel(n){return n.title||n.lines.find(l=>l.text.trim())?.text.split('\n')[0].slice(0,100)||'Untitled writing';}
+  function resumeButton(id,entry,label){
+    const button=q(id);button.hidden=!entry;button.onclick=null;
+    if(entry){const [key,note]=entry;button.textContent=label+': '+literaryLabel(note);button.onclick=()=>notesFoodActions.openFoundNote(key);}
+  }
+  function literaryHistory(){
+    const notes=notesFoodActions.read('notes');
+    const all=TinyRules.literaryEntries(notes);
+    const reading=all.find(([,n])=>TinyRules.literaryKind(n)!=='writing');
+    const writing=all.find(([,n])=>TinyRules.literaryKind(n)==='writing');
+    resumeButton('literaryResumeReading',reading,'Continue reading/listening');
+    resumeButton('literaryResumeWriting',writing,'Continue writing');
+    q('literaryResume').hidden=!reading&&!writing;
+    const entries=TinyRules.literaryEntries(notes,literaryFilter.value||'all',literarySearch.value);
+    const list=q('literaryHistory');list.replaceChildren(...entries.slice(0,literaryLimit).map(([key,note])=>{
+      const button=document.createElement('button');button.type='button';button.className='note-row';
+      button.textContent=literaryLabel(note);button.onclick=()=>notesFoodActions.openFoundNote(key);return button;
+    }));
+    if(!entries.length){const p=document.createElement('p');p.className='note';p.textContent=all.length?'No matching entries.':'Nothing logged yet. Start whenever you like.';list.append(p);}
+    q('literaryMore').hidden=entries.length<=literaryLimit;
+  }
+  literaryFilter.onchange=literarySearch.oninput=()=>{literaryLimit=8;literaryHistory();};
+  q('literaryMore').onclick=()=>{literaryLimit+=8;literaryHistory();};
   showPrompt();
 
   // Everyday written standard Greek, with optional on-device/browser speech output.
@@ -383,7 +421,7 @@
   drawGreek();
   function refreshHistory(){
     journalList('fitnessHistory',['Fitness ·']);
-    journalList('literaryHistory',['Reading ·','Writing ·']);
+    literaryHistory();
   }
   document.addEventListener('screen-shown',event=>{
     if(event.target.id==='fitness'||event.target.id==='literary')refreshHistory();

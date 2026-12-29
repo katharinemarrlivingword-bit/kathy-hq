@@ -560,7 +560,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=waiting-link-1"></head><body><div class="app">
+</style><link rel="stylesheet" href="/note-tabs.css?v=reading-fitness-1"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
@@ -1059,7 +1059,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <select id="fitnessActivity"><option>Walk</option><option>Run / walk</option><option>Weights</option><option>Bodyweight</option><option>Stretch or mobility</option><option>Swim</option><option>Roller skating</option><option>Something else</option></select>
   <label for="fitnessDuration">How much time have you got?</label>
   <select id="fitnessDuration"><option value="10">10 minutes</option><option value="5">Only 5 minutes</option></select>
-  <div class="tiny-choice-row"><button id="fitnessStart" type="button">Start 10 mins</button><button id="fitnessChange" type="button">Choose something else</button><button id="fitnessRest" type="button">Rest today</button></div>
+  <div class="tiny-choice-row"><button id="fitnessStart" type="button">Start 10 mins</button><button id="fitnessChange" type="button">Choose something else</button><button id="fitnessGentle" type="button">Low energy today</button><button id="fitnessRest" type="button">Rest today</button></div>
   <div id="fitnessTimerPanel" hidden><output id="fitnessClock" class="tiny-clock" aria-label="Time remaining">10:00</output><div class="tiny-choice-row"><button id="fitnessPause" type="button">Pause</button><button id="fitnessStop" type="button">Finish for now</button><button id="fitnessMore" type="button" hidden>Keep going 10 mins</button></div></div>
   <p id="fitnessStatus" role="status">Choose an activity that is comfortable for you.</p>
   <button id="fitnessLog" type="button" hidden>Log this session</button>
@@ -1071,11 +1071,24 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
  <h2>Reading &amp; writing</h2>
  <section class="panel tiny-guide">
   <h3>Something just for you</h3>
+  <div id="literaryResume" class="stack" hidden>
+   <button type="button" id="literaryResumeReading" hidden></button>
+   <button type="button" id="literaryResumeWriting" hidden></button>
+  </div>
+  <label for="literaryTitle">Title (optional)</label>
+  <input id="literaryTitle" maxlength="150" placeholder="Name of your book, audiobook or writing">
   <div class="tiny-choice-row"><button id="literaryAudio" type="button">Log an audiobook</button><button id="literaryBook" type="button">Log reading</button><button id="literaryWrite" type="button">Write</button></div>
   <p id="writingPrompt"></p><button id="nextWritingPrompt" type="button">Another writing idea</button>
   <p class="note">Write it yourself, without recording. A few lines are enough.</p>
  </section>
- <section class="panel"><h3>Your reading and writing</h3><div id="literaryHistory" class="stack"></div></section>
+ <section class="panel">
+  <h3>Your reading and writing</h3>
+  <label for="literaryFilter">Show</label>
+  <select id="literaryFilter"><option value="all">Everything</option><option value="audio">Audiobooks</option><option value="book">Books</option><option value="writing">Writing</option></select>
+  <input id="literarySearch" type="search" aria-label="Search reading and writing" placeholder="Search">
+  <div id="literaryHistory" class="stack"></div>
+  <button type="button" id="literaryMore" hidden>Show more</button>
+ </section>
 </section>
 <section class="screen" id="greek" data-home-page>
  <h2>Everyday Greek</h2>
@@ -1486,4 +1499,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=greek-lookup-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=waiting-link-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=waiting-link-1"></script><script src="/daily-tools.js?v=greek-lookup-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=reading-fitness-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=writing-typed-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=waiting-link-1"></script><script src="/daily-tools.js?v=reading-fitness-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>

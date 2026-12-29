@@ -601,6 +601,55 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.notEqual(await page.locator('#assistantItemTitle').innerText(),'Synthetic awaiting quote');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  passed('Assistant suggestion can be cancelled or made into a follow-up with original source and content intact');
+ // Named audiobook entry, search, and reopening the same record.
+ await page.locator('[data-screen=literary]').click();
+ await page.locator('#literaryTitle').fill('Synthetic audiobook memoir');
+ await page.locator('#literaryAudio').click();
+ assert.equal(await page.locator('#bankNoteTitle').inputValue(),'Reading · Audiobook · Synthetic audiobook memoir');
+ await page.locator('#noteLines textarea').fill('At chapter 3');
+ await page.locator('#saveClose').click();
+ await page.locator('[data-screen=literary]').click();
+ assert.match(await page.locator('#literaryResumeReading').innerText(),/Synthetic audiobook memoir/);
+ await page.locator('#literaryResumeReading').click();
+ assert.equal(await page.locator('#noteLines textarea').inputValue(),'At chapter 3');
+ await page.locator('#noteLines textarea').fill('At chapter 4');
+ await page.locator('#saveClose').click();
+ await page.locator('[data-screen=literary]').click();
+ await page.locator('#literaryFilter').selectOption('audio');
+ await page.locator('#literarySearch').fill('chapter 4');
+ assert.equal(await page.locator('#literaryHistory button').count(),1);
+ const readingRecords=await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes).filter(n=>n.title==='Reading · Audiobook · Synthetic audiobook memoir'));
+ assert.equal(readingRecords.length,1);assert.equal(readingRecords[0].lines[0].text,'At chapter 4');
+ // Writing includes notes categorised Writing even when not named with the default prefix.
+ await page.locator('[data-note-view=writing]').click();
+ assert.ok(!(await page.locator('#newVoiceNote').isVisible()));
+ await page.locator('#newPersonalNote').click();
+ await page.locator('#bankNoteTitle').fill('Synthetic short story');
+ await page.locator('#noteLines textarea').fill('My own first paragraph.');
+ assert.ok(!(await page.locator('#noteVoiceControls').isVisible()));
+ await page.locator('#saveClose').click();
+ await page.locator('[data-screen=literary]').click();
+ assert.match(await page.locator('#literaryResumeWriting').innerText(),/Synthetic short story/);
+ await page.locator('#literaryResumeWriting').click();
+ assert.equal(await page.locator('#noteLines textarea').inputValue(),'My own first paragraph.');
+ assert.ok(!(await page.locator('#noteVoiceControls').isVisible()));
+ await page.locator('#saveClose').click();
+ await page.locator('[data-note-view=all]').click();assert.ok(await page.locator('#newVoiceNote').isVisible());
+ passed('Named audiobook logs reopen without duplicates, writing resumes typed-only, and ordinary notes retain voice capture');
+ // Variety and low energy choices never start the clock or write a record automatically.
+ await page.locator('[data-screen=fitness]').click();
+ const beforeVariety=await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1'));
+ await page.locator('#fitnessActivity').selectOption('Weights');
+ await page.locator('#fitnessChange').click();
+ const firstIdea=await page.locator('#fitnessActivity').inputValue();assert.notEqual(firstIdea,'Weights');
+ await page.locator('#fitnessChange').click();assert.notEqual(await page.locator('#fitnessActivity').inputValue(),firstIdea);
+ await page.locator('#fitnessGentle').click();
+ assert.ok(['Walk','Stretch or mobility'].includes(await page.locator('#fitnessActivity').inputValue()));
+ assert.equal(await page.locator('#fitnessDuration').inputValue(),'5');
+ assert.equal(await page.locator('#fitnessStart').innerText(),'Start 5 mins');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1')),beforeVariety);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ passed('Fitness suggests different logged-history activities and a gentle choice without starting or saving a session');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}
