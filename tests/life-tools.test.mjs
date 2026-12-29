@@ -17,7 +17,7 @@ test('New Home start and all five requested workflows have local navigation',()=
   }
   for(const id of ['fitness','literary','greek'])assert.match(markup,new RegExp('data-screen="'+id+'"'));
   assert.doesNotMatch(markup,/id="mealGuide"|id="groceryHorizon"/);
-  assert.match(markup,/food.js\?v=day13/);
+  assert.match(markup,/food.js\?v=personal-label-1/);
 });
 test('Brain dump splits into independent nonempty lines without rewriting words',()=>{
   assert.deepEqual(splitDump('  Call Mick\n\nBuy bread\r\n  Work on quotes  '),['Call Mick','Buy bread','Work on quotes']);

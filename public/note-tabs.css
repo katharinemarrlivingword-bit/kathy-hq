@@ -99,3 +99,18 @@ html body .app.app.app nav.bottom.tiny-tab-bar button:focus-visible{outline:3px 
 .life-plan-fields input,.life-plan-fields select{width:100%;min-width:0;max-width:100%;min-height:42px}
 .life-reminder{padding:8px;border:1px solid #b91b62;border-radius:9px}
 .life-shortcuts{border-top:1px solid #e6d5dc;padding-top:8px}
+
+/* Date lines reserve their own space instead of breaking at individual words. */
+html body .app.app.app :is(.tiny-task-date,.tinyRow time,.cabinet-title time,.today-task-when,.event-time,.crm-history-entry > small){
+  white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;font-variant-numeric:tabular-nums;
+  max-width:100%;
+}
+html body .app.app.app .task.tinyRow:not(.noDay){grid-template-columns:minmax(100px,max-content) minmax(0,1fr) auto}
+html body .app.app.app .compact-diary .calendar-event summary{grid-template-columns:max-content minmax(0,1fr) minmax(48px,32%)}
+html body .app.app.app .compact-diary-details .event-time{overflow-x:auto}
+@media(max-width:650px){
+  html body .app.app.app .task.tinyRow:not(.noDay){grid-template-columns:minmax(0,1fr) auto!important}
+  html body .app.app.app .task.tinyRow:not(.noDay) > .tiny-task-date,
+  html body .app.app.app .task.tinyRow:not(.noDay) > time{grid-column:1/-1;justify-self:start}
+  html body .app.app.app .task.tinyRow:not(.noDay) > .tiny-task-date:empty{display:none}
+}

@@ -55,7 +55,7 @@
   function priorityCard(item,selected){
     const label=el('label','','life-priority'), input=el('input');input.type='checkbox';input.checked=selected.includes(item.id);
     input.disabled=!input.checked&&selected.length>=2;
-    const body=el('span');body.append(el('strong',item.title),el('small',R.reason(item,state.day)));
+    const body=el('span');body.append(el('strong',item.title),el('small',R.reason(item,state.day).replace(/^Home ·/,'Personal ·')));
     input.onchange=()=>{
       const next=new Set(selection(tasks()));
       if(input.checked&&next.size<2)next.add(item.id);else if(!input.checked)next.delete(item.id);
@@ -66,7 +66,7 @@
   function priorityStep(){
     const items=tasks(),selected=selection(items);
     headings('What matters most?','Tiny suggests up to two based on deadlines and existing task priority. Change them if you prefer.');
-    if(!items.length){note('No dated open tasks are available in Tiny right now. You can pass or check your task lists.');links([['Home tasks',go('all-home-tasks')],['Work tasks',go('all-work-tasks')]]);return}
+    if(!items.length){note('No dated open tasks are available in Tiny right now. You can pass or check your task lists.');links([['Personal tasks',go('all-home-tasks')],['Work tasks',go('all-work-tasks')]]);return}
     // Keep confirmed/draft choices at the top even if the source order changes.
     const top=[...new Set([...items.filter(t=>selected.includes(t.id)),...items.slice(0,3)])];
     for(const item of top)content.append(priorityCard(item,selected));
@@ -150,7 +150,7 @@
         break;
       case 5:
         headings('You can get on with your day.','Your priorities, not every task, are what matter most.');
-        prioritySummary();links([['Home tasks',go('all-home-tasks')],['Work tasks',go('all-work-tasks')],['Review priorities',()=>jump(1)]]);
+        prioritySummary();links([['Personal tasks',go('all-home-tasks')],['Work tasks',go('all-work-tasks')],['Review priorities',()=>jump(1)]]);
         break;
       case 6:
         headings('Let’s close the day gently','Anything forgotten, still important or needed tomorrow? Record it or leave it for another day.');

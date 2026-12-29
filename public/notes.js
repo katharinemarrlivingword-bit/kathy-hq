@@ -561,6 +561,7 @@
   function drawInboxRow(row,id,note) {
     row.className='task tinyRow inbox-note-task';
     const date=document.createElement('span');
+    date.className='tiny-task-date';
     const key=noteDueKey(note.inboxDue);
     date.textContent=key?new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short'}).format(new Date(key+'T12:00:00')):'';
     const info=document.createElement('div');info.className='tinyInfo';
@@ -861,7 +862,7 @@
     button.setAttribute('aria-expanded', 'true');
     const work = button.dataset.noteDestination === 'work-undated';
     taskForm.toggleAttribute('data-work-task', work);
-    element('noteTaskHeading').textContent = work ? 'Add a Work task' : 'Add a Home task';
+    element('noteTaskHeading').textContent = work ? 'Add a Work task' : 'Add a Personal task';
     taskTitle.value = name;
     taskDate.value = noteDueKey(draft.inboxDue);
     actionStatus.textContent = '';

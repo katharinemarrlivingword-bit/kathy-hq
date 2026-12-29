@@ -63,7 +63,7 @@ const loadTaskDiary = (() => {
       ? 'Connect Google Calendar to see your events.'
       : failed.length ? 'Could not load: ' + failed.map(calendar => calendar.name).join(', ') + '.' : '';
     target.region.classList.toggle('needs-attention', Boolean(message));
-    target.message.textContent = message ? message + ' Calendar settings are at the bottom of Home.' : '';
+    target.message.textContent = message ? message + ' Calendar settings are at the bottom of Personal.' : '';
     target.retry.hidden = !message;
   }
 
@@ -321,7 +321,7 @@ const loadTaskDiary = (() => {
       if (endsAt < nextRefresh) nextRefresh = endsAt;
       return true;
     });
-    renderEvents(diary, eventsBetween(agendaEvents, today, midnight), 'No home appointments today.');
+    renderEvents(diary, eventsBetween(agendaEvents, today, midnight), 'No personal appointments today.');
     setCabinetCounts({ todayAppointments: eventsBetween(agendaEvents, today, midnight).length });
     agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(1000, Math.min(nextRefresh - Date.now(), calendarRefreshMs)));
   }

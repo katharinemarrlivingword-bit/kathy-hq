@@ -662,8 +662,8 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Fitness suggests different logged-history activities and a gentle choice without starting or saving a session');
  // Test major section entry points and every contextual destination at phone and desktop sizes.
  const groupTabs={
-   home:['all-home-tasks','calendar','waiting-for','focus','fitness','literary','greek','wardrobe','food','shopping','other-shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
-   work:['all-work-tasks','calendar','waiting-for','focus','clients','contractors','properties','inspections','changeovers','month-end','done','note:work-reference','note:client','note:supplier'],
+   home:['all-home-tasks','undated-home-tasks','calendar','waiting-for','focus','fitness','literary','greek','wardrobe','food','shopping','other-shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
+   work:['all-work-tasks','undated-work-tasks','calendar','waiting-for','focus','clients','contractors','properties','inspections','changeovers','month-end','done','note:work-reference','note:client','note:supplier'],
    inbox:['assistant-review','waiting-for','focus','note:brain-dump'],
    notes:['focus','note:personal','note:brain-dump','note:writing','note:work-reference','note:client','note:supplier','note:bank']
  };
@@ -755,6 +755,38 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.deepEqual(lifeSavedAfter,lifeSavedBefore);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  passed('LifeFlow combines available calendars, confirms only two priorities, checks missed cutoffs, passes, replans, resumes after reload and winds down without changing records');
+ // The visible Personal rename leaves existing storage and calendar source names intact.
+ await page.locator('[data-nav-root="home"]').click();
+ assert.equal(await page.locator('[data-nav-root="home"]').innerText(),'Personal');
+ assert.equal(await page.locator('#tinyContextTabs').getAttribute('aria-label'),'Personal sections');
+ const taskFixture=await page.evaluate(()=>{
+   const day=todayKey(), items=readCapturedInbox();
+   const extra=[{id:'personal-undated-sample',title:'Synthetic undated personal',section:'home-tasks'},
+     {id:'work-undated-sample',title:'Synthetic undated work',section:'work-undated'},
+     {id:'personal-dated-sample',title:'Synthetic dated personal',section:'home-dated',dueDate:day},
+     {id:'work-dated-sample',title:'Synthetic dated work',section:'work-dated',dueDate:day}];
+   const data=JSON.stringify([...extra,...items]);localStorage.setItem('kathy_local_inbox',data);renderLocalInbox();return data;
+ });
+ for(const [pageId,expected,excluded] of [
+   ['undated-home-tasks','Synthetic undated personal','Synthetic dated personal'],
+   ['all-home-tasks','Synthetic dated personal','Synthetic undated personal'],
+   ['undated-work-tasks','Synthetic undated work','Synthetic dated work'],
+   ['all-work-tasks','Synthetic dated work','Synthetic undated work']
+ ]){
+   await goTab('[data-screen='+pageId+']');
+   const section=page.locator('#'+pageId);
+   assert.ok(await section.getByText(expected,{exact:true}).isVisible(),pageId);
+   assert.equal(await section.getByText(excluded,{exact:true}).count(),0);
+   if(pageId.startsWith('all-')){
+     const date=section.locator('.tinyRow').filter({has:page.getByText(expected,{exact:true})}).locator('time');
+     assert.ok(await date.isVisible());
+     assert.equal(await date.evaluate(node=>getComputedStyle(node).whiteSpace),'nowrap');
+     assert.ok(await date.evaluate(node=>node.scrollWidth<=node.clientWidth+2));
+   }
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),pageId);
+ }
+ assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_local_inbox')),taskFixture);
+ passed('Renamed Personal and separate dated/undated task views show existing records once per appropriate list; phone dates stay on one line without page overflow');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

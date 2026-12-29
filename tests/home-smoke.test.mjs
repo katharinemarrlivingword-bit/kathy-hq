@@ -101,3 +101,13 @@ test('Navigation groups contain exactly one button per destination and main agen
  assert.match(work,/id="focusDiary"/);
  assert.doesNotMatch(work,/data-go="(?:sync|backup)"/);
 });
+
+test('Personal rename and separate undated task tabs retain stable internal screen and list IDs',()=>{
+ const nav=markup.slice(markup.indexOf('<nav class="bottom tiny-tab-bar"'),markup.indexOf('</nav>',markup.indexOf('<nav class="bottom tiny-tab-bar"')));
+ assert.match(nav,/data-screen="home"[^>]*>Personal<\/button>/);
+ assert.match(nav,/data-screen="undated-home-tasks">Undated tasks<\/button>/);
+ assert.match(nav,/data-screen="undated-work-tasks">Undated tasks<\/button>/);
+ const inbox=file('inbox.js');
+ assert.match(inbox,/renderTasks\(undatedList, tasks.filter\(task=>!dated\(task\)\)/);
+ assert.match(inbox,/dated: 'home-dated', undated: 'home-tasks'/);
+});

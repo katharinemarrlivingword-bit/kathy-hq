@@ -320,8 +320,8 @@ function taskCard(title, subtitle, dueDate, finished, listLabel, taskGroup) {
 
 const doneList = { id: 'done', name: 'Done' };
 const taskLists = [
-  { id: 'home-tasks', name: 'Home Tasks No Deadline', deadline: false, picture: 'home-tasks-check.png' },
-  { id: 'home-dated', name: 'Home Tasks Deadline', deadline: true, picture: 'home-deadline-calendar.png' },
+  { id: 'home-tasks', name: 'Personal Undated Tasks', deadline: false, picture: 'home-tasks-check.png' },
+  { id: 'home-dated', name: 'Personal Dated Tasks', deadline: true, picture: 'home-deadline-calendar.png' },
   { id: 'work-dated', name: 'Work With Deadline', deadline: true, picture: 'dated-calendar.png' },
   { id: 'work-undated', name: 'Work No Deadline', deadline: false, picture: 'undated-tray.png' },
 ];
@@ -347,10 +347,10 @@ const hqLists = [
 ];
 const taskGroups = [
   { title: 'Work', matches: isWorkName, dated: 'work-dated', undated: 'work-undated', datedList: 'datedWorkTasks', undatedList: 'undatedWorkTasks' },
-  { title: 'Home', matches: name => /\b(?:personal|home)\b/i.test(name), dated: 'home-dated', undated: 'home-tasks', datedList: 'datedHomeTasks', undatedList: 'homeTaskList' },
+  { title: 'Home', label: 'Personal', matches: name => /\b(?:personal|home)\b/i.test(name), dated: 'home-dated', undated: 'home-tasks', datedList: 'datedHomeTasks', undatedList: 'homeTaskList' },
 ];
 const projectListIds = new Map(taskGroups.flatMap(group => [
-  [group.dated, group.datedList], [group.undated, group.datedList],
+  [group.dated, group.datedList], [group.undated, group.undatedList],
 ]));
 const workSections = new Set(['properties', 'inspections', 'changeovers', 'contractors', 'clients']);
 const localViews = new Map([['inbox', document.getElementById('localInbox')], ['wishlist', document.getElementById('oldWishListItems')]]);
@@ -510,16 +510,17 @@ function renderTaskOverview(tasks = currentTasks) {
 
   const projects = taskGroups.map(group => {
     const items = remote.filter(task => group.matches(task._projectName)).concat(
-      local.filter(task => [group.dated, group.undated].includes(sectionId(task.localItem))));
+      local.filter(task => [group.dated, group.undated].includes(sectionId(task.localItem)) ||
+        (group.title==='Work' && workSections.has(sectionId(task.localItem)))));
     renderProjectTasks(group, items);
     return items;
   });
   const [work, home] = projects;
-  const focus=work.concat(local.filter(t=>workSections.has(sectionId(t.localItem))));
+  const focus=work;
   renderTasks('focusTasks',focus.filter(t=>myDay.includes(t)),'No work tasks today.');
   const allWeek = [...weekTasks.values()].flatMap(dates => [...dates.keys()]);
   renderTasks('cabinetWeekFocus', allWeek.filter(priority), 'No priority tasks this week.');
-  renderTasks('cabinetHomeToday', myDay.filter(task=>!focus.includes(task)), 'No home tasks due today.');
+  renderTasks('cabinetHomeToday', myDay.filter(task=>!focus.includes(task)), 'No personal tasks due today.');
 
   cabinetWeekEnd = endOfWeek;
   cabinetTaskGroups = [
@@ -552,13 +553,15 @@ function renderTaskOverview(tasks = currentTasks) {
 // Keep the stored section IDs so existing tasks and backups stay compatible.
 for (const group of taskGroups) {
   const list = document.getElementById(group.datedList);
-  list.setAttribute('aria-label', group.title + ' tasks');
+  list.setAttribute('aria-label', (group.label||group.title) + ' dated tasks');
   list.closest('section').querySelector('h3')?.remove();
-  document.getElementById(group.undatedList)?.closest('section.undated-tasks')?.remove();
+  document.getElementById(group.undatedList).setAttribute('aria-label',(group.label||group.title)+' undated tasks');
 }
 
-function renderProjectTasks({ datedList }, tasks) {
-  renderTasks(datedList, tasks, 'No tasks yet.');
+function renderProjectTasks({ datedList, undatedList }, tasks) {
+  const dated = task => Boolean(taskDateKey(task.dueDate) || taskDateKey(task.startDate));
+  renderTasks(datedList, tasks.filter(dated), 'No dated tasks.');
+  renderTasks(undatedList, tasks.filter(task=>!dated(task)), 'No undated tasks.');
 }
 
 function renderLocalInbox() {
@@ -764,7 +767,7 @@ function projectTaskChoices(input, saveTask) {
   dateStep.hidden = true;
 
   for (const group of taskGroups) {
-    const choice = actionButton(group.title + ' Tasks');
+    const choice = actionButton((group.label||group.title) + ' Tasks');
     choice.setAttribute('aria-pressed', 'false');
     choice.onclick = () => {
       if (!input.value.trim()) {
@@ -1082,8 +1085,10 @@ function formatTaskRow(card,task,hideDay) {
   if(due&&due<todayKey()){
     const tag=document.createElement('small');tag.textContent='Overdue · '+compactTaskDate.format(new Date(due+'T12:00:00'));info.append(tag);
   }
-  const date=document.createElement(due?'time':'span');
-  if(due)date.textContent=compactTaskDate.format(new Date(due+'T12:00:00'));
+  const day=due||taskDateKey(task.startDate);
+  const date=document.createElement(day?'time':'span');
+  date.className='tiny-task-date';
+  if(day){date.dateTime=day;date.textContent=compactTaskDate.format(new Date(day+'T12:00:00'));}
   else date.setAttribute('aria-hidden','true');
   const change=actionButton('Change date');
   const openEditor=edit.onclick;
@@ -1151,7 +1156,7 @@ function renderTasks(id, tasks, emptyText, weekDate) {
     if (card.dataset.taskGroup) {
       const group = document.createElement('span');
       group.className = 'today-task-group';
-      group.textContent = card.dataset.taskGroup;
+      group.textContent = card.dataset.taskGroup==='Home'?'Personal':card.dataset.taskGroup;
       entry.append(group);
     }
     card.replaceChildren(entry);
@@ -1312,7 +1317,7 @@ function renderTasks(id, tasks, emptyText, weekDate) {
     card.append(fields);
     return card;
   });
-  if(id!=='tickInbox') cards.forEach((card,i)=>formatTaskRow(card,ordered[i],!!agendaDate||id==='cabinetHomeToday'||id==='focusTasks'));
+  if(id!=='tickInbox') cards.forEach((card,i)=>formatTaskRow(card,ordered[i],!!agendaDate||id==='cabinetHomeToday'||id==='focusTasks'||id==='homeTaskList'||id==='undatedWorkTasks'));
   if (cards.length !== list.children.length || cards.some((card, index) => card !== list.children[index])) {
     list.replaceChildren(...cards);
   }
