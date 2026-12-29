@@ -15,14 +15,14 @@ test('New Home start and all five requested workflows have local navigation',()=
   for(const id of ['dailyGuide','brainDumpDialog','startInboxReview','fitness','literary','greek']){
     assert.match(markup,new RegExp('id="'+id+'"'));
   }
-  for(const id of ['fitness','literary','greek'])assert.match(markup,new RegExp('data-go="'+id+'"'));
+  for(const id of ['fitness','literary','greek'])assert.match(markup,new RegExp('data-screen="'+id+'"'));
   assert.doesNotMatch(markup,/id="mealGuide"|id="groceryHorizon"/);
   assert.match(markup,/food.js\?v=day13/);
 });
 test('Brain dump splits into independent nonempty lines without rewriting words',()=>{
   assert.deepEqual(splitDump('  Call Mick\n\nBuy bread\r\n  Work on quotes  '),['Call Mick','Buy bread','Work on quotes']);
   assert.deepEqual(splitDump('  \n  '),[]);
-  assert.match(notes,/notes\[crypto\.randomUUID\(\)\]=noteFromText\(text,edited\+i\)/);
+  assert.match(notes,/notes\[crypto\.randomUUID\(\)\]=\{\.\.\.noteFromText\(text,edited\+i\),category:\x27brain-dump\x27\}/);
   assert.match(notes,/notesFoodActions\.update\('notes',notes,dumpStatus/);
 });
 test('Review prioritises due dates, retains every record and never mutates its input',()=>{

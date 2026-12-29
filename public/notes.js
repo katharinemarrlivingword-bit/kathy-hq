@@ -55,8 +55,9 @@
     }
   }
   function newPersonal(voice = false) {
-    if (!openNotes(false, true)) return;
-    select('personal-note:' + crypto.randomUUID());
+    const view=screen.classList.contains('personalNotesView')?noteView:'all';
+    if (!openNotes(false, true, view)) return;
+    select('personal-note:' + crypto.randomUUID(),false,undefined,TinyNoteCategories.valid(view)?view:'personal');
     focusLine(0);
     editor.scrollIntoView({block:'start'});
     if (voice) beginVoice();
@@ -153,6 +154,64 @@
   element('newVoiceNote').onclick = () => newPersonal(true);
   let active;
   let draft;
+  let noteView='all';
+  const noteCategories=element('noteCategories'), linkedRow=element('noteLinkedRow'), linkedSelect=element('noteLinkedRecord');
+  const recordFilter=element('noteRecordFilter'),filterRow=element('noteFilterRow');
+  const categoryStatus=element('noteCategoryStatus');
+  const categoryFor=(id,note)=>TinyNoteCategories.category(id,note);
+  const relatedName=note=>TinyNoteCategories.linkedName(note,notesFoodActions.read('crm'));
+  const categoryLabel=(id,note)=>note.brainBank?'Brain Bank':TinyNoteCategories.labels[categoryFor(id,note)];
+  function recordOptions(group){
+    return Object.entries(notesFoodActions.read('crm')[group]||{}).sort(([,a],[,b])=>a.name.localeCompare(b.name));
+  }
+  function fillSelect(select,group,selected,missingName,filter=false){
+    const records=recordOptions(group);
+    select.replaceChildren(new Option(filter?'All records':'Not linked yet',''));
+    if(filter)select.add(new Option('Not linked yet','__unlinked__'));
+    for(const [id,record] of records)select.add(new Option(record.name,id));
+    if(filter){
+      for(const n of Object.values(notesFoodActions.read('notes'))){
+        if(TinyNoteCategories.group(n.category)===group&&n.relatedId&&![...select.options].some(o=>o.value===n.relatedId)){
+          select.add(new Option(n.relatedName||'Former record',n.relatedId));
+        }
+      }
+    }else if(selected&&!records.some(([id])=>id===selected))select.add(new Option(missingName||'Former record',selected));
+    select.value=selected||'';
+    if(select.selectedIndex<0)select.value='';
+    return records.length;
+  }
+  function drawCategory(){
+    if(!draft||!active)return;
+    const category=categoryFor(active,draft), group=TinyNoteCategories.group(category);
+    for(const input of noteCategories.querySelectorAll('input'))input.checked=input.value===category;
+    linkedRow.hidden=!group;
+    categoryStatus.textContent='';
+    if(group){
+      element('noteLinkedLabel').textContent=category==='client'?'Choose client':'Choose supplier';
+      const count=fillSelect(linkedSelect,group,draft.relatedId,draft.relatedName);
+      if(!count)categoryStatus.textContent='No '+(category==='client'?'clients':'suppliers / contractors')+' in your directory yet. Save the note now and link it later.';
+    }
+  }
+  noteCategories.addEventListener('change',event=>{
+    if(!draft||!active)return;
+    if(event.target.name==='noteCategory'){
+      const value=event.target.value;
+      if(!TinyNoteCategories.valid(value))return;
+      if(categoryFor(active,draft)!==value){delete draft.relatedId;delete draft.relatedName;}
+      draft.category=value;
+      drawCategory();
+      save();
+    }else if(event.target===linkedSelect){
+      const group=TinyNoteCategories.group(categoryFor(active,draft)), id=linkedSelect.value;
+      const record=notesFoodActions.read('crm')[group]?.[id];
+      if(id&&record){draft.relatedId=id;draft.relatedName=record.name;}
+      else if(!id){delete draft.relatedId;delete draft.relatedName;}
+      else return;
+      save();
+    }
+  });
+  recordFilter.onchange=()=>drawList();
+
   let lineIndex = 0;
   let lastSaved;
   let dirty = false;
@@ -205,7 +264,7 @@
     if (dirty && !save()) { dumpStatus.textContent='Resolve the open note before saving this dump.'; return; }
     const notes={...notesFoodActions.read('notes')};
     const edited=Date.now();
-    thoughts.forEach((text,i)=>{notes[crypto.randomUUID()]=noteFromText(text,edited+i)});
+    thoughts.forEach((text,i)=>{notes[crypto.randomUUID()]={...noteFromText(text,edited+i),category:'brain-dump'}});
     if(!notesFoodActions.update('notes',notes,dumpStatus,'Saved to Inbox.'))return;
     dumpText.value='';
     dumpDialog.close();
@@ -305,7 +364,7 @@
     const text = thoughtInput.value.trim();
     if (!text) { thoughtInput.focus(); return; }
     const id = crypto.randomUUID();
-    const notes = { ...notesFoodActions.read('notes'), [id]: noteFromText(text, Date.now()) };
+    const notes = { ...notesFoodActions.read('notes'), [id]: {...noteFromText(text, Date.now()),category:'inbox'} };
     if (!notesFoodActions.update('notes', notes, thoughtStatus, 'Saved to Inbox.')) return;
     thoughtForm.reset();
     if (screen.classList.contains('active')) {
@@ -338,10 +397,10 @@
     bankTitle.value = draft.title;
   }
 
-  function select(id, focus = false, card) {
+  function select(id, focus = false, card, preset) {
     cancelVoice();
     voiceStatus.textContent = '';
-    voiceControls.hidden = !isPersonal(id);
+    voiceControls.hidden = !screen.classList.contains('personalNotesView');
     if (bankDialog.open) bankDialog.close();
     for (const node of editor.querySelectorAll('[data-field-hidden]')) { node.hidden=false; node.removeAttribute('data-field-hidden'); }
     active = id;
@@ -349,10 +408,11 @@
     const saved = notesFoodActions.read('notes')[id];
     lastSaved = saved;
     dirty = false;
-    draft = saved ? structuredClone(saved) : { title: '', lines: [emptyLine()], pinned: false, edited: 0 };
+    draft = saved ? structuredClone(saved) : { title: '', lines: [emptyLine()], pinned: false, edited: 0, ...(preset?{category:preset}:{}) };
     lineIndex = 0;
     setNoteLayout(draft);
     drawBankTitle();
+    drawCategory();
     if (!draft.lines.length) draft.lines = [emptyLine()];
     const due = element('noteInboxDue');
     due.textContent = noteDueLabel(draft.inboxDue);
@@ -518,6 +578,12 @@
     } else preview.textContent = note.title || note.lines.find(line=>line.text.trim())?.text.split('\n')[0] || 'Empty note';
     info.textContent = deleted ? 'Restore' : '';
     button.replaceChildren(preview);
+    if(screen.classList.contains('personalNotesView')&&!deleted){
+      const tag=document.createElement('span');
+      tag.className='note-category-label';
+      tag.textContent=[categoryLabel(id,note),relatedName(note)].filter(Boolean).join(' · ');
+      button.append(tag);
+    }
     const dueLabel = noteDueLabel(note.inboxDue);
     if (dueLabel) {
       const due = document.createElement('small');
@@ -585,11 +651,12 @@
   function drawList() {
     const personal = screen.classList.contains('personalNotesView');
     const query = (personal ? personalSearch : element(screen.classList.contains('bankView')?'bankSearch':'noteSearch')).value.trim().toLowerCase();
-    const all = Object.entries(notesFoodActions.read('notes')).filter(([, note]) => !note.monthEndQuery)
+    const all = Object.entries(notesFoodActions.read('notes')).filter(([,note])=>TinyNoteCategories.isNote(note))
       .sort(([, a], [, b]) => b.edited - a.edited);
-    const notes = all.filter(([, note]) => !note.deleted && !note.filed && (!query || noteText(note).toLowerCase().includes(query)));
+    const searchMatch=([id,note])=>!query||[noteText(note),categoryLabel(id,note),relatedName(note)].join(' ').toLowerCase().includes(query);
+    const notes = all.filter(([id, note]) => !note.deleted && !note.filed && searchMatch([id,note]));
     const deleted = all.filter(([, note]) => note.deleted && !note.filed);
-    const inboxNotes=notes.filter(([id, note]) => !note.brainBank && !isPersonal(id));
+    const inboxNotes=notes.filter(([id,note])=>TinyNoteCategories.isInbox(id,note));
     const reviewActive=reviewMode && !screen.classList.contains('bankView') && !personal;
     reviewStart.hidden=reviewActive;
     reviewSkip.hidden=reviewEnd.hidden=!reviewActive;
@@ -605,14 +672,23 @@
       reviewStatus.textContent='';
       drawUnfiledNotes(inboxNotes,query);
     }
-    const myNotes = notes.filter(([id,note]) => isPersonal(id) && !note.brainBank);
-    personalList.replaceChildren(...myNotes.map(([id,note]) => noteCard(id,note)));
-    if (!myNotes.length) {
-      const empty = document.createElement('p');
-      empty.className = 'note';
-      empty.textContent = query ? 'No matching notes.' : 'No notes yet.';
+    const filterGroup=TinyNoteCategories.group(noteView);
+    filterRow.hidden=!personal||!filterGroup;
+    if(personal&&filterGroup)fillSelect(recordFilter,filterGroup,recordFilter.value,'',true);
+    const relatedFilter=personal&&filterGroup?recordFilter.value:'';
+    const myNotes=notes.filter(([id,note])=>TinyNoteCategories.matches(id,note,noteView,relatedFilter));
+    personalList.replaceChildren(...myNotes.map(([id,note])=>noteCard(id,note)));
+    if(!myNotes.length){
+      const empty=document.createElement('p');empty.className='note';empty.textContent=query?'No matching notes.':'No notes here yet.';
       personalList.append(empty);
     }
+    const filed=personal?all.filter(([id,n])=>n.filed&&TinyNoteCategories.matches(id,n,noteView,relatedFilter)&&searchMatch([id,n])):[];
+    element('filedNotesLibrary').hidden=!filed.length;
+    element('filedNotesList').replaceChildren(...filed.map(([id,n])=>{
+      const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
+      summary.textContent=n.title||n.lines.find(line=>line.text.trim())?.text.split('\n')[0]||'Filed note';
+      body.textContent=noteText(n);details.append(summary,body);return details;
+    }));
     const bankNotes = notes.filter(([, note]) => note.brainBank === true);
     const bankList = element('brainBankList');
     bankList.replaceChildren(...bankNotes.map(([id, note]) => noteCard(id, note)));
@@ -812,9 +888,9 @@
   for (const button of document.querySelectorAll('[data-cabinet-new]')) {
     button.addEventListener('click', () => {
       if (dirty && !save()) return;
-      if (!openNotes(false)) return;
-      const task = button.dataset.cabinetNew === 'task';
-      select(crypto.randomUUID(), !task);
+      const task=button.dataset.cabinetNew==='task';
+      if(!openNotes(false,!task))return;
+      select(task?crypto.randomUUID():'personal-note:'+crypto.randomUUID(),!task,undefined,task?undefined:'personal');
       if (task) openTaskForm(editor.querySelector('[data-note-destination="home-tasks"]'), '');
     });
   }
@@ -981,43 +1057,50 @@
     button.onclick = () => addFromNote(button);
   }
 
-  function openNotes(bank, personal = false) {
-    if(dirty && !save()) return false;
+  function openNotes(bank, personal=false, view='all'){
+    if(dirty&&!save())return false;
     clearEditor();
+    noteView=personal?view:'all';
     screen.classList.toggle('bankView',bank);
     screen.classList.toggle('personalNotesView',personal);
-    personalNotes.hidden = !personal;
-    screen.querySelector('h2 span').textContent=bank?'Brain Bank':personal?'Notes':'Inbox';
+    screen.dataset.noteView=bank?'bank':personal?noteView:'inbox';
+    personalNotes.hidden=!personal;
+    const title=bank?'Brain Bank':personal?(noteView==='all'?'Notes':TinyNoteCategories.labels[noteView]):'Inbox';
+    screen.querySelector('h2 span').textContent=title;
+    element('personalNotesTitle').textContent=noteView==='all'?'All notes':title;
+    thoughtForm.hidden=thoughtStatus.hidden=!personal||noteView!=='all';
+    element('splitBrainDump').hidden=!(personal&&noteView==='brain-dump');
     element('noteSearch').value=element('bankSearch').value=personalSearch.value='';
+    recordFilter.replaceChildren();
     filedStatus.textContent='';
     show('wishlist');
+    refreshTinyTabs();
     drawList();
     window.scrollTo(0,0);
     return true;
   }
-  // Explicit personal journal actions share the existing private note saver.
+  // Existing personal logs and writing use the same library and IDs.
   notesFoodActions.openPersonalDraft=title=>{
-    if(!openNotes(false,true))return false;
-    select('personal-note:'+crypto.randomUUID());
+    const category=String(title).startsWith('Writing ·')?'writing':'personal';
+    if(!openNotes(false,true,category==='writing'?'writing':'all'))return false;
+    select('personal-note:'+crypto.randomUUID(),false,undefined,category);
     draft.title=String(title).slice(0,240);
-    drawBankTitle();
-    focusLine(0);
-    editor.scrollIntoView({block:'start'});
+    drawBankTitle();focusLine(0);editor.scrollIntoView({block:'start'});
     return true;
   };
   notesFoodActions.addPersonalRecord=(title,text,feedback)=>{
     const id='personal-note:'+crypto.randomUUID();
-    const note={...noteFromText(String(text).slice(0,20000),Date.now()),title:String(title).slice(0,240)};
+    const note={...noteFromText(String(text).slice(0,20000),Date.now()),title:String(title).slice(0,240),category:String(title).startsWith('Writing ·')?'writing':'personal'};
     return notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[id]:note},feedback,'Saved to Notes.');
   };
   notesFoodActions.startReview=reviewInbox;
   notesFoodActions.openFoundNote=id=>{
     const note=notesFoodActions.read('notes')[id];
-    if(note&&!note.deleted&&!note.filed&&openNotes(!!note.brainBank,isPersonal(id)&&!note.brainBank))select(id,true);
+    if(note&&!note.deleted&&!note.filed&&openNotes(!!note.brainBank,!note.brainBank))select(id,true);
   };
   element('bankSearch').oninput=drawList;
   personalSearch.oninput=drawList;
-  document.querySelectorAll('[data-personal-notes]').forEach(button=>button.onclick=()=>openNotes(false,true));
+  document.querySelectorAll('[data-note-view]').forEach(button=>button.onclick=()=>button.dataset.noteView==='bank'?openNotes(true):openNotes(false,true,button.dataset.noteView));
   document.addEventListener('screen-shown',event=>{
     if(event.target.id!=='wishlist'&&voiceSession)cancelVoice();
   },true);
@@ -1049,7 +1132,8 @@
     if(!save())return;
     const bank=screen.classList.contains('bankView') && draft.brainBank;
     const personal=screen.classList.contains('personalNotesView');
-    openNotes(bank,personal);
+    const destination=personal&&noteView!=='all'&&categoryFor(active,draft)!==noteView?categoryFor(active,draft):noteView;
+    openNotes(bank,personal,destination==='inbox'?'all':destination);
     const notice=element('savedNotice');
     notice.textContent='✓ Changes saved';
     clearTimeout(notice.timer);

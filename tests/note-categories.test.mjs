@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {packSyncData,unpackSyncData} from '../public/sync-data.js';
+const r=createRequire(import.meta.url)('../public/note-categories.js');
+const note=(title,extra={})=>({title,lines:[{text:title,style:'text',checked:false}],pinned:false,edited:1,...extra});
+test('Legacy notes and Brain Bank are not overwritten or duplicated',()=>{
+ const old=note('Old thought'),personal=note('Old personal'),writing=note('Writing · earlier');
+ const original=structuredClone([old,personal,writing]);
+ assert.equal(r.category('legacy',old),'inbox');
+ assert.equal(r.category('personal-note:old',personal),'personal');
+ assert.equal(r.category('personal-note:writing',writing),'writing');
+ assert.ok(r.matches('legacy',old,'all'));
+ assert.ok(r.isInbox('legacy',old));
+ assert.ok(!r.isInbox('personal-note:old',personal));
+ assert.deepEqual([old,personal,writing],original);
+});
+test('All six category records use the same note IDs and sync format',()=>{
+ const records=Object.fromEntries(['writing','brain-dump','personal','client','supplier','work-reference'].map(c=>[c,note(c,{category:c,...(['client','supplier'].includes(c)?{relatedId:'example',relatedName:'Example name'}:{})})]));
+ const unpacked=unpackSyncData(packSyncData({notes:records},[]),{}).food.notes;
+ assert.deepEqual(unpacked,records);
+ for(const [id,n] of Object.entries(unpacked)){
+  assert.ok(r.matches(id,n,'all'));assert.ok(r.matches(id,n,id));
+  assert.equal(r.isInbox(id,n),id==='brain-dump');
+ }
+ assert.ok(r.matches('client',records.client,'client','example'));
+ assert.ok(!r.matches('client',records.client,'client','different'));
+ assert.equal(r.linkedName(records.client,{clients:{example:{name:'Updated name'}}}),'Updated name');
+});
+test('Filed content remains readable, but private internal records are not presented as notes',()=>{
+ assert.ok(r.matches('old',note('Filed',{filed:true}),'all'));
+ for(const n of [note('Wardrobe',{wardrobe:{kind:'item'},filed:true}),note('Ignored',{assistantReview:{state:'ignored'},filed:true}),note('Pending',{assistantReview:{state:'pending'},filed:true}),note('Month query',{monthEndQuery:true}),note('Deleted',{deleted:1})])assert.ok(!r.matches('id',n,'all'));
+});

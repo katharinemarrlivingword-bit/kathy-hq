@@ -9,7 +9,7 @@ const fixture={weeks:{},recipes:[],cupboard:'',shopping:{},notes:{
  'old-inbox':sample('Former pinned inbox',true),
  'old-bank':sample('Former pinned bank',true,true),
  'bank-plain':sample('Regular bank',false,true)
-}};
+},crm:{clients:{'client-sample':{name:'Sample Client',fields:{'Owner Name':'Sample Client','Client ID':'client-sample'}}},contractors:{'supplier-sample':{name:'Sample Supplier',fields:{'Company Name':'Sample Supplier','Contractor ID':'supplier-sample'}}},properties:{}}};
 const manualScript=`<script>
 if(!localStorage.getItem('kathy_food_planning_v1')){
  localStorage.setItem('kathy_food_planning_v1',${JSON.stringify(JSON.stringify(fixture))});

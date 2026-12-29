@@ -125,6 +125,18 @@
       button.onclick = () => showRelated(target, key);
       card.append(button);
     }
+    if(group==='clients'||group==='contractors'){
+      const category=group==='clients'?'client':'supplier';
+      const notes=Object.entries(notesFoodActions.read('notes')).filter(([key,n])=>!n.deleted&&!n.filed&&n.category===category&&n.relatedId===id).sort(([,a],[,b])=>b.edited-a.edited);
+      if(notes.length){
+        const heading=document.createElement('h3');heading.textContent='Linked notes';card.append(heading);
+        for(const [key,n] of notes){
+          const link=document.createElement('button');link.type='button';link.className='note-row';
+          link.textContent=n.title||n.lines.find(l=>l.text.trim())?.text.split('\n')[0]||'Note';
+          link.onclick=()=>notesFoodActions.openFoundNote(key);card.append(link);
+        }
+      }
+    }
     return card;
   }
 

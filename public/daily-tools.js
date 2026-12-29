@@ -89,7 +89,7 @@
   focusAgain.onclick=()=>{if(focusSession?.state==='finished')beginFocus(focusSession.label)};
   focusClose.onclick=()=>{if(focusSession?.state==='finished'){focusSession=undefined;focusPanel.hidden=true;updateFocusStart()}};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)focusTick()});
-  document.addEventListener('screen-shown',event=>{if(event.target.id==='home')focusTick()},true);
+  document.addEventListener('screen-shown',event=>{if(event.target.id==='focus')focusTick()},true);
 
   function journalList(id,prefixes){
     const list=q(id), notes=Object.entries(notesFoodActions.read('notes'))

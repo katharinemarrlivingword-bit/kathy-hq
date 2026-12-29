@@ -27,14 +27,14 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  },before);
  await page.goto('http://127.0.0.1:'+server.address().port+'/');
  await page.waitForSelector('html.tiny-dopamine',{timeout:15000});
- await page.locator('#home .cabinet-home-tiles').waitFor();
+ await page.locator('.tiny-tab-bar').waitFor();
  assert.ok(await page.locator('#home').evaluate(el=>el.classList.contains('active')));
  const home=await page.evaluate(()=>{
-  let region=document.getElementById('home'),tiles=region.querySelector('.cabinet-home-tiles');
-  let hero=region.querySelector('.dopamine-hero'),r=tiles.getBoundingClientRect();
-  return {labels:[...tiles.querySelectorAll('button')].map(x=>x.textContent.trim()),heroBottom:hero.getBoundingClientRect().bottom,tilesTop:r.top,heights:[...tiles.querySelectorAll('button')].map(x=>x.getBoundingClientRect().height),last:region.lastElementChild.id,settings:[...document.querySelectorAll('[data-go=sync],[data-go=backup],#calendarManage')].map(x=>!!x.closest('#homeMaintenance')),weekHidden:document.getElementById('this-week').hidden,weekLinks:document.querySelectorAll('[data-go="this-week"]').length};
+  let region=document.getElementById('home');
+  return {last:region.lastElementChild.id,settings:[...document.querySelectorAll('[data-go=sync],[data-go=backup],#calendarManage')].map(x=>!!x.closest('#homeMaintenance')),weekHidden:document.getElementById('this-week').hidden,weekLinks:document.querySelectorAll('[data-go="this-week"]').length,guide:!!region.querySelector('#dailyGuide'),thought:!!region.querySelector('#capture'),tabs:document.querySelectorAll('.tiny-tab-bar button').length};
  });
- assert.equal(home.labels.length,6);assert.ok(home.tilesTop>=home.heroBottom-2);assert.ok(home.heights.every(x=>x<=54&&x>=40));assert.equal(home.last,'homeMaintenance');assert.ok(home.settings.every(Boolean));assert.ok(home.weekHidden);assert.equal(home.weekLinks,0);passed('Compact shortcuts below greeting; settings exclusively at bottom; weekly diary hidden');
+ assert.equal(home.last,'homeMaintenance');assert.ok(home.settings.every(Boolean));assert.ok(home.weekHidden);assert.equal(home.weekLinks,0);assert.equal(home.guide,false);assert.equal(home.thought,false);assert.ok(home.tabs>=25);
+ passed('Home has no navigation tiles or thought capture; features are tabs; settings remain at bottom');
  assert.equal(await page.locator('#home .cabinet-week-home, #home [data-cabinet-notes], #quickBackup').count(),0);
  await page.locator('#homeMaintenance summary').click();assert.ok(await page.locator('#connectGoogle').isVisible());await page.locator('#homeMaintenance summary').click();passed('Calendar management opens in Home only');
  await page.locator('#homeMaintenance [data-go=backup]').click();
@@ -59,12 +59,13 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('[data-personal-notes]').click();await page.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined});
  await page.locator('#newVoiceNote').click();assert.match(await page.locator('#noteDictationStatus').innerText(),/keyboard/);assert.ok(await page.locator('#noteLines textarea').isVisible());passed('Unsupported browser receives keyboard/typing fallback');
  await page.locator('[data-screen=home]').click();await page.setViewportSize({width:390,height:844});await page.waitForTimeout(100);
- const mobile=await page.evaluate(()=>{const tiles=document.querySelector('#home .cabinet-home-tiles');return {cols:getComputedStyle(tiles).gridTemplateColumns.split(' ').length,viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,buttons:[...tiles.querySelectorAll('button')].map(b=>({w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height}))}});
- assert.equal(mobile.cols,3);assert.ok(mobile.scrollWidth<=mobile.viewport+2);assert.ok(mobile.buttons.every(b=>b.h>=40&&b.h<=60));passed('Mobile compact three-column shortcuts fit without overflow');
+ const mobile=await page.evaluate(()=>({viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,rows:[...document.querySelectorAll('.tiny-tab-row')].map(r=>({client:r.clientWidth,scroll:r.scrollWidth,buttons:[...r.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)}))}));
+ assert.ok(mobile.scrollWidth<=mobile.viewport+2);assert.equal(mobile.rows.length,4);assert.ok(mobile.rows.every(r=>r.client<=mobile.viewport&&r.buttons.every(h=>h>=42)));
+ passed('Mobile tabs scroll horizontally within the viewport with touch-sized targets');
  await page.screenshot({path:'home-mobile-test.png',fullPage:true});
  // Daily workflow integration. No actual accounts are contacted.
  await page.setViewportSize({width:1280,height:850});
- await page.locator('#guideRescue').click();
+ await page.locator('[data-screen=focus]').click();await page.locator('#guideRescue').click();
  await page.locator('#guideDo').click();
  assert.ok(await page.locator('#brainDumpDialog').isVisible());
  await page.locator('#brainDumpText').fill('Sample thought one\n\nSample thought two');
@@ -93,7 +94,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await page.locator('#brainBankList').getByText('Review filing test',{exact:true}).isVisible());
  passed('Categorisation moves the selected item to Brain Bank and advances the review');
  await page.locator('[data-screen=home]').click();
- await page.locator('#home [data-go=fitness]').click();
+ await page.locator('.tiny-tab-bar [data-screen=fitness]').click();
  await page.locator('#fitnessActivity').selectOption('Weights');
  await page.locator('#fitnessStart').click();
  assert.match(await page.locator('#fitnessClock').innerText(),/^(10:00|09:59)$/);
@@ -102,16 +103,16 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await page.locator('#fitnessHistory button').filter({hasText:'Weights'}).isVisible());
  passed('Fitness timer starts, stops and logs only by choice');
  await page.locator('[data-screen=home]').click();
- await page.locator('#home [data-go=literary]').click();
+ await page.locator('.tiny-tab-bar [data-screen=literary]').click();
  await page.locator('#literaryWrite').click();
  await page.locator('#noteLines textarea').fill('Synthetic writing entry');
  await page.locator('#saveClose').click();
  await page.locator('[data-screen=home]').click();
- await page.locator('#home [data-go=literary]').click();
+ await page.locator('.tiny-tab-bar [data-screen=literary]').click();
  assert.ok(await page.locator('#literaryHistory button').filter({hasText:'Writing'}).first().isVisible());
  passed('Typed writing saves into the personal note journal');
  await page.locator('[data-screen=home]').click();
- await page.locator('#home [data-go=greek]').click();
+ await page.locator('.tiny-tab-bar [data-screen=greek]').click();
  assert.equal(await page.locator('#greekCard').innerText(),'πατάτες');
  await page.locator('#greekReveal').click();
  assert.equal(await page.locator('#greekAnswer').innerText(),'Potatoes');
@@ -129,7 +130,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#findAll').fill('Dictated synthetic text');
  const matches=page.locator('#findResults button').filter({hasText:'Dictated synthetic text'});
  console.log('Search hits: '+JSON.stringify(await matches.allTextContents()));
- const match=matches.filter({has:page.locator('small').filter({hasText:/^Notes$/})});
+ const match=matches.filter({has:page.locator('small').filter({hasText:/^Personal Notes$/})});
  assert.equal(await match.count(),1);
  await match.click();
  const snapshot=()=>page.evaluate(()=>({active:document.querySelector('.screen.active')?.id,notesView:document.getElementById('wishlist').className,notesHidden:document.getElementById('personalNotes').hidden,findHidden:document.getElementById('findPanel').hidden,editorHidden:document.getElementById('noteEditor').hidden,editorText:document.querySelector('#noteLines textarea')?.value}));
@@ -213,7 +214,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('All three suggestion records, pending state and original notes survive backup export');
  // Greek practice uses the injected recognition stub, never a real microphone.
  await page.locator('[data-screen=home]').click();
- await page.locator('#home [data-go=greek]').click();
+ await page.locator('.tiny-tab-bar [data-screen=greek]').click();
  const savedBefore=await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1'));
  await page.locator('#greekSpeak').click();
  assert.equal(await page.evaluate(()=>window.__voice.lang),'el-GR');
@@ -233,14 +234,14 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await page.evaluate(()=>window.__voice.aborted),true);
  assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1')),savedBefore);
  passed('Greek recognition is explicit, comparison is qualified, navigation cancels mic, no practice is saved');
- await page.locator('#home [data-go=greek]').click();
+ await page.locator('.tiny-tab-bar [data-screen=greek]').click();
  await page.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined});
  await page.locator('#greekSpeak').click();
  assert.match(await page.locator('#greekPracticeStatus').innerText(),/not available/);
  passed('Greek speaking practice has a clear no-recognition fallback');
  // Wardrobe uses deliberately synthetic colour swatch, not user photos.
  await page.locator('[data-screen=home]').click();
- await page.locator('#home [data-go=wardrobe]').click();
+ await page.locator('.tiny-tab-bar [data-screen=wardrobe]').click();
  const photo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAgCAIAAACHPC9vAAAAJ0lEQVR4nGO8E1rLQA3ARBVTRg0aNWjUoFGDRg0aNWjUoFGDBtwgAH7TAe6LXSOnAAAAAElFTkSuQmCC','base64');
  async function addItem(name,category,withPhoto=false){
    if(!(await page.locator('#wardrobeItemEditor').evaluate(el=>el.open)))await page.locator('#wardrobeItemEditor summary').click();
@@ -273,7 +274,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('[data-screen=wishlist]').click();
  assert.equal(await page.locator('#noteList').getByText(shirt,{exact:true}).count(),0);
  await page.locator('[data-screen=home]').click();
- await page.locator('#home [data-go=wardrobe]').click();
+ await page.locator('.tiny-tab-bar [data-screen=wardrobe]').click();
  passed('Photo catalog compresses a synthetic image locally, filters items, and keeps wardrobe out of Inbox');
  await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).getByRole('button',{name:'Add '+shirt+' to outfit'}).click();
  assert.ok(await page.locator('#wardrobeBoard').getByText(shirt,{exact:true}).isVisible());
@@ -298,7 +299,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).count(),0);
  assert.equal(await savedOutfit.locator('img').getAttribute('src'),thumbnail);
  await page.reload();await page.waitForSelector('html.tiny-dopamine',{timeout:15000});
- await page.locator('#home [data-go=wardrobe]').click();
+ await page.locator('.tiny-tab-bar [data-screen=wardrobe]').click();
  await page.locator('#wardrobeArchive summary').click();
  const archived=page.locator('#wardrobeArchiveList article').filter({hasText:shirt});
  assert.ok(await archived.isVisible());
@@ -320,7 +321,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Wardrobe thumbnail and outfit references survive backup alongside original notes');
  await page.locator('[data-screen=home]').click();
  const beforeFocus=await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1'));
- await page.locator('#guideTen').click();
+ await page.locator('[data-screen=focus]').click();await page.locator('#guideTen').click();
  assert.ok(await page.locator('#guideFocusStart').isVisible());
  assert.ok(!(await page.locator('#guideFocusTimer').isVisible()));
  await page.locator('#guideFocusStart').click();
@@ -331,8 +332,8 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.waitForTimeout(1100);
  assert.equal(await page.locator('#guideFocusClock').innerText(),paused);
  await page.locator('#guideFocusPause').click();
- await page.locator('#home [data-go=wardrobe]').click();
- await page.locator('[data-screen=home]').click();
+ await page.locator('.tiny-tab-bar [data-screen=wardrobe]').click();
+ await page.locator('[data-screen=focus]').click();
  assert.ok(await page.locator('#guideFocusTimer').isVisible());
  await page.locator('#guideFocusFinish').click();
  assert.match(await page.locator('#guideFocusStatus').innerText(),/That counts/);
@@ -343,7 +344,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(!(await page.locator('#guideFocusTimer').isVisible()));
  assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1')),beforeFocus);
  passed('Home focus timer starts by choice, pauses, resumes across screens, and never changes saved tasks');
- await page.locator('#home [data-go=greek]').click();
+ await page.locator('.tiny-tab-bar [data-screen=greek]').click();
  await page.locator('#greekCategory').selectOption('Property work');
  assert.equal(await page.locator('#greekCard').innerText(),'πόρτα');
  await page.locator('#greekReveal').click();assert.equal(await page.locator('#greekAnswer').innerText(),'Door');
@@ -353,6 +354,53 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#greekLetters').click();assert.ok(!(await page.locator('#greekCategoryRow').isVisible()));
  await page.locator('#greekWords').click();assert.equal(await page.locator('#greekCard').innerText(),'πατάτες');
  passed('Greek everyday situations filter vocabulary and preserve separate letter practice');
+ // Category tabs work on one set of notes, including original notes and thoughts.
+ await page.locator('[data-note-view=all]').click();
+ assert.ok(await page.locator('#personalNotesList').getByText('Former pinned bank',{exact:true}).isVisible());
+ assert.ok(await page.locator('#captureText').isVisible());
+ await page.locator('#captureText').fill('Synthetic unified thought');
+ await page.locator('#capture button[type=submit]').click();
+ await page.locator('#saveClose').click();
+ assert.ok(await page.locator('#personalNotesList').getByText('Synthetic unified thought',{exact:true}).isVisible());
+ await page.locator('[data-screen=wishlist]').click();
+ assert.ok(await page.locator('#noteList').getByText('Synthetic unified thought',{exact:true}).isVisible());
+ const categories=[['writing','Writing draft'],['brain-dump','Dump note'],['personal','Personal note'],['client','Client note'],['supplier','Supplier note'],['work-reference','Reference note']];
+ for(const [category,content] of categories){
+   await page.locator('[data-note-view=all]').click();
+   await page.locator('#newPersonalNote').click();
+   await page.locator('#noteLines textarea').fill(content);
+   await page.locator('#noteCategories input[value="'+category+'"]').check();
+   if(category==='client')await page.locator('#noteLinkedRecord').selectOption('client-sample');
+   if(category==='supplier')await page.locator('#noteLinkedRecord').selectOption('supplier-sample');
+   await page.locator('#saveClose').click();
+   await page.locator('[data-note-view="'+category+'"]').click();
+   assert.ok(await page.locator('#personalNotesList').getByText(content,{exact:true}).isVisible(),category);
+   assert.equal(await page.locator('.tiny-tab-bar [aria-current=page]').count(),1);
+ }
+ await page.locator('[data-note-view=client]').click();
+ await page.locator('#noteRecordFilter').selectOption('client-sample');
+ assert.ok(await page.locator('#personalNotesList').getByText('Client note',{exact:true}).isVisible());
+ await page.locator('#noteRecordFilter').selectOption('__unlinked__');
+ assert.equal(await page.locator('#personalNotesList').getByText('Client note',{exact:true}).count(),0);
+ await page.locator('[data-screen=clients]').click();
+ await page.locator('#clients details[data-record="client-sample"] summary').click();
+ assert.ok(await page.locator('#clients').getByText('Client note',{exact:true}).isVisible());
+ await page.locator('#clients').getByText('Client note',{exact:true}).click();
+ assert.equal(await page.locator('#noteLinkedRecord').inputValue(),'client-sample');
+ await page.locator('#saveClose').click();
+ await page.locator('[data-note-view=all]').click();
+ for(const [,content] of categories) assert.ok(await page.locator('#personalNotesList').getByText(content,{exact:true}).isVisible(),content);
+ const library=await page.evaluate(()=>JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes);
+ for(const [category,content] of categories)assert.equal(Object.values(library).filter(n=>n.lines[0]?.text===content&&n.category===category).length,1);
+ assert.ok(library['old-bank'].pinned);
+ passed('All six categories, one-copy library, thought review, client and supplier linking and existing notes');
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('[data-note-view=all]').click();await page.locator('#newPersonalNote').click();
+ assert.ok(await page.locator('#noteCategories').isVisible());
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ await page.locator('[data-screen=work]').click();
+ assert.equal(await page.locator('#work #capture,#work #dailyGuide,#work #monthEndQueryForm').count(),0);
+ passed('Category controls fit phone viewport; Work remains agenda-only');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

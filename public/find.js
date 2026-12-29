@@ -29,7 +29,7 @@
    if(n.deleted||n.filed)continue;
    const body=n.lines.map(x=>x.text).join(' ');
    if(n.monthEndQuery)continue;
-   add(n.brainBank?'Brain Bank':id.startsWith('personal-note:')?'Notes':'Inbox',n.title||body,body+' '+(n.inboxDue||''),()=>notesFoodActions.openFoundNote(id));
+   add(n.brainBank?'Brain Bank':TinyNoteCategories.labels[TinyNoteCategories.category(id,n)],n.title||body,body+' '+(n.inboxDue||'')+' '+TinyNoteCategories.linkedName(n,read('crm')),()=>notesFoodActions.openFoundNote(id));
   }
   for(const [group,records] of Object.entries(read('crm'))){
    if(!['clients','properties','contractors'].includes(group))continue;
@@ -105,8 +105,9 @@
   }
   const pages={home:'Home',work:'Work',wishlist:'Inbox','all-home-tasks':'Home Tasks','all-work-tasks':'Work Tasks',food:'Meal Plans',shopping:'Groceries',fitness:'Fitness',literary:'Reading & writing',greek:'Everyday Greek','assistant-review':'Assistant suggestions',wardrobe:'Outfits','other-shopping':'Other Shopping',calendar:'Calendar',clients:'Clients',properties:'Properties',contractors:'Contractors',inspections:'Inspections',changeovers:'Changeovers',done:'Done'};
   for(const [id,name] of Object.entries(pages))add('Page',name,'',()=>id==='wishlist'?document.querySelector('[data-screen=wishlist]').click():show(id));
-  add('Page','Brain Bank','',()=>byId('headerBank').click());
-  add('Page','Notes','',()=>document.querySelector('[data-personal-notes]').click());
+  for(const button of document.querySelectorAll('.tiny-tab-bar [data-note-view]'))add('Page',button.textContent,'',()=>button.click());
+  add('Page','Focus & rescue','',()=>show('focus'));
+  add('Page','Month End Queries','',()=>show('month-end'));
   rows.sort((a,b)=>a.score-b.score);
   byId('findCount').textContent=rows.length?rows.length+' result'+(rows.length===1?'':'s'):'No matches in Kathy HQ';
   results.replaceChildren(...rows.map(r=>{

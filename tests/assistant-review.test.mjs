@@ -61,7 +61,7 @@ test('Priority cues, skip and explicit decisions preserve each original message'
 });
 test('Assistant review uses existing saved-note update, no external integrations or hidden actions',()=>{
   const base=new URL('../public/',import.meta.url),h=readFileSync(new URL('index.html',base),'utf8'),js=readFileSync(new URL('assistant-review.js',base),'utf8');
-  assert.match(h,/data-go="assistant-review"/);
+  assert.match(h,/data-screen="assistant-review"/);
   assert.match(h,/id="assistant-review"/);
   assert.match(js,/notesFoodActions\.update\('notes'/);
   assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|sendBeacon|\.innerHTML\s*=|localStorage\.setItem/);

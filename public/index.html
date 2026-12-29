@@ -70,7 +70,7 @@ html.tiny-dopamine body .app.app.app:has([data-work-page].active) {
  --cabinet-ink:#10294a!important;color:#10294a!important;
 }
 /* Header: retain the original Brain Bank and Google Calendar controls. */
-html.tiny-dopamine body .app.app.app .page-toolbar:has(#headerBank) {
+html.tiny-dopamine body .app.app.app .page-toolbar:has(.google-calendar-link) {
  position:relative;display:grid!important;grid-template-columns:1fr auto auto;grid-template-rows:auto;
  align-items:center;justify-content:stretch;gap:8px;
  min-height:84px;margin:0!important;padding:14px 0!important;background:transparent!important;
@@ -106,7 +106,7 @@ html.tiny-dopamine .app.app.app .cabinet-art-footer::after {
  content:none!important;display:none!important;background:none!important;
 }
 /* New matching illustrated header details, personal pages only. */
-html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar:has(#headerBank) {
+html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar:has(.google-calendar-link) {
  min-height:102px;padding:16px 84px!important;grid-template-columns:1fr auto auto;
 }
 html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar::before,
@@ -276,8 +276,8 @@ html.tiny-dopamine body .app.app.app :focus-visible {outline:3px solid #b42468!i
 html.tiny-dopamine body .app.app.app [hidden] {display:none!important}
 @media (max-width:760px) {
  html.tiny-dopamine body .app.app.app {padding:0 12px 23px!important}
- html.tiny-dopamine body .app.app.app .page-toolbar:has(#headerBank) {gap:5px;min-height:61px}
- html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar:has(#headerBank) {
+ html.tiny-dopamine body .app.app.app .page-toolbar:has(.google-calendar-link) {gap:5px;min-height:61px}
+ html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar:has(.google-calendar-link) {
   grid-template-columns:1fr 1fr;grid-template-rows:59px auto;min-height:117px;padding:6px 6px 10px!important;
  }
  html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar .hq-brand:first-child {grid-column:1/-1;text-align:center;grid-row:1}
@@ -315,7 +315,7 @@ html.tiny-dopamine body .app.app.app #home.active .dopamine-hero .dopamine-art {
 }
 
 /* Artwork only. Use the existing personal header footprint on work pages, too. */
-html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar:has(#headerBank) {
+html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar:has(.google-calendar-link) {
  min-height:102px;padding:16px 84px!important;grid-template-columns:1fr auto auto;
 }
 html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar::before,
@@ -335,7 +335,7 @@ html.tiny-dopamine[data-tiny-art-mode="1"][data-tiny-daily-art] body .app.app.ap
  mix-blend-mode:multiply;
 }
 @media (max-width:760px) {
- html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar:has(#headerBank) {
+ html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar:has(.google-calendar-link) {
  grid-template-columns:1fr 1fr;grid-template-rows:59px auto;min-height:117px;padding:6px 6px 10px!important;
  }
  html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar .hq-brand:first-child {grid-column:1/-1;text-align:center;grid-row:1}
@@ -448,7 +448,7 @@ html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom button[data-
 html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom button[data-screen].active{background:var(--accent)!important;color:white!important}
 html.tiny-dopamine body .app.app.app:has(.screen.active) .page-toolbar #headerBank{background:#ffdae0!important;color:#821843!important;border-color:transparent!important}
 html.tiny-dopamine body .app.app.app:has(.screen.active) .page-toolbar .google-calendar-link[href]{background:#d9eedf!important;color:#183a32!important;border-color:transparent!important}
-html.tiny-dopamine body .app.app.app:has(#home.active) .page-toolbar:has(#headerBank)::before{background:url('/images/tiny/dopamine-stickers.png') left center/200% 100% no-repeat!important}
+html.tiny-dopamine body .app.app.app:has(#home.active) .page-toolbar:has(.google-calendar-link)::before{background:url('/images/tiny/dopamine-stickers.png') left center/200% 100% no-repeat!important}
 html.tiny-dopamine body .app.app.app .screen.active:is(#home,#work) .dopamine-hero{background:var(--wash)!important;border-radius:23px;padding:0 5% 0 5%;gap:8px;min-height:0}
 html.tiny-dopamine body .app.app.app .screen.active:is(#home,#work) .dopamine-hero .dopamine-text{padding:16px 0}
 html.tiny-dopamine body .app.app.app #home.active .dopamine-kicker{display:none}
@@ -478,7 +478,7 @@ html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom{gap:1px!impo
 html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom button[data-screen]{padding-inline:1px!important}
 }
 html.tiny-dopamine body .app.app.app #home.active>.cabinet-title{margin-top:14px!important}
-html.tiny-dopamine body .app.app.app:has(#home.active) .page-toolbar:has(#headerBank)::before{clip-path:inset(0 10% 0 0)}
+html.tiny-dopamine body .app.app.app:has(#home.active) .page-toolbar:has(.google-calendar-link)::before{clip-path:inset(0 10% 0 0)}
 html.tiny-dopamine body .app.app.app:has(.screen[data-work-page].active) .page-toolbar::after{mix-blend-mode:multiply}
 @media(min-width:1280px) and (hover:hover) and (pointer:fine){
 html.tiny-dopamine body:has(.screen[data-work-page].active,#all-work-tasks.active){background:#f2f6fb var(--flow-wall) center/100% 100% fixed no-repeat!important;background-blend-mode:multiply!important}
@@ -560,26 +560,54 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style></head><body><div class="app">
+</style><link rel="stylesheet" href="/note-tabs.css?v=1"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
-  <button type="button" id="headerBank" data-bank>Brain Bank</button>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
 </div>
-<nav class="bottom" aria-label="Main navigation">
-<button data-screen="wishlist">Inbox</button><button class="active" aria-current="page" data-screen="home">Home</button><button data-screen="all-home-tasks">Home Tasks</button><button data-screen="work">Work</button><button data-screen="all-work-tasks">Work Tasks</button>
+<nav class="bottom tiny-tab-bar" aria-label="Main navigation">
+<div class="tiny-tab-row" aria-label="Main tabs">
+<button type="button" data-screen="home" class="active" aria-current="page">Home</button>
+<button type="button" data-screen="work">Work</button>
+<button type="button" data-screen="wishlist">Inbox</button>
+<button type="button" data-note-view="all" data-personal-notes>Notes</button>
+<button type="button" data-screen="all-home-tasks">Home Tasks</button>
+<button type="button" data-screen="all-work-tasks">Work Tasks</button>
+<button type="button" data-screen="focus">Focus &amp; rescue</button>
+</div>
+<div class="tiny-tab-row" aria-label="Notes tabs">
+<button type="button" data-note-view="personal">Personal Notes</button>
+<button type="button" data-note-view="brain-dump">Brain dump</button>
+<button type="button" data-note-view="writing">Writing</button>
+<button type="button" data-note-view="work-reference">Work Reference</button>
+<button type="button" data-note-view="client">Client Notes</button>
+<button type="button" data-note-view="supplier">Supplier Notes</button>
+<button type="button" data-note-view="bank" id="headerBank" data-bank>Brain Bank</button>
+</div>
+<div class="tiny-tab-row" aria-label="Life tabs">
+<button type="button" data-screen="assistant-review" id="assistantHome">Assistant suggestions</button>
+<button type="button" data-screen="fitness">Fitness</button>
+<button type="button" data-screen="literary">Reading</button>
+<button type="button" data-screen="greek">Greek</button>
+<button type="button" data-screen="wardrobe">Outfits</button>
+<button type="button" data-screen="food">Meal Plans</button>
+<button type="button" data-screen="shopping">Groceries</button>
+<button type="button" data-screen="other-shopping">Other Shopping</button>
+</div>
+<div class="tiny-tab-row" aria-label="Work and calendar tabs">
+<button type="button" data-screen="clients">Clients</button>
+<button type="button" data-screen="contractors">Suppliers / contractors</button>
+<button type="button" data-screen="properties">Properties</button>
+<button type="button" data-screen="inspections">Inspections</button>
+<button type="button" data-screen="changeovers">Changeovers</button>
+<button type="button" data-screen="month-end">Month End Queries</button>
+<button type="button" data-screen="calendar">Calendar</button>
+<button type="button" data-screen="done">Done</button>
+</div>
 </nav>
 <div class="findBar"><input id="findAll" type="search" placeholder="Search all of Kathy HQ" aria-label="Search all of Kathy HQ" autocomplete="off" aria-controls="findPanel"><div id="findPanel" hidden><div class="row"><strong role="status" id="findCount"></strong><button id="closeFind">Close</button></div><div id="findResults"></div></div></div>
-<nav class="operations sap-nav" aria-label="Operations">
-<button data-go="clients">Clients</button><button data-go="properties">Properties</button><button data-go="contractors">Contractors</button><button data-go="inspections">Inspections</button><button data-go="changeovers">Changeovers</button></nav>
-<form class="capture thought-capture" id="capture">
-  <label for="captureText">Thought</label>
-  <div class="thought-entry">
-    <input id="captureText" placeholder="What’s in your head?" maxlength="4000" required>
-    <button type="submit">Save thought</button><button class="aqua" type="button" data-cabinet-new="note">Note</button>
-  </div>
-</form>
-<p id="captureStatus" class="note task-action-message" role="status"></p>
+
+
 <section class="panel saved-data-warning" id="savedDataWarning" hidden>
   <p role="status">Newer saved data is available. You can review it before saving again.</p>
   <button type="button" class="action-button" data-go="today">Go to Today to review saved data</button>
@@ -657,38 +685,10 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 <header class="cabinet-title"><h2>Today</h2><time id="focusDate"></time></header>
 <section class="paper"><h3>Today’s tasks</h3><div class="tasklist" id="focusTasks"></div></section>
 <section class="paper"><h3>Appointments<span class="source">Calendar</span></h3><div class="compact-diary" id="focusDiary"></div><p id="missingSources" role="status"></p></section>
-<details class="panel crm-import" hidden>
-  <summary>Import Spit &amp; Polish records</summary>
-  <label for="crmFile">Choose a CRM backup</label>
-  <input id="crmFile" type="file" accept=".json,application/json">
-  <p class="note" id="crmImportStatus" role="status"></p>
-  <button class="action-button" type="button" id="crmImport" hidden>Import into Kathy HQ</button>
-</details></section>
+</section>
 <section class="screen active cabinet-dashboard" id="home" data-home-page>
 <div class="dopamine-only dopamine-hero"><div class="dopamine-text"><div class="dopamine-kicker">HOME</div><div class="dopamine-title" role="heading" aria-level="2"><span id="dopamineGreeting">Good morning,</span><br>Kathy!</div></div><div class="dopamine-art" role="img" aria-label="Kathy’s illustrated portrait"></div></div>
-<div class="cabinet-home-tiles"><button type="button" data-go="food"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#cutlery"></use></svg><span>Meal Plans</span></button><button type="button" data-go="shopping"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#basket"></use></svg><span>Groceries</span></button><button type="button" data-go="all-home-tasks"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#check"></use></svg><span>All Home Tasks</span></button><button type="button" data-bank><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#star"></use></svg><span>Brain Bank</span></button><button type="button" data-go="other-shopping"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#basket"></use></svg><span>Other Shopping</span></button><button type="button" data-personal-notes><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Notes</span></button></div>
-<section class="panel tiny-guide" id="dailyGuide" aria-labelledby="dailyGuideTitle">
-  <h3 id="dailyGuideTitle">What shall I do now?</h3>
-  <div class="tiny-choice-row"><button type="button" id="guideTen">Just 10 mins</button><button type="button" id="guideMore">I have time</button><button type="button" id="guideRescue">Feeling overwhelmed</button></div>
-  <p id="guideSuggestion" role="status">One thing at a time. Choose what feels manageable.</p>
-  <div class="tiny-choice-row"><button type="button" id="guideDo" hidden>Start</button><button type="button" id="guideFocusStart" hidden>Start 10-minute focus</button><button type="button" data-brain-dump>Brain dump</button><button type="button" data-review-inbox>Tidy my inbox</button><button type="button" id="assistantHome" data-go="assistant-review">Assistant suggestions</button></div>
-  <section id="guideFocusTimer" class="tiny-guide" aria-labelledby="guideFocusTitle" hidden>
-   <h4 id="guideFocusTitle">One small thing</h4>
-   <p id="guideFocusTask"></p>
-   <output id="guideFocusClock" class="tiny-clock" aria-label="Focus time remaining" aria-live="off">10:00</output>
-   <div class="tiny-choice-row">
-    <button id="guideFocusPause" type="button">Pause</button>
-    <button id="guideFocusFinish" type="button">Finish for now</button>
-    <button id="guideFocusAgain" type="button" hidden>Another 10 mins</button>
-    <button id="guideFocusClose" type="button" hidden>Close</button>
-   </div>
-   <p id="guideFocusStatus" class="note" role="status"></p>
-  </section>
-</section>
-<nav class="tiny-choice-row tiny-life-links" aria-label="Personal activities">
- <button data-go="fitness" type="button">Fitness</button><button data-go="literary" type="button">Reading &amp; writing</button><button data-go="greek" type="button">Greek</button><button data-go="wardrobe" type="button">Outfits</button>
-</nav>
-  <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Home</span></h2></header>
+<header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Home</span></h2></header>
 
 <section class="cabinet-paper cabinet-focus compact-tasks">
         <h3><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Today’s tasks</span></h3>
@@ -714,7 +714,13 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <section><h3>With deadlines</h3><div class="tasklist" id="datedWorkTasks"></div></section>
   <section class="undated-tasks"><h3>No deadline</h3><div class="tasklist" id="undatedWorkTasks"></div></section>
 </section>
-<section class="screen" id="properties" data-work-page><h2>Properties</h2><div class="crm-directory" data-directory="properties"></div></section><section class="screen" id="inspections" data-work-page><h2>Inspections</h2><p class="note">From Google Calendar · Next 30 days</p><div class="calendar-recovery" id="inspectionCalendarRecovery"></div><div class="tasklist compact-diary" id="inspectionEvents" aria-live="polite"><div class="empty">Loading inspections…</div></div></section><section class="screen" id="changeovers" data-work-page><h2>Changeovers</h2><p class="note">From Google Calendar · Next 30 days</p><div class="tasklist compact-diary" id="changeoverEvents"></div></section><section class="screen" id="contractors" data-work-page><h2>Contractors</h2><div class="crm-directory" data-directory="contractors"></div></section><section class="screen" id="clients" data-work-page><h2>Clients</h2><div class="crm-directory" data-directory="clients"></div></section>
+<section class="screen" id="properties" data-work-page><h2>Properties</h2><div class="crm-directory" data-directory="properties"></div></section><section class="screen" id="inspections" data-work-page><h2>Inspections</h2><p class="note">From Google Calendar · Next 30 days</p><div class="calendar-recovery" id="inspectionCalendarRecovery"></div><div class="tasklist compact-diary" id="inspectionEvents" aria-live="polite"><div class="empty">Loading inspections…</div></div></section><section class="screen" id="changeovers" data-work-page><h2>Changeovers</h2><p class="note">From Google Calendar · Next 30 days</p><div class="tasklist compact-diary" id="changeoverEvents"></div></section><section class="screen" id="contractors" data-work-page><h2>Contractors</h2><div class="crm-directory" data-directory="contractors"></div></section><section class="screen" id="clients" data-work-page><h2>Clients</h2><div class="crm-directory" data-directory="clients"></div><details class="panel crm-import" hidden>
+  <summary>Import Spit &amp; Polish records</summary>
+  <label for="crmFile">Choose a CRM backup</label>
+  <input id="crmFile" type="file" accept=".json,application/json">
+  <p class="note" id="crmImportStatus" role="status"></p>
+  <button class="action-button" type="button" id="crmImport" hidden>Import into Kathy HQ</button>
+</details></section>
 <section class="screen plan" id="food" data-home-page>
   <header class="meal-plan-cover"><h2>Meal Plans</h2></header>
   <div class="week-controls">
@@ -823,6 +829,19 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
       Title
       <input id="bankNoteTitle" maxlength="240" placeholder="Title">
     </label>
+    <fieldset id="noteCategories" class="note-category-box"><legend>Save as</legend>
+      <div class="note-category-options">
+        <label><input type="radio" name="noteCategory" value="inbox"> Unfiled / Thought</label>
+        <label><input type="radio" name="noteCategory" value="writing"> Writing</label>
+        <label><input type="radio" name="noteCategory" value="brain-dump"> Brain dump</label>
+        <label><input type="radio" name="noteCategory" value="personal"> Personal</label>
+        <label><input type="radio" name="noteCategory" value="client"> Client</label>
+        <label><input type="radio" name="noteCategory" value="supplier"> Supplier</label>
+        <label><input type="radio" name="noteCategory" value="work-reference"> Work reference</label>
+      </div>
+      <label id="noteLinkedRow" hidden><span id="noteLinkedLabel">Choose a record</span><select id="noteLinkedRecord"></select></label>
+      <p id="noteCategoryStatus" class="note" role="status"></p>
+    </fieldset>
     <div class="format" role="group" aria-label="Format"><button data-mode="text">Freestyle<small>Write freely</small></button><button data-mode="check">Checklist<small>Tick off items</small></button></div>
 <div id="noteLines" class="note-lines"></div>
     <div id="noteVoiceControls" hidden>
@@ -888,11 +907,21 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
     <p class="note" id="noteActionStatus" role="status"></p>
     <button class="action-button secondary-action backup-link" id="noteViewOtherShopping" type="button" hidden>View Other Shopping</button>
   <section class="panel note-index" id="personalNotes" aria-labelledby="personalNotesTitle" hidden>
-    <h3 id="personalNotesTitle">My notes</h3>
-    <div class="notes-actions"><button type="button" id="newPersonalNote">New note</button><button type="button" id="newVoiceNote">New voice note</button></div>
+    <h3 id="personalNotesTitle">All notes</h3>
+<form class="capture thought-capture" id="capture">
+  <label for="captureText">Thought</label>
+  <div class="thought-entry">
+    <input id="captureText" placeholder="What’s in your head?" maxlength="4000" required>
+    <button type="submit">Save thought</button>
+  </div>
+</form>
+<p id="captureStatus" class="note task-action-message" role="status"></p>
+    <div class="notes-actions"><button type="button" id="newPersonalNote">New note</button><button type="button" id="newVoiceNote">New voice note</button><button type="button" id="splitBrainDump" data-brain-dump hidden>Split a brain dump into notes</button></div>
     <p class="note">Voice uses your browser’s speech service, which may process audio online. Tiny saves text only.</p>
-    <input type="search" id="personalNoteSearch" aria-label="Search my notes" placeholder="Search my notes">
+    <label id="noteFilterRow" hidden>Filter by <select id="noteRecordFilter"></select></label>
+    <input type="search" id="personalNoteSearch" aria-label="Search notes" placeholder="Search notes">
     <div id="personalNotesList" class="stack"></div>
+    <details id="filedNotesLibrary" hidden><summary>Notes already filed as tasks or other items</summary><div id="filedNotesList" class="stack"></div></details>
   </section>
   <section class="panel note-index" aria-labelledby="unfiledNotesTitle"><h3 id="unfiledNotesTitle">Inbox</h3>
     <div class="tiny-choice-row" aria-label="Inbox review">
@@ -934,6 +963,26 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <details id="recentlyDeletedNotes" hidden><summary>Recently Deleted</summary><div id="noteDeletedList" class="stack"></div></details>
 </section><section class="screen" id="backburner" data-home-page><h2>Back Burner</h2><div class="empty">Deliberately parked home things will live here.</div></section>
 <section class="screen" id="done"><h2>Done</h2></section>
+<section class="screen" id="focus" data-home-page><h2>Focus &amp; rescue</h2><section class="panel tiny-guide" id="dailyGuide" aria-labelledby="dailyGuideTitle">
+  <h3 id="dailyGuideTitle">What shall I do now?</h3>
+  <div class="tiny-choice-row"><button type="button" id="guideTen">Just 10 mins</button><button type="button" id="guideMore">I have time</button><button type="button" id="guideRescue">Feeling overwhelmed</button></div>
+  <p id="guideSuggestion" role="status">One thing at a time. Choose what feels manageable.</p>
+  <div class="tiny-choice-row"><button type="button" id="guideDo" hidden>Start</button><button type="button" id="guideFocusStart" hidden>Start 10-minute focus</button><button type="button" data-brain-dump>Brain dump</button><button type="button" data-review-inbox>Tidy my inbox</button></div>
+  <section id="guideFocusTimer" class="tiny-guide" aria-labelledby="guideFocusTitle" hidden>
+   <h4 id="guideFocusTitle">One small thing</h4>
+   <p id="guideFocusTask"></p>
+   <output id="guideFocusClock" class="tiny-clock" aria-label="Focus time remaining" aria-live="off">10:00</output>
+   <div class="tiny-choice-row">
+    <button id="guideFocusPause" type="button">Pause</button>
+    <button id="guideFocusFinish" type="button">Finish for now</button>
+    <button id="guideFocusAgain" type="button" hidden>Another 10 mins</button>
+    <button id="guideFocusClose" type="button" hidden>Close</button>
+   </div>
+   <p id="guideFocusStatus" class="note" role="status"></p>
+  </section>
+</section>
+</section>
+<section class="screen" id="month-end" data-work-page><h2>Month End Queries</h2></section>
 <section class="screen" id="assistant-review" data-home-page>
  <h2>Assistant suggestions</h2>
  <section class="panel tiny-guide" aria-labelledby="assistantReviewTitle">
@@ -1175,6 +1224,18 @@ const screens = new Map([...document.querySelectorAll('.screen')].map(screen => 
 const nav = document.querySelectorAll('.bottom button');
 let currentScreen = document.querySelector('.screen.active').id;
 
+function refreshTinyTabs() {
+  const page=screens.get(currentScreen);
+  const view=page?.dataset.noteView || 'inbox';
+  const hasTab=[...nav].some(button=>button.dataset.screen===currentScreen);
+  const parent=hasTab?currentScreen:['sync','backup'].includes(currentScreen)?'home':currentScreen;
+  for(const button of nav){
+    const active=currentScreen==='wishlist'? (button.dataset.noteView===view || (view==='inbox'&&button.dataset.screen==='wishlist')) : button.dataset.screen===parent;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    if(active){const row=button.parentElement;if(row.scrollWidth>row.clientWidth) row.scrollLeft=Math.max(0,button.offsetLeft-row.offsetLeft-row.clientWidth/2+button.offsetWidth/2)}
+  }
+}
 function show(id) {
   if(id==='today'||id==='this-week')id='home';
   if (id === currentScreen || !screens.has(id) || screens.get(id).hidden) return;
@@ -1182,28 +1243,11 @@ function show(id) {
   screens.get(currentScreen).classList.remove('active');
   screen.classList.add('active');
   currentScreen = id;
-  const hasTab = [...nav].some(button => !button.hidden && button.dataset.screen === id);
-  const parent = screen.hasAttribute('data-work-page') ? 'work' : id === 'this-week' ? 'home' : hasTab ? id
-    : ['sync', 'backup', 'calendar'].includes(id) ? 'home'
-    : document.querySelector(`#home [data-go="${id}"]`) ? 'home'
-    : document.querySelector(`#work [data-go="${id}"]`) ? 'work'
-    : id === 'done' ? 'all-tasks' : id;
-  nav.forEach(button => {
-    const active = button.dataset.screen === parent && !button.hidden;
-    button.classList.toggle('active', active);
-    if (active) button.setAttribute('aria-current', 'page');
-    else button.removeAttribute('aria-current');
-  });
-  document.querySelectorAll('.sap-nav [data-go]').forEach(button => {
-    const active = button.dataset.go === id;
-    if (active) button.setAttribute('aria-current', 'page');
-    else button.removeAttribute('aria-current');
-  });
+  refreshTinyTabs();
   scrollTo(0, 0);
   screen.dispatchEvent(new Event('screen-shown'));
   const heading = screen.querySelector('h2');
-  heading.tabIndex = -1;
-  heading.focus({ preventScroll: true });
+  if(heading){heading.tabIndex = -1;heading.focus({ preventScroll: true });}
 }
 
 document.querySelectorAll('[data-screen]').forEach(button => button.onclick = () => show(button.dataset.screen));
@@ -1400,22 +1444,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=greek-practice-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/notes.js?v=life-1" defer></script><script src="/crm.js?v=work13" defer></script><script src="/tiny.js?v=home-cleanup-1" defer></script><script defer src="/find.js?v=wardrobe-1"></script><script src="/daily-tools.js?v=vocabulary-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script><script>
-document.addEventListener('DOMContentLoaded',()=>{
- const inbox=document.querySelector('[data-screen="wishlist"]'),bank=document.getElementById('headerBank'),view=document.getElementById('wishlist');
- function markNotes(){
-   const active=view.classList.contains('active'),inBank=view.classList.contains('bankView'),inNotes=view.classList.contains('personalNotesView');
-   inbox.classList.toggle('active',active&&!inBank&&!inNotes);
-   const home=document.querySelector('[data-screen="home"]');
-   if(active&&inNotes){home.classList.add('active');home.setAttribute('aria-current','page')}
-   else if(active){home.classList.remove('active');home.removeAttribute('aria-current')}
-   for(const [button,current] of [[bank,active&&inBank],[inbox,active&&!inBank&&!inNotes]]){
-     if(current)button.setAttribute('aria-current','page');
-     else button.removeAttribute('aria-current');
-   }
- }
- new MutationObserver(markNotes).observe(view,{attributes:true,attributeFilter:['class']});
- markNotes();
-});
-</script></body></html>
-
+</script><script src="/tiny-rules.js?v=greek-practice-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=1" defer></script><script src="/notes.js?v=tabs-1" defer></script><script src="/crm.js?v=tabs-1" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=tabs-1"></script><script src="/daily-tools.js?v=tabs-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>

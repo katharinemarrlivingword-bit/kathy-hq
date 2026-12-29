@@ -11,14 +11,12 @@ const home=markup.slice(markup.indexOf('<section class="screen active cabinet-da
 const footer=home.slice(home.indexOf('<footer id="homeMaintenance"'));
 const note=(title,pinned,brainBank=false)=>({title,lines:[{text:title,style:'text',checked:false}],pinned,brainBank,edited:42});
 
-test('Home has six compact actions after the greeting and a settings footer',()=>{
-  const tiles=home.match(/<div class="cabinet-home-tiles">(.*?)<\/div>/s)[1];
-  assert.equal((tiles.match(/<button\b/g)||[]).length,6);
-  assert.match(tiles,/data-personal-notes/);
-  assert.ok(home.indexOf('dopamineGreeting')<home.indexOf('cabinet-home-tiles'));
-  assert.ok(home.indexOf('cabinet-home-tiles')<home.indexOf('cabinetHomeToday'));
+test('Home only has the agenda and settings; features are navigation tabs',()=>{
+  assert.doesNotMatch(home,/cabinet-home-tiles|id="dailyGuide"|Personal activities/);
+  assert.match(home,/id="cabinetHomeToday"/);
   assert.match(tiny,/home\.append\(q\('#homeMaintenance'\)\)/);
-  assert.doesNotMatch(tiny,/home\.append\(q\('#home \.cabinet-home-tiles'\)\)/);
+  for(const id of ['food','shopping','all-home-tasks','other-shopping','fitness','greek','focus','assistant-review','wardrobe'])assert.match(markup,new RegExp('data-screen="'+id+'"'));
+  for(const id of ['all','personal','brain-dump','writing','work-reference','client','supplier','bank'])assert.match(markup,new RegExp('data-note-view="'+id+'"'));
 });
 test('Settings have no alternate visible launcher and the legacy diary is inaccessible',()=>{
   assert.equal((markup.match(/data-go="sync"/g)||[]).length,(footer.match(/data-go="sync"/g)||[]).length);
@@ -32,7 +30,7 @@ test('Old pin attributes remain stored; all visible note lists ignore pin state'
   assert.doesNotMatch(markup,/id="notePin"|id="bankPinned"|data-cabinet-notes|Pinned Notes/);
   assert.doesNotMatch(notes,/Saved · Pinned|Number\(b\.pinned\)|filter\(\(\[,n\]\)=>n\.pinned\)/);
   assert.match(notes,/bankList\.replaceChildren\(\.\.\.bankNotes\.map/);
-  assert.match(notes,/notes\.filter\(\(\[id, note\]\) => !note\.brainBank && !isPersonal\(id\)\)/);
+  assert.match(notes,/TinyNoteCategories\.isInbox\(id,note\)/);
 });
 test('Personal note records and former pins survive existing sync serializer unchanged',()=>{
   const food={notes:{'old-pinned':note('Old note',true),'bank-pinned':note('Old bank',true,true),'personal-note:synthetic':note('New text',false)}};
