@@ -707,7 +707,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Four main tabs and all Home, Work, Inbox and Notes child destinations work at desktop and phone widths; Home and Work return to their agendas');
  // Guided LifeFlow: only synthetic data. Existing task/food stores must survive unchanged.
  await page.locator('[data-nav-root="home"]').click();
- const savedBefore=await page.evaluate(()=>{
+ const lifeSavedBefore=await page.evaluate(()=>{
    const today=todayKey(), yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
    const originals=readCapturedInbox();
    const fresh=[{id:'life-sample-home',title:'Synthetic shopping',section:'home-dated',dueDate:dateKey(yesterday)},
@@ -749,8 +749,8 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#lifePause').click();assert.match(await page.locator('#lifeContent').innerText(),/Fit priorities/);
  await page.locator('#lifeEvening').click();assert.match(await page.locator('#lifeContent').innerText(),/Tomorrow’s outfit/);
  await page.locator('#lifeNext').click();assert.match(await page.locator('#lifeContent').innerText(),/Day closed/);
- const savedAfter=await page.evaluate(()=>({local:localStorage.getItem('kathy_local_inbox'),food:localStorage.getItem('kathy_food_planning_v1')}));
- assert.deepEqual(savedAfter,savedBefore);
+ const lifeSavedAfter=await page.evaluate(()=>({local:localStorage.getItem('kathy_local_inbox'),food:localStorage.getItem('kathy_food_planning_v1')}));
+ assert.deepEqual(lifeSavedAfter,lifeSavedBefore);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  passed('LifeFlow combines available calendars, confirms only two priorities, checks missed cutoffs, passes, replans, resumes after reload and winds down without changing records');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
