@@ -423,6 +423,7 @@
   }
 
   function select(id, focus = false, card, preset) {
+    if(notesFoodActions.closeSimpleCapture?.()===false)return;
     cancelVoice();
     voiceStatus.textContent = '';
     voiceControls.hidden = !screen.classList.contains('personalNotesView');
@@ -543,6 +544,7 @@
     return key ? 'Due ' + new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(key + 'T12:00:00')) : '';
   }
   function openInboxField(id, field) {
+    if(notesFoodActions.read('notes')[id]?.simpleCapture&&notesFoodActions.openSimpleCapture)return notesFoodActions.openSimpleCapture(id);
     if (dirty && !save()) return;
     select(id);
     const groups = {
@@ -612,7 +614,7 @@
       tag.textContent=[categoryLabel(id,note),relatedName(note)].filter(Boolean).join(' · ');
       button.append(tag);
     }
-    const dueLabel = noteDueLabel(note.inboxDue);
+    const dueLabel = note.writingDate&&note.simpleCapture?.destination==='writing' ? new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'}).format(new Date(note.writingDate+'T12:00:00')) : noteDueLabel(note.inboxDue);
     if (dueLabel) {
       const due = document.createElement('small');
       due.className = 'note-due';
@@ -620,7 +622,7 @@
       button.append(due);
     }
     if (info.textContent) button.append(info);
-    if(!deleted){
+    if(!deleted&&!note.simpleCapture){
       const edit=document.createElement('span');edit.className='editTag';edit.textContent='Edit';button.append(edit);
     }
     if (!deleted && id === active && !editor.hidden) button.setAttribute('aria-current', 'true');
@@ -634,7 +636,7 @@
     drawNotePreview(button, id, note, deleted);
     button.onclick = () => {
       if (active !== id && dirty && !save()) return;
-      if (!deleted) { select(id, true); return; }
+      if (!deleted) { if(note.simpleCapture&&notesFoodActions.openSimpleCapture){notesFoodActions.openSimpleCapture(id);return;} select(id, true); return; }
       select(id);
       delete draft.deleted;
       if (save()) select(id, true);
@@ -716,6 +718,11 @@
       const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
       details.dataset.filedNoteId=id;
       summary.textContent=n.title||n.lines.find(line=>line.text.trim())?.text.split('\n')[0]||'Filed note';
+      if(n.simpleCapture&&['personal-task','work-task'].includes(n.simpleCapture.destination)){
+        const button=document.createElement('button');button.type='button';button.className='note-row';
+        button.textContent=summary.textContent;button.onclick=()=>notesFoodActions.openSimpleCapture?.(id);
+        details.append(button,body);body.hidden=true;return button;
+      }
       body.textContent=noteText(n);details.append(summary,body);return details;
     }));
     const bankNotes = notes.filter(([, note]) => note.brainBank === true);
@@ -740,6 +747,7 @@
   }
 
   function noteText(note) {
+    if(note.simpleCapture)return note.lines.map(line=>line.text).join('\n');
     return [note.title, ...note.lines.map(line =>
       line.style === 'check' ? (line.checked ? '✓ ' : '☐ ') + line.text : line.text)].filter(Boolean).join('\n');
   }
@@ -1094,6 +1102,7 @@
   }
 
   function openNotes(bank, personal=false, view='all'){
+    if(notesFoodActions.closeSimpleCapture?.()===false)return false;
     if(dirty&&!save())return false;
     clearEditor();
     reviewMode=false;reviewCurrent=undefined;reviewSkipped.clear();screen.classList.remove('inboxReview');
@@ -1117,6 +1126,8 @@
     window.scrollTo(0,0);
     return true;
   }
+  notesFoodActions.prepareSimpleCapture=()=>openNotes(false,true,'all');
+  notesFoodActions.redrawSimpleNotes=drawList;
   // Existing personal logs and writing use the same library and IDs.
   notesFoodActions.openPersonalDraft=title=>{
     const category=String(title).startsWith('Writing ·')?'writing':'personal';
@@ -1143,6 +1154,7 @@
   notesFoodActions.startReview=reviewInbox;
   notesFoodActions.openFiledNote=id=>{
     const note=notesFoodActions.read('notes')[id];
+    if(note?.simpleCapture&&!note.deleted&&['personal-task','work-task'].includes(note.simpleCapture.destination)&&notesFoodActions.openSimpleCapture)return notesFoodActions.openSimpleCapture(id);
     if(!note||note.deleted||!note.filed||!TinyNoteCategories.isNote(note)||!openNotes(false,true,'all'))return false;
     const row=[...element('filedNotesList').querySelectorAll('[data-filed-note-id]')].find(node=>node.dataset.filedNoteId===id);
     if(!row)return false;
@@ -1152,6 +1164,7 @@
   };
   notesFoodActions.openFoundNote=id=>{
     const note=notesFoodActions.read('notes')[id];
+    if(note?.simpleCapture&&!note.deleted&&notesFoodActions.openSimpleCapture)return notesFoodActions.openSimpleCapture(id);
     if(note&&!note.deleted&&!note.filed&&openNotes(!!note.brainBank,!note.brainBank))select(id,true);
   };
   element('bankSearch').oninput=drawList;

@@ -787,6 +787,65 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  }
  assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_local_inbox')),taskFixture);
  passed('Renamed Personal and separate dated/undated task views show existing records once per appropriate list; phone dates stay on one line without page overflow');
+ // Unified capture is staged alongside legacy paths until all destinations are ready.
+ await goTab('[data-note-view=all]');
+ const simple=page.locator('#simpleNoteComposer'),simpleBody=page.locator('#simpleNoteText');
+ const newSimple=async text=>{await page.locator('#simpleNewNote').click();assert.ok(await simple.isVisible());await simpleBody.fill(text);};
+ const fileSimple=dest=>simple.locator('[data-simple-file="'+dest+'"]').click();
+ const simpleRecords=()=>page.evaluate(()=>Object.entries(notesFoodActions.read('notes')).filter(([,n])=>n.simpleCapture));
+ await newSimple('Synthetic note task\nDetails stay with the task');
+ assert.ok(await simple.locator('#simpleNoteDate').isVisible());
+ assert.equal(await simple.locator('#simpleNoteSave').isVisible(),false);
+ await fileSimple('work-task');
+ let records=await simpleRecords(),taskNote=records.find(([,n])=>n.title==='Synthetic note task');
+ assert.equal(taskNote[1].filed,true);
+ let linked=await page.evaluate(id=>readCapturedInbox().filter(t=>t.id==='note-task:'+id),taskNote[0]);
+ assert.equal(linked.length,1);assert.equal(linked[0].section,'work-undated');assert.match(linked[0].note,/Details stay/);
+ await page.locator('#simpleNoteClose').click();
+ await page.locator('#filedNotesLibrary').evaluate(node=>node.open=true);
+ await page.locator('#filedNotesList').getByRole('button',{name:'Synthetic note task',exact:true}).click();
+ assert.equal(await simple.locator('#simpleNoteSave').isVisible(),false);
+ await simpleBody.fill('Synthetic note task edited\nDetails retained');
+ await simple.locator('#simpleNoteDate').fill('2027-01-12');
+ assert.ok(await simple.locator('#simpleNoteSave').isVisible());
+ await simple.locator('#simpleNoteSave').click();
+ linked=await page.evaluate(id=>readCapturedInbox().filter(t=>t.id==='note-task:'+id),taskNote[0]);
+ assert.equal(linked.length,1);assert.equal(linked[0].section,'work-dated');assert.equal(linked[0].dueDate,'2027-01-12');assert.match(linked[0].note,/Details retained/);
+ await page.locator('#simpleNoteClose').click();
+ await newSimple('Synthetic personal task');await fileSimple('personal-task');
+ records=await simpleRecords();
+ const personalId=records.find(([,n])=>n.title==='Synthetic personal task')[0];
+ assert.equal(await page.evaluate(id=>readCapturedInbox().find(t=>t.id==='note-task:'+id).section,personalId),'home-tasks');
+ await page.locator('#simpleNoteClose').click();
+ passed('Unified notes file dated and undated tasks; direct editing updates the same stable task without duplication');
+ await newSimple('Synthetic brain bank thought\nKeep this safe');
+ await simple.locator('#simpleNoteBullets').click();
+ assert.match(await simpleBody.inputValue(),/^• /);
+ await fileSimple('brain-bank');assert.equal(await simple.locator('#simpleNoteDate').isVisible(),false);
+ await page.locator('#simpleNoteClose').click();
+ await goTab('#headerBank');await page.locator('#brainBankList .note-row').filter({hasText:'Synthetic brain bank thought'}).click();
+ assert.match(await simpleBody.inputValue(),/Keep this safe/);
+ await page.locator('#simpleNoteClose').click();
+ await newSimple('One two three four five six seven eight\nWriting paragraph');await fileSimple('writing');
+ assert.equal(await simple.locator('#simpleNoteDictate').isVisible(),false);
+ records=await simpleRecords();const writing=records.find(([,n])=>n.simpleCapture.destination==='writing')[1];
+ assert.equal(writing.title,'One two three four five six seven');assert.match(writing.writingDate,/^\d{4}-\d{2}-\d{2}$/);
+ await page.locator('#simpleNoteClose').click();
+ await newSimple('Synthetic reference');await fileSimple('reference');await simple.locator('#simpleNoteScope').selectOption('work');
+ await page.locator('#simpleNoteClose').click();
+ for(const [dest,id,text] of [['client-note','client-sample','Synthetic unified client note'],['contractor-note','supplier-sample','Synthetic unified contractor note']]){
+   await newSimple(text);await fileSimple(dest);await simple.locator('#simpleNoteLink').selectOption(id);
+   const found=(await simpleRecords()).find(([,n])=>n.title===text)[1];assert.equal(found.relatedId,id);
+   await page.locator('#simpleNoteClose').click();
+ }
+ assert.equal((await simpleRecords()).find(([,n])=>n.title==='Synthetic reference')[1].category,'work-reference');
+ passed('Unified Brain Bank, writing, work reference, client and contractor notes file to existing records with exact text and no voice in the saved writing editor');
+ await newSimple('Synthetic unfinished draft');await goTab('[data-screen=home]');await goTab('[data-note-view=all]');
+ await page.locator('#personalNotesList .note-row').filter({hasText:'Synthetic unfinished draft'}).click();
+ assert.equal(await simpleBody.inputValue(),'Synthetic unfinished draft');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ await page.locator('#simpleNoteClose').click();
+ passed('Unfiled new note survives navigation and opens directly at phone width');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

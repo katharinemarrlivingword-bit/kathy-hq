@@ -114,3 +114,13 @@ html body .app.app.app .compact-diary-details .event-time{overflow-x:auto}
   html body .app.app.app .task.tinyRow:not(.noDay) > time{grid-column:1/-1;justify-self:start}
   html body .app.app.app .task.tinyRow:not(.noDay) > .tiny-task-date:empty{display:none}
 }
+
+/* Unified note capture, preserving the app's existing theme and note panels. */
+#simpleNoteComposer[hidden],#simpleNoteComposer [hidden]{display:none!important}
+#simpleNoteComposer{min-width:0;margin:12px 0;display:grid;gap:12px}
+#simpleNoteText{box-sizing:border-box;width:100%;min-width:0;min-height:190px;font-size:17px;line-height:1.5;resize:vertical}
+.simple-note-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.simple-note-choices button{min-height:44px;white-space:normal;overflow-wrap:normal}
+#simpleNoteComposer button[aria-pressed="true"]{outline:3px solid #a41d60;outline-offset:1px}
+#simpleNoteComposer label{min-width:0}
+#simpleNoteComposer input[type=date],#simpleNoteComposer select{max-width:100%;min-width:0;box-sizing:border-box}
