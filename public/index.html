@@ -525,7 +525,7 @@ body .app.app #home .home-maintenance .hq-maintenance {padding:0;justify-content
 body .app.app #home .home-maintenance .hq-maintenance button,
 html.tiny-dopamine body .app.app.app #home .home-maintenance .hq-maintenance button {font-size:12px!important;min-height:36px!important;box-shadow:none!important;padding:6px 10px!important}
 body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10px;font-size:13px}
-#personalNotes[hidden],#noteVoiceControls[hidden],#stopNoteVoice[hidden] {display:none!important}
+#personalNotes[hidden],#noteVoiceControls[hidden],#startNoteVoice[hidden],#stopNoteVoice[hidden] {display:none!important}
 #wishlist.personalNotesView :is(#brainBank,#unfiledNotesTitle,#oldWishList),#wishlist.personalNotesView .cabinet-new-note,#wishlist.personalNotesView #newBank{display:none!important}
 #wishlist.personalNotesView .note-index:has(#unfiledNotesTitle){display:none!important}
 #personalNotes .notes-actions {margin:8px 0;display:flex;flex-wrap:wrap;gap:8px}
@@ -925,6 +925,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
     <div class="format" role="group" aria-label="Format"><button data-mode="text">Freestyle<small>Write freely</small></button><button data-mode="check">Checklist<small>Tick off items</small></button></div>
 <div id="noteLines" class="note-lines"></div>
     <div id="noteVoiceControls" hidden>
+      <button type="button" id="startNoteVoice" class="secondary-action">Dictate note</button>
       <button type="button" id="stopNoteVoice" hidden>Stop dictation</button>
       <p class="note" id="noteDictationStatus" role="status"></p>
     </div>
@@ -1147,9 +1148,12 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
    <button type="button" id="literaryResumeReading" hidden></button>
    <button type="button" id="literaryResumeWriting" hidden></button>
   </div>
-  <label for="literaryTitle">Title (optional)</label>
-  <input id="literaryTitle" maxlength="150" placeholder="Name of your book, audiobook or writing">
-  <div class="tiny-choice-row"><button id="literaryAudio" type="button">Log an audiobook</button><button id="literaryBook" type="button">Log reading</button><button id="literaryWrite" type="button">Write</button></div>
+  <label for="literaryTitle">Book or audiobook title (optional)</label>
+  <input id="literaryTitle" maxlength="150" placeholder="Name of your book or audiobook">
+  <div class="tiny-choice-row"><button id="literaryAudio" type="button">Log an audiobook</button><button id="literaryBook" type="button">Log reading</button></div>
+  <label for="literaryWritingTitle">Writing title (optional)</label>
+  <input id="literaryWritingTitle" maxlength="150" placeholder="Your writing title">
+  <button id="literaryWrite" type="button">Write</button>
   <p id="writingPrompt"></p><button id="nextWritingPrompt" type="button">Another writing idea</button>
   <p class="note">Write it yourself, without recording. A few lines are enough.</p>
  </section>
@@ -1595,4 +1599,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=inbox-filing-1" defer></script><script src="/inbox.js?v=voice-fields-1" defer></script><script src="/calendar.js?v=personal-tasks-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=voice-fields-1" defer></script><script src="/crm-field-rules.js?v=1" defer></script><script src="/crm-number-rules.js?v=1" defer></script><script src="/crm.js?v=voice-fields-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=unified-entry-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=voice-fields-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=personal-tasks-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=voice-fields-1" defer></script><script src="/voice-fields.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=inbox-filing-1" defer></script><script src="/inbox.js?v=voice-fields-1" defer></script><script src="/calendar.js?v=personal-tasks-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=voice-gaps-1" defer></script><script src="/crm-field-rules.js?v=1" defer></script><script src="/crm-number-rules.js?v=1" defer></script><script src="/crm.js?v=voice-fields-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=unified-entry-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=voice-gaps-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=personal-tasks-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=voice-fields-1" defer></script><script src="/voice-fields.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>

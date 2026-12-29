@@ -4,11 +4,12 @@
   let session;
   let observer;
   const fallback='Use your keyboard’s dictation microphone or type.';
+  function writing(field){return field.closest('#wishlist')?.dataset.activeNoteView==='writing'||!!field.closest('[data-no-dictation=true]');}
   function available(field){
     return field.isConnected&&!field.disabled&&!field.readOnly&&!field.closest('[hidden]')&&
       !field.closest('dialog:not([open])')&&field.getClientRects().length>0&&
       (!field.closest('.screen')||field.closest('.screen').classList.contains('active'))&&
-      !document.hidden&&!(field.closest('#wishlist')?.dataset.activeNoteView==='writing');
+      !document.hidden&&!writing(field);
   }
   function finish(message='Dictation finished. Review your text.'){
     const current=session;
@@ -23,7 +24,7 @@
   function visibility(){
     for(const [field,control] of controls){
       if(!field.isConnected){controls.delete(field);continue;}
-      control.wrapper.hidden=field.closest('#wishlist')?.dataset.activeNoteView==='writing';
+      control.wrapper.hidden=writing(field);
     }
   }
   function attach(field,label,lang='en-GB'){
@@ -79,7 +80,7 @@
       // Watch only while listening. Closing a form, changing screens or replacing
       // an input must never let late recognition results reach another field.
       observer=new MutationObserver(()=>{if(session===current&&!available(field))finish('');});
-      observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open','disabled','readonly','class','data-active-note-view']});
+      observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open','disabled','readonly','class','data-active-note-view','data-no-dictation']});
       try{recognition.start()}catch{finish('Dictation unavailable. '+fallback);}
     };
     visibility();
@@ -88,7 +89,7 @@
   const fields={
     monthEndQueryInput:'month-end query',waitingTitle:'follow-up title',waitingPerson:'person',
     waitingDetails:'follow-up details',assistantTitle:'assistant item title',assistantText:'assistant item text',
-    wardrobeOutfitName:'outfit name',wardrobeName:'clothing name',wardrobeSearch:'wardrobe search',
+    wardrobeOutfitName:'outfit name',wardrobeName:'clothing name',wardrobeSearch:'wardrobe search',literaryTitle:'book or audiobook title',
     greekLookupInput:'Greek word',brainDumpText:'brain dump',newBankTitle:'Brain Bank title',
     taskEditTitle:'task title',bankNoteTitle:'note title',noteTaskTitle:'task title from note',
     personalNoteSearch:'notes search',noteSearch:'Inbox search',bankSearch:'Brain Bank search',
@@ -101,5 +102,5 @@
   window.addEventListener('pagehide',()=>finish(''));
   document.addEventListener('close',event=>{if(session&&event.target.contains(session.field))finish('');},true);
   const notes=document.getElementById('wishlist');
-  if(notes)new MutationObserver(visibility).observe(notes,{attributes:true,attributeFilter:['data-active-note-view']});
+  if(notes)new MutationObserver(visibility).observe(notes,{attributes:true,subtree:true,attributeFilter:['data-active-note-view','data-no-dictation']});
 })();

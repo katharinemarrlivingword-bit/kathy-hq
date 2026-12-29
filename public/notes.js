@@ -37,11 +37,13 @@
   const personalList = element('personalNotesList');
   const voiceStatus = element('noteDictationStatus');
   const voiceControls = element('noteVoiceControls');
+  const voiceStart = element('startNoteVoice');
   const voiceStop = element('stopNoteVoice');
   let voiceSession;
   function cancelVoice() {
     const session = voiceSession;
     voiceSession = undefined;
+    voiceStart.hidden = false;
     voiceStop.hidden = true;
     voiceStop.disabled = false;
     element('saveClose').disabled = false;
@@ -52,6 +54,7 @@
     }
   }
   function beginVoice() {
+    if(!active||voiceControls.hidden||element('noteEditor')?.hidden||!screen.classList.contains('active'))return;
     window.TinyVoiceFields?.stop();
     cancelVoice();
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -69,10 +72,11 @@
     const session = { recognition, id, seen: new Set(), message: '' };
     voiceSession = session;
     const valid = () => voiceSession === session && active === id &&
-      screen.classList.contains('active') && screen.classList.contains('personalNotesView');
+      screen.classList.contains('active') && !voiceControls.hidden && !element('noteEditor')?.hidden;
     recognition.lang = 'en-GB';
     recognition.continuous = true;
     recognition.interimResults = false;
+    voiceStart.hidden = true;
     voiceStop.hidden = false;
     element('saveClose').disabled = true;
     voiceStatus.textContent = 'Starting dictation…';
@@ -120,6 +124,7 @@
     recognition.onend = () => {
       if (!valid()) return;
       voiceSession = undefined;
+      voiceStart.hidden = false;
       voiceStop.hidden = true;
       voiceStop.disabled = false;
       element('saveClose').disabled = false;
@@ -192,7 +197,8 @@
     if(!draft||!active)return;
     const category=categoryFor(active,draft), group=TinyNoteCategories.group(category);
     if(category==='writing'&&voiceSession){cancelVoice();voiceStatus.textContent='';}
-    voiceControls.hidden=category==='writing'||!screen.classList.contains('personalNotesView');
+    editor.dataset.noDictation=String(category==='writing');
+    voiceControls.hidden=category==='writing';
     for(const input of noteCategories.querySelectorAll('input'))input.checked=input.value===category;
     linkedRow.hidden=!group;
     editor.querySelector('[data-note-destination="waiting-for"]').hidden=!TinyNoteCategories.isInbox(active,draft);
@@ -1161,6 +1167,7 @@
   element('bankSearch').oninput=drawList;
   personalSearch.oninput=drawList;
   document.querySelectorAll('[data-note-view]').forEach(button=>button.onclick=()=>button.dataset.noteView==='bank'?openNotes(true):openNotes(false,true,button.dataset.noteView));
+  voiceStart.onclick=beginVoice;
   document.addEventListener('tiny-field-voice-start',cancelVoice);
   document.addEventListener('screen-shown',event=>{
     if(event.target.id!=='wishlist'&&voiceSession)cancelVoice();

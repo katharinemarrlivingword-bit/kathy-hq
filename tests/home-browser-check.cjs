@@ -1298,8 +1298,52 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await goTab('[data-note-view=writing]');
  assert.equal(await page.locator('#wishlist .tiny-field-dictate:visible').count(),0);
  assert.equal(await page.locator('#newVoiceNote').isVisible(),false);
- assert.equal(await page.locator('#recipeIngredients + .tiny-dictation-controls,#cupboardItems + .tiny-dictation-controls,#literaryTitle + .tiny-dictation-controls').count(),0);
+ assert.equal(await page.locator('#recipeIngredients + .tiny-dictation-controls,#cupboardItems + .tiny-dictation-controls,#literaryWritingTitle + .tiny-dictation-controls').count(),0);
  passed('Account names offer dictation, account numbers and My Writing do not, and meal inputs are unchanged');
+ // Reading titles are voice-enabled separately from typed creative writing.
+ await page.evaluate(()=>{
+   window.SpeechRecognition=class{
+     constructor(){window.__gapSpeech=this;}
+     start(){this.onstart?.();}
+     stop(){this.onend?.();}
+     abort(){this.aborted=true;this.onend?.();}
+     result(text){this.onresult?.({resultIndex:0,results:[{isFinal:true,0:{transcript:text}}]});}
+   };
+ });
+ await goTab('[data-screen=literary]');
+ await page.locator('#literaryTitle').fill('');
+ await page.getByRole('button',{name:'Dictate book or audiobook title',exact:true}).click();
+ await page.evaluate(()=>window.__gapSpeech.result('A spoken audiobook'));
+ assert.equal(await page.locator('#literaryTitle').inputValue(),'A spoken audiobook');
+ await page.locator('#literaryWritingTitle').fill('My typed story');
+ await page.locator('#literaryWrite').click();
+ assert.equal(await page.locator('#simpleNoteText').inputValue(),'My typed story\n\n');
+ assert.equal(await page.locator('#simpleNoteDictate').isVisible(),false);
+ assert.equal(await page.evaluate(()=>window.__gapSpeech.aborted),true);
+ await page.locator('#simpleNoteClose').click();
+ await goTab('[data-screen=literary]');
+ assert.equal(await page.locator('#literaryTitle').inputValue(),'A spoken audiobook');
+ await page.locator('#literaryAudio').click();
+ assert.equal(await page.locator('#simpleNoteText').inputValue(),'Reading · Audiobook · A spoken audiobook\n\n');
+ assert.ok(await page.locator('#simpleNoteDictate').isVisible());
+ await page.locator('#simpleNoteClose').click();
+ passed('Book and audiobook titles can be dictated without using them in typed writing or losing a reading title');
+
+ // Older structured notes retain text, and changing their category to Writing
+ // must stop the microphone and hide even the generic title control.
+ await goTab('[data-note-view=all]');
+ await legacyNewNote('Synthetic voice legacy note');
+ await page.locator('#noteLines textarea').fill('Typed before');
+ await page.locator('#startNoteVoice').click();
+ await page.evaluate(()=>window.__gapSpeech.result('spoken after'));
+ assert.equal(await page.locator('#noteLines textarea').inputValue(),'Typed before spoken after');
+ await page.locator('#noteCategories input[value=writing]').check();
+ assert.equal(await page.evaluate(()=>window.__gapSpeech.aborted),true);
+ assert.equal(await page.locator('#noteVoiceControls').isVisible(),false);
+ assert.equal(await page.locator('#noteEditor .tiny-field-dictate:visible').count(),0);
+ assert.equal(await page.locator('#noteLines textarea').inputValue(),'Typed before spoken after');
+ await page.locator('#saveClose').click();
+ passed('Older structured notes support dictation, stop immediately on reclassification as Writing and keep existing text');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

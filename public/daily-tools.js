@@ -213,9 +213,9 @@
   const literaryTitle=q('literaryTitle'),literaryFilter=q('literaryFilter'),literarySearch=q('literarySearch');
   let literaryLimit=8;
   function newLiterary(prefix){
-    const writing=prefix==='Writing · ',title=literaryTitle.value.trim();
+    const writing=prefix==='Writing · ',titleField=writing?q('literaryWritingTitle'):literaryTitle,title=titleField.value.trim();
     const initialText=writing?(title?title+'\n\n':''):prefix+(title||titleDate())+'\n\n';
-    if(notesFoodActions.openSimpleCapture(undefined,writing?'writing':'reference',{scope:'personal',initialText}))literaryTitle.value='';
+    if(notesFoodActions.openSimpleCapture(undefined,writing?'writing':'reference',{scope:'personal',initialText}))titleField.value='';
   }
   q('literaryAudio').onclick=()=>newLiterary('Reading · Audiobook · ');
   q('literaryBook').onclick=()=>newLiterary('Reading · Book · ');

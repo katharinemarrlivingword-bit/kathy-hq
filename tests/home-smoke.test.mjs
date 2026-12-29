@@ -41,7 +41,7 @@ test('Personal note records and former pins survive existing sync serializer unc
 
 function voiceHarness(supported=true) {
   const block=notes.slice(notes.indexOf('  const isPersonal ='),notes.indexOf('  let active;'));
-  const elements=Object.fromEntries(['personalNotes','personalNoteSearch','personalNotesList','noteDictationStatus','noteVoiceControls','stopNoteVoice','saveClose','newPersonalNote','newVoiceNote'].map(id=>[id,{hidden:false,disabled:false,textContent:''}]));
+  const elements=Object.fromEntries(['personalNotes','personalNoteSearch','personalNotesList','noteDictationStatus','noteVoiceControls','startNoteVoice','stopNoteVoice','saveClose','newPersonalNote','newVoiceNote'].map(id=>[id,{hidden:false,disabled:false,textContent:''}]));
   let mock, saves=0, focus=0;
   class Speech {
     constructor(){mock=this}
