@@ -135,3 +135,9 @@ html body .app.app.app .compact-diary-details .event-time{overflow-x:auto}
 .crm-account-form input[readonly]{opacity:.85}
 .crm-account-form .notes-actions{display:flex;flex-wrap:wrap;gap:8px}
 .crm-account-form .notes-actions button{min-height:44px}
+
+.crm-number-preview[hidden],.crm-review-numbers[hidden],.crm-number-warning[hidden]{display:none!important}
+.crm-number-preview{min-width:0;display:grid;gap:12px}
+.crm-number-change{display:grid;gap:4px;min-width:0;padding:9px 0;border-bottom:1px solid #d6cbc1;overflow-wrap:anywhere}
+.crm-number-change span{font-variant-numeric:tabular-nums}
+.crm-number-warning{margin:8px 0}

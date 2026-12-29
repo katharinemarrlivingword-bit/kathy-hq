@@ -884,6 +884,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  accountForm=formFor('clients');
  assert.equal(await field(accountForm,'Instructions').count(),1);assert.equal(await field(accountForm,'Unused').count(),0);
  await field(accountForm,'Owner Name').fill('New sample client');
+ await field(accountForm,'Client ID').fill('Manual-C001');
  await field(accountForm,'Instructions').fill('First\nSecond');
  await accountForm.getByRole('button',{name:'Save account',exact:true}).click();
  account=await page.evaluate(()=>Object.values(notesFoodActions.read('crm').clients).find(r=>r.name==='New sample client'));
@@ -899,6 +900,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  accountForm=formFor('properties');
  assert.equal(await field(accountForm,'Bedrooms').count(),1);
  await field(accountForm,'Property Name').fill('New sample property');
+ await field(accountForm,'Property ID').fill('Manual-P001');
  await field(accountForm,'Client ID').selectOption('client-sample');
  await accountForm.getByRole('button',{name:'Save account',exact:true}).click();
  account=await page.evaluate(()=>Object.values(notesFoodActions.read('crm').properties).find(r=>r.name==='New sample property'));
@@ -913,11 +915,67 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#contractors .crm-directory').getByRole('button',{name:'+ Contractor',exact:true}).click();
  accountForm=formFor('contractors');
  await field(accountForm,'Company Name').fill('New sample contractor');
+ await field(accountForm,'Contractor ID').fill('Manual-T001');
  await field(accountForm,'Insured').selectOption('false');
  await accountForm.getByRole('button',{name:'Save account',exact:true}).click();
  assert.equal(await page.evaluate(()=>Object.values(notesFoodActions.read('crm').contractors).find(r=>r.name==='New sample contractor').fields.Insured),false);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  passed('Contractor forms expose the correct fields, cancellation preserves the original and the phone layout does not overflow');
+ // Numbering uses a separate synthetic legacy dataset, preserving all prior test record keys.
+ const expectedNumbers=await page.evaluate(()=>{
+   const crm=structuredClone(notesFoodActions.read('crm')),expected={};
+   for(const [group,stem,field,randomKey] of [
+     ['clients','C','Client ID','CLIab12cd34'],['properties','P-','Property ID','PROab12cd34'],['contractors','T','Contractor ID','CONab12cd34']
+   ]){
+     let i=0;
+     for(const record of Object.values(crm[group]))record.fields[field]=stem+String(++i).padStart(3,'0');
+     crm[group][randomKey]={name:'Synthetic random '+group,fields:{[field]:randomKey}};
+     const def=TinyCRMFields.definitions[group];crm[group][randomKey].fields[def.name]=crm[group][randomKey].name;
+     if(group==='properties')crm[group][randomKey].fields['Client ID']='CLIab12cd34';
+     expected[group]={randomKey,field,corrected:stem+String(i+1).padStart(3,'0'),next:stem+String(i+2).padStart(3,'0')};
+   }
+   notesFoodActions.update('crm',crm,document.createElement('p'),'synthetic numbering fixture');
+   const notes=notesFoodActions.read('notes');
+   notesFoodActions.update('notes',{...notes,'numbering-history':{title:'Synthetic account history',lines:[{text:'Keep linked',style:'text',checked:false}],pinned:false,edited:1,category:'client',relatedId:'CLIab12cd34',relatedName:'Synthetic random clients'}},document.createElement('p'),'synthetic history');
+   return expected;
+ });
+ for(const group of ['clients','properties','contractors']){
+   const info=expectedNumbers[group],section=page.locator('#'+group);
+   await goTab('[data-screen='+group+']');
+   await section.locator('.crm-review-numbers').click();
+   const preview=section.locator('.crm-number-preview');
+   assert.ok(await preview.getByText(info.randomKey+' → '+info.corrected,{exact:true}).isVisible());
+   assert.equal(await page.evaluate(({group,info})=>notesFoodActions.read('crm')[group][info.randomKey].fields[info.field],{group,info}),info.randomKey);
+   const downloadPromise=page.waitForEvent('download');
+   await preview.getByRole('button',{name:'Apply number corrections',exact:true}).click();
+   const download=await downloadPromise;
+   assert.match(download.suggestedFilename(),/before-account-number-correction/);
+   const snap=JSON.parse(readFileSync(await download.path(),'utf8'));
+   assert.equal(snap.food.crm[group][info.randomKey].fields[info.field],info.randomKey);
+   assert.equal(await page.evaluate(({group,info})=>notesFoodActions.read('crm')[group][info.randomKey].fields[info.field],{group,info}),info.corrected);
+   assert.ok(await section.locator('.crm-card[data-record="'+info.randomKey+'"] summary').getByText(info.corrected,{exact:false}).isVisible());
+   assert.equal(await preview.isVisible(),false);
+   const singular={clients:'Client',properties:'Property',contractors:'Contractor'}[group];
+   await section.getByRole('button',{name:'+ '+singular,exact:true}).click();
+   const form=formFor(group);
+   assert.equal(await field(form,info.field).inputValue(),info.next);
+   assert.equal(await field(form,info.field).getAttribute('readonly'),'');
+   await field(form,{clients:'Owner Name',properties:'Property Name',contractors:'Company Name'}[group]).fill('Synthetic sequential '+group);
+   if(group==='properties')await field(form,'Client ID').selectOption('CLIab12cd34');
+   await form.getByRole('button',{name:'Save account',exact:true}).click();
+   const created=await page.evaluate(({group,name})=>Object.entries(notesFoodActions.read('crm')[group]).find(([,r])=>r.name===name),{group,name:'Synthetic sequential '+group});
+   assert.match(created[0],/^crm-/);assert.equal(created[1].fields[info.field],info.next);
+   if(group==='properties')assert.equal(created[1].fields['Client ID'],'CLIab12cd34');
+ }
+ assert.equal(await page.evaluate(()=>notesFoodActions.read('crm').properties.PROab12cd34.fields['Client ID']),'CLIab12cd34');
+ assert.equal(await page.evaluate(()=>notesFoodActions.read('notes')['numbering-history'].relatedId),'CLIab12cd34');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('kathy_crm_number_safety_v1')).length),3);
+ await goTab('[data-screen=clients]');
+ const correctedCard=page.locator('#clients .crm-card[data-record="CLIab12cd34"]');
+ if(!(await correctedCard.evaluate(node=>node.open)))await correctedCard.locator('summary').click();
+ assert.ok(await correctedCard.getByText('Synthetic account history',{exact:true}).isVisible());
+ assert.ok(await correctedCard.getByRole('button',{name:'Open Synthetic random properties',exact:true}).isVisible());
+ passed('Number previews and safety backup downloads repair all three legacy formats, assign the next sequential public number and preserve permanent keys, linked notes and properties');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

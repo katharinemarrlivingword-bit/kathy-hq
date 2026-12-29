@@ -185,20 +185,37 @@
     }
   }
 
+  function downloadSnapshot(snapshot,suffix='') {
+    const {food,inbox}=snapshot;
+    const payload={format,version:1,savedAt:new Date().toISOString(),food:backupFood(food),inbox};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');
+    link.href=url;link.download='kathy-hq-backup-'+todayKey()+suffix+'.json';
+    link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
   element('backupDownload').onclick = () => {
     try {
-      const { food, inbox } = readSnapshot();
-      const payload = { format, version: 1, savedAt: new Date().toISOString(), food: backupFood(food), inbox };
-      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'kathy-hq-backup-' + todayKey() + '.json';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      status.textContent = 'Backup downloaded. It includes your Kathy HQ entries.';
-    } catch {
-      status.textContent = 'Could not download a backup of this browser’s saved data.';
-    }
+      downloadSnapshot(readSnapshot());
+      status.textContent='Backup downloaded. It includes your Kathy HQ entries.';
+    }catch{status.textContent='Could not download a backup of this browser’s saved data.';}
+  };
+  // An account-number correction gets a normal full backup, plus a small
+  // local change receipt that contains just stable keys and old/new numbers.
+  // If the snapshot is stale or the receipt cannot be stored, do not repair.
+  notesFoodActions.backupAccountNumbers=(group,baseline,changes)=>{
+    try{
+      const snapshot=readSnapshot();
+      if(JSON.stringify(snapshot.food.crm?.[group]||{})!==baseline)return false;
+      const key='kathy_crm_number_safety_v1';
+      const receipts=JSON.parse(localStorage.getItem(key)||'[]');
+      if(!Array.isArray(receipts))return false;
+      const receipt={group,createdAt:new Date().toISOString(),changes};
+      const next=JSON.stringify([...receipts,receipt]);
+      localStorage.setItem(key,next);
+      if(localStorage.getItem(key)!==next)return false;
+      downloadSnapshot(snapshot,'-before-account-number-correction');
+      return true;
+    }catch{return false;}
   };
 
   element('backupChoose').onclick = () => input.click();

@@ -54,14 +54,9 @@
       return;
     }
     const current = notesFoodActions.read('crm');
-    const result = { ...current };
-    for (const [group, records] of Object.entries(pending)) {
-      result[group] = { ...current[group] };
-      for (const [id, record] of Object.entries(records)) {
-        const saved = current[group]?.[id];
-        result[group][id] = { ...record, fields: { ...saved?.fields, ...record.fields } };
-      }
-    }
+    let result;
+    try{result=TinyCRMNumbers.mergeImport(current,pending);}
+    catch(error){status.textContent=error.message;return;}
     const summary = Object.entries(pending).map(([group, records]) => Object.keys(records).length + ' ' + group).join(' · ');
     if (notesFoodActions.update('crm', result, status, 'Imported ' + summary + '.')) {
       pending = undefined;
@@ -94,8 +89,9 @@
     const name = document.createElement('strong');
     const identifier = document.createElement('span');
     name.textContent = record.name;
-    const owner=all.clients?.[record.fields['Client ID']]?.fields;
-    identifier.textContent = [record.fields['Town / Village']||owner?.['Town / Village'],record.fields['Trade']||record.fields['Property Address']|| (group==='properties' && owner?.['Property Address']),id].filter(Boolean).join(' · ');
+    const clientKey=TinyCRMNumbers.resolve('clients',all.clients,record.fields['Client ID']);
+    const owner=all.clients?.[clientKey]?.fields;
+    identifier.textContent = [record.fields['Town / Village']||owner?.['Town / Village'],record.fields['Trade']||record.fields['Property Address']|| (group==='properties' && owner?.['Property Address']),TinyCRMNumbers.numberOf(group,id,record)].filter(Boolean).join(' · ');
     summary.append(name, identifier);
     card.append(summary);
     const edit = document.createElement('button');
@@ -108,15 +104,17 @@
       const label = document.createElement('dt');
       const detail = document.createElement('dd');
       label.textContent = labels[key] || key;
-      detail.textContent = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+      const relation=TinyCRMFields.relation(group,key);
+      const relatedKey=relation&&TinyCRMNumbers.resolve(relation,all[relation],value);
+      detail.textContent=relatedKey?TinyCRMNumbers.numberOf(relation,relatedKey,all[relation][relatedKey]):typeof value==='boolean'?(value?'Yes':'No'):String(value);
       details.append(label, detail);
     }
     card.append(details);
     const related = group === 'clients'
       ? Object.entries(all.properties || {}).filter(([propertyId, item]) =>
-          item.fields['Client ID'] === id || propertyId === record.fields['Property ID']).map(([key, item]) => ['properties', key, item.name])
-      : group === 'properties' && all.clients?.[record.fields['Client ID']]
-        ? [['clients', record.fields['Client ID'], all.clients[record.fields['Client ID']].name]]
+          TinyCRMNumbers.resolve('clients',all.clients,item.fields['Client ID'])===id || propertyId===TinyCRMNumbers.resolve('properties',all.properties,record.fields['Property ID'])).map(([key, item]) => ['properties', key, item.name])
+      : group === 'properties' && clientKey&&all.clients?.[clientKey]
+        ? [['clients', clientKey, all.clients[clientKey].name]]
         : [];
     for (const [target, key, title] of related) {
       const button = document.createElement('button');
@@ -157,6 +155,7 @@
     const { list, search } = directories.get(group);
     const open = new Set([...list.querySelectorAll('details[open]')].map(card => card.dataset.record));
     const all = notesFoodActions.read('crm');
+    directories.get(group).refreshNumbers();
     const records = Object.entries(all[group] || {})
       .sort(([, first], [, second]) => first.name.localeCompare(second.name));
     const query = search.value.toLowerCase().trim();
@@ -197,6 +196,52 @@
     form.hidden=true;form.className='stack panel crm-account-form';
     form.setAttribute('aria-label',def.singular+' details');
     const message=document.createElement('p');message.className='note';message.setAttribute('role','status');
+    const review=document.createElement('button');review.type='button';review.className='secondary-action crm-review-numbers';review.textContent='Review account numbers';review.hidden=true;
+    const numberWarning=document.createElement('p');numberWarning.className='note crm-number-warning';numberWarning.hidden=true;
+    const numberPanel=document.createElement('section');numberPanel.className='panel crm-number-preview';numberPanel.hidden=true;
+    let numberProposal,numberBaseline;
+    function closeNumbers(){numberPanel.hidden=true;numberPanel.replaceChildren();numberProposal=undefined;numberBaseline=undefined;}
+    function refreshNumbers(){
+      const records=notesFoodActions.read('crm')[group]||{},proposal=TinyCRMNumbers.plan(group,records);
+      review.hidden=!proposal.changes.length&&!proposal.issue;
+      numberWarning.hidden=review.hidden;
+      numberWarning.textContent=proposal.changes.length?proposal.changes.length+' account number'+(proposal.changes.length===1?' needs':'s need')+' correction. Review before adding accounts.':proposal.issue;
+      if(!numberPanel.hidden&&JSON.stringify(records)!==numberBaseline){closeNumbers();numberWarning.textContent='Accounts changed since the review. Open the review again.';numberWarning.hidden=false;}
+    }
+    review.onclick=()=>{
+      if(!form.hidden){message.textContent='Save or cancel the open account form before reviewing numbers.';return;}
+      const records=notesFoodActions.read('crm')[group]||{},proposal=TinyCRMNumbers.plan(group,records);
+      numberBaseline=JSON.stringify(records);numberProposal=proposal;numberPanel.replaceChildren();numberPanel.hidden=false;
+      const title=document.createElement('h3');title.textContent='Account number review';numberPanel.append(title);
+      const help=document.createElement('p');help.className='note';
+      help.textContent=proposal.issue||'Only the old generated numbers below will change. Existing account links and other details stay the same. Use one synced device for numbering changes.';
+      numberPanel.append(help);
+      for(const key of proposal.problemKeys){const line=document.createElement('p');line.className='note';line.textContent=records[key].name+' · '+TinyCRMNumbers.numberOf(group,key,records[key]);numberPanel.append(line);}
+      for(const row of proposal.changes){
+        const line=document.createElement('div');line.className='crm-number-change';
+        const name=document.createElement('strong');name.textContent=records[row.key].name;
+        const values=document.createElement('span');values.textContent=row.from+' → '+row.to;
+        line.append(name,values);numberPanel.append(line);
+      }
+      const close=document.createElement('button');close.type='button';close.className='secondary-action';close.textContent='Close review';close.onclick=closeNumbers;
+      if(proposal.changes.length&&!proposal.issue){
+        const apply=document.createElement('button');apply.type='button';apply.textContent='Apply number corrections';
+        apply.onclick=()=>{
+          if(!form.hidden){message.textContent='Save or cancel the open account form first.';return;}
+          try{
+            const all=notesFoodActions.read('crm'),records=all[group]||{};
+            if(!numberProposal||JSON.stringify(records)!==numberBaseline)throw Error('Accounts changed. Review the numbers again.');
+            const next=TinyCRMNumbers.apply(group,records,numberProposal.changes);
+            if(!notesFoodActions.backupAccountNumbers?.(group,numberBaseline,numberProposal.changes))throw Error('Safety backup could not be prepared. No numbers were changed.');
+            if(notesFoodActions.update('crm',{...all,[group]:next},message,'Account numbers corrected. Safety backup requested; all links preserved.')){
+              closeNumbers();renderDirectory(group);
+            }
+          }catch(error){message.textContent=error.message;}
+        };
+        numberPanel.append(apply);
+      }
+      numberPanel.append(close);numberPanel.scrollIntoView({block:'start'});
+    };
     let editingId, baseline, controls=[];
     const scrollForm=()=>form.scrollIntoView({block:'start'});
     function closeForm(){
@@ -212,6 +257,7 @@
       const records=all[group]||{};
       const record=id&&records[id];
       if(id&&!record){message.textContent='This account could not be found.';return;}
+      closeNumbers();
       editingId=id;baseline=record?structuredClone(record):undefined;controls=[];
       form.replaceChildren();form.hidden=false;message.textContent='';
       const heading=document.createElement('h3');
@@ -226,8 +272,11 @@
         const ownId=field===def.id;
         let input;
         if(ownId){
-          input=document.createElement('input');input.readOnly=true;
-          input.value=String(record?record.fields[def.id]??id:'Assigned on save');
+          input=document.createElement('input');input.maxLength=100;
+          const proposal=TinyCRMNumbers.plan(group,records);
+          input.readOnly=!!record||!!proposal.next||proposal.duplicates;
+          input.value=record?TinyCRMNumbers.numberOf(group,id,record):proposal.changes.length?'Review old numbers first':proposal.next||'';
+          if(!input.readOnly){input.required=true;input.placeholder='Enter account number';}
           input.setAttribute('aria-label',def.id);
         }else if(relation){
           input=document.createElement('select');
@@ -236,11 +285,12 @@
           for(const [key,account] of Object.entries(related).sort((a,b)=>a[1].name.localeCompare(b[1].name))){
             input.add(new Option(account.name+' · '+String(account.fields[groups[relation].id]??key),key));
           }
-          if(controlValue!==''&&!Object.hasOwn(related,String(controlValue))){
+          const linked=TinyCRMNumbers.resolve(relation,related,controlValue);
+          if(controlValue!==''&&!linked){
             // An orphaned or old ID remains selectable and unchanged until Kathy chooses another.
             input.add(new Option('Saved link (not found) · '+String(controlValue),String(controlValue)));
           }
-          input.value=String(controlValue);
+          input.value=linked||String(controlValue);
           input.required=!record&&group==='properties'&&field==='Client ID';
         }else if(type==='boolean'){
           input=document.createElement('select');
@@ -266,7 +316,7 @@
       actions.append(submit,cancel);form.append(actions,message);
       scrollForm();form.querySelector('[name="'+def.name+'"]')?.focus({preventScroll:true});
     }
-    directories.set(group,{list,search,openForm});
+    directories.set(group,{list,search,openForm,refreshNumbers});
     add.onclick=()=>openForm();
     form.onsubmit=e=>{
       e.preventDefault();
@@ -286,10 +336,12 @@
         if(!record&&group==='properties'&&!Object.hasOwn(all.clients||{},edits.find(x=>x.key==='Client ID')?.raw||'')){
           throw Error('Choose an existing client.');
         }
-        // Keep the existing allocator unchanged until the separate number repair is validated.
-        let id=editingId;
-        if(!id){do{id=group.slice(0,3).toUpperCase()+crypto.randomUUID().slice(0,8);}while(Object.hasOwn(records,id));}
-        const next=TinyCRMFields.merge(group,record,id,edits);
+        let id=editingId,accountNumber;
+        if(!record){
+          accountNumber=TinyCRMNumbers.allocateForCreate(group,records,edits.find(x=>x.key===def.id)?.raw.trim()||'');
+          do{id='crm-'+group+'-'+crypto.randomUUID();}while(Object.hasOwn(records,id));
+        }
+        const next=TinyCRMFields.merge(group,record,accountNumber||id,edits);
         // Keep an explicitly typed owner name. Only fill the old automatic default on new properties.
         if(!record&&group==='properties'&&!TinyCRMFields.populated(next.fields['Owner Name'])){
           next.fields['Owner Name']=all.clients[next.fields['Client ID']].name;
@@ -301,7 +353,7 @@
         }
       }catch(error){message.textContent=error.message||'Could not save this account.';}
     };
-    region.append(add,message,form,search,list);
+    region.append(add,review,numberWarning,message,numberPanel,form,search,list);
     region.closest('.screen').addEventListener('screen-shown', () => renderDirectory(group));
   }
   document.addEventListener('kathy-sync-applied', renderDirectories);
