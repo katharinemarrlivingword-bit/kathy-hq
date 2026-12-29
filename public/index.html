@@ -560,7 +560,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=grouped-nav-1"></head><body><div class="app">
+</style><link rel="stylesheet" href="/note-tabs.css?v=lifeflow-1"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
@@ -578,7 +578,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 <button data-nav-contexts="home work" type="button" data-screen="calendar">Calendar</button>
 <button data-nav-contexts="inbox" hidden type="button" data-screen="assistant-review" id="assistantHome">Assistant suggestions</button>
 <button data-nav-contexts="inbox home work" type="button" data-screen="waiting-for">Waiting for</button>
-<button data-nav-contexts="home" type="button" data-screen="focus">Focus &amp; rescue</button>
+<button data-nav-contexts="home work inbox notes" type="button" data-screen="focus">Focus &amp; rescue</button>
 <button data-nav-contexts="home" type="button" data-screen="fitness">Fitness</button>
 <button data-nav-contexts="home" type="button" data-screen="literary">Reading</button>
 <button data-nav-contexts="home" type="button" data-screen="greek">Greek</button>
@@ -685,6 +685,23 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 </section>
 <section class="screen active cabinet-dashboard" id="home" data-home-page>
 <div class="dopamine-only dopamine-hero"><div class="dopamine-text"><div class="dopamine-kicker">HOME</div><div class="dopamine-title" role="heading" aria-level="2"><span id="dopamineGreeting">Good morning,</span><br>Kathy!</div></div><div class="dopamine-art" role="img" aria-label="Kathy’s illustrated portrait"></div></div>
+<section class="panel tiny-guide lifeflow" id="lifeFlow" aria-labelledby="lifeFlowTitle">
+  <div class="life-flow-header"><h3 id="lifeFlowTitle">My day, one step at a time</h3><button type="button" id="lifePause" class="secondary-action">Pause</button></div>
+  <p id="lifeReminder" class="note life-reminder" hidden role="status"></p>
+  <p id="lifeProgress" class="note"></p>
+  <div id="lifeContent"></div>
+  <p id="lifeStorage" class="note" role="status"></p>
+  <div class="tiny-choice-row" id="lifeActions">
+    <button id="lifeBack" type="button" class="secondary-action">Back</button>
+    <button id="lifePass" type="button" class="secondary-action">Pass</button>
+    <button id="lifeNext" type="button">Continue</button>
+  </div>
+  <div class="tiny-choice-row life-shortcuts">
+    <button type="button" id="lifeRescue" class="secondary-action">Focus &amp; rescue</button>
+    <button type="button" id="lifeReplan" class="secondary-action">Replan my day</button>
+    <button type="button" id="lifeEvening" class="secondary-action">Wind down</button>
+  </div>
+</section>
 <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Home</span></h2></header>
 
 <section class="cabinet-paper cabinet-focus compact-tasks">
@@ -982,7 +999,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 </section>
 <section class="screen" id="focus" data-home-page><h2>Focus &amp; rescue</h2><section class="panel tiny-guide" id="dailyGuide" aria-labelledby="dailyGuideTitle">
   <h3 id="dailyGuideTitle">What shall I do now?</h3>
-  <div class="tiny-choice-row"><button type="button" id="guideTen">Just 10 mins</button><button type="button" id="guideMore">I have time</button><button type="button" id="guideRescue">Feeling overwhelmed</button></div>
+  <div class="tiny-choice-row"><button type="button" id="guideTen">Just 10 mins</button><button type="button" id="guideMore">I have time</button><button type="button" id="guideRescue">Feeling overwhelmed</button><button type="button" id="guideBreather">Take a breather</button><button type="button" id="lifeFocusReplan">Replan my day</button></div>
   <p id="guideSuggestion" role="status">One thing at a time. Choose what feels manageable.</p>
   <div class="tiny-choice-row"><button type="button" id="guideDo" hidden>Start</button><button type="button" id="guideFocusStart" hidden>Start 10-minute focus</button><button type="button" data-brain-dump>Brain dump</button><button type="button" data-review-inbox>Tidy my inbox</button></div>
   <section id="guideFocusTimer" class="tiny-guide" aria-labelledby="guideFocusTitle" hidden>
@@ -1514,4 +1531,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=reading-fitness-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=writing-typed-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=waiting-link-1"></script><script src="/daily-tools.js?v=reading-fitness-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=reading-fitness-1" defer></script><script src="/inbox.js?v=lifeflow-1" defer></script><script src="/calendar.js?v=lifeflow-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=writing-typed-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=waiting-link-1"></script><script src="/daily-tools.js?v=lifeflow-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>

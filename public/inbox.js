@@ -409,6 +409,7 @@ function fileLocally(item, target, dueDate) {
 }
 
 let currentTasks = [];
+let tinyLifeTaskSnapshot = { day: "", items: [] };
 let lastTaskDay;
 let cabinetTaskView = 'all';
 let cabinetTaskGroups = [];
@@ -538,6 +539,14 @@ function renderTaskOverview(tasks = currentTasks) {
     weekTasks: allWeek.length,
   });
   renderCabinetTaskLists();
+  tinyLifeTaskSnapshot = { day: first, items: myDay.flatMap(task => {
+    const id = task.localItem?.id ? 'local:' + task.localItem.id : task.id ? 'tick:' + task.id : '';
+    if (!id || !String(task.localItem?.title || task.title || '').trim()) return [];
+    return [{ id, title: String(task.localItem?.title || task.title), group: focus.includes(task) ? 'Work' : 'Home',
+      due: cabinetTaskDue(task), dueTime: !task.isAllDay && task.dueDate ? task.dueDate : '',
+      priority: Number(task.priority) || 0 }];
+  }) };
+  document.dispatchEvent(new Event('tiny-life-tasks'));
 }
 
 // Keep the stored section IDs so existing tasks and backups stay compatible.

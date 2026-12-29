@@ -44,6 +44,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  });
  assert.equal(home.last,'homeMaintenance');assert.ok(home.settings.every(Boolean));assert.ok(home.weekHidden);assert.equal(home.weekLinks,0);assert.equal(home.guide,false);assert.equal(home.thought,false);assert.ok(home.tabs>=25);
  passed('Home has no navigation tiles or thought capture; features are tabs; settings remain at bottom');
+ assert.ok(await page.locator('#lifeFlow').isVisible());
  assert.equal(await page.locator('#home .cabinet-week-home, #home [data-cabinet-notes], #quickBackup').count(),0);
  await page.locator('#homeMaintenance summary').click();assert.ok(await page.locator('#connectGoogle').isVisible());await page.locator('#homeMaintenance summary').click();passed('Calendar management opens in Home only');
  await page.locator('#homeMaintenance [data-go=backup]').click();
@@ -662,9 +663,9 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  // Test major section entry points and every contextual destination at phone and desktop sizes.
  const groupTabs={
    home:['all-home-tasks','calendar','waiting-for','focus','fitness','literary','greek','wardrobe','food','shopping','other-shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
-   work:['all-work-tasks','calendar','waiting-for','clients','contractors','properties','inspections','changeovers','month-end','done','note:work-reference','note:client','note:supplier'],
-   inbox:['assistant-review','waiting-for','note:brain-dump'],
-   notes:['note:personal','note:brain-dump','note:writing','note:work-reference','note:client','note:supplier','note:bank']
+   work:['all-work-tasks','calendar','waiting-for','focus','clients','contractors','properties','inspections','changeovers','month-end','done','note:work-reference','note:client','note:supplier'],
+   inbox:['assistant-review','waiting-for','focus','note:brain-dump'],
+   notes:['focus','note:personal','note:brain-dump','note:writing','note:work-reference','note:client','note:supplier','note:bank']
  };
  async function checkGroup(group){
    const root=page.locator('.tiny-primary-tabs [data-nav-root="'+group+'"]');
@@ -704,6 +705,54 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
    await page.screenshot({path:'home-'+viewport.width+'-test.png',fullPage:true});
  }
  passed('Four main tabs and all Home, Work, Inbox and Notes child destinations work at desktop and phone widths; Home and Work return to their agendas');
+ // Guided LifeFlow: only synthetic data. Existing task/food stores must survive unchanged.
+ await page.locator('[data-nav-root="home"]').click();
+ const savedBefore=await page.evaluate(()=>{
+   const today=todayKey(), yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+   const originals=readCapturedInbox();
+   const fresh=[{id:'life-sample-home',title:'Synthetic shopping',section:'home-dated',dueDate:dateKey(yesterday)},
+     {id:'life-sample-work',title:'Synthetic work call',section:'work-dated',dueDate:today},
+     {id:'life-sample-extra',title:'Synthetic ordinary task',section:'home-dated',dueDate:today}];
+   localStorage.setItem('kathy_local_inbox',JSON.stringify([...fresh,...originals]));
+   renderLocalInbox();
+   publishTinyLifeAgenda(today,'connected',[{title:'Synthetic home appointment',source:'Home',start:today+'T09:00:00',end:today+'T10:00:00',allDay:false},{title:'Synthetic Mick appointment',source:"Mick's Work",start:today+'T11:00:00',end:today+'T11:30:00',allDay:false}]);
+   return {local:localStorage.getItem('kathy_local_inbox'),food:localStorage.getItem('kathy_food_planning_v1')};
+ });
+ assert.match(await page.locator('#lifeContent').innerText(),/Synthetic home appointment/);
+ assert.match(await page.locator('#lifeContent').innerText(),/Synthetic Mick appointment/);
+ await page.locator('#lifeNext').click();
+ assert.equal(await page.locator('#lifeContent input:checked').count(),2);
+ const priority=page.locator('#lifeContent .life-priority').filter({hasText:'Synthetic shopping'});
+ assert.ok(await priority.locator('input').isChecked()); // overdue first
+ // Select exactly the two known example items, even if prior fixtures contain another priority.
+ const unwanted=page.locator('#lifeContent .life-priority').filter({hasNotText:/Synthetic shopping|Synthetic work call/}).locator('input:checked');
+ while(await unwanted.count())await unwanted.first().uncheck();
+ if(!(await priority.locator('input').isChecked()))await priority.locator('input').check();
+ const workChoice=page.locator('#lifeContent .life-priority').filter({hasText:'Synthetic work call'});
+ if(!(await workChoice.isVisible()))await page.locator('#lifeContent summary').click();
+ if(!(await workChoice.locator('input').isChecked()))await workChoice.locator('input').check();
+ await page.locator('#lifeNext').click();assert.match(await page.locator('#lifeContent').innerText(),/Before getting dressed/);
+ await page.locator('#lifePass').click();assert.match(await page.locator('#lifeContent').innerText(),/Fit priorities/);
+ await page.getByLabel('Finish by time for Synthetic shopping').fill('00:00');
+ assert.match(await page.locator('#lifeReminder').innerText(),/Synthetic shopping/);
+ assert.doesNotMatch(await page.locator('#lifeReminder').innerText(),/Synthetic ordinary task/);
+ await page.locator('#lifeNext').click();assert.match(await page.locator('#lifeContent').innerText(),/Clear your head/);
+ await page.locator('#lifeRescue').click();
+ await page.locator('#guideBreather').click();assert.match(await page.locator('#guideSuggestion').innerText(),/okay to stop/);
+ await page.locator('#guideTen').click();assert.match(await page.locator('#guideSuggestion').innerText(),/Synthetic shopping/);
+ await page.locator('#lifeFocusReplan').click();assert.match(await page.locator('#lifeContent').innerText(),/Fit priorities/);
+ await page.evaluate(()=>publishTinyLifeAgenda(todayKey(),'connected',[{title:'Changed appointment',source:'Home',start:todayKey()+'T13:00:00',end:todayKey()+'T14:00:00',allDay:false}]));
+ await page.locator('#lifeReplan').click();assert.match(await page.locator('#lifeContent').innerText(),/calendar has changed/);
+ await page.locator('#lifePause').click();assert.equal(await page.locator('#lifePause').innerText(),'Resume');
+ await page.reload();await page.waitForSelector('html.tiny-dopamine');
+ assert.equal(await page.locator('#lifePause').innerText(),'Resume');
+ await page.locator('#lifePause').click();assert.match(await page.locator('#lifeContent').innerText(),/Fit priorities/);
+ await page.locator('#lifeEvening').click();assert.match(await page.locator('#lifeContent').innerText(),/Tomorrow’s outfit/);
+ await page.locator('#lifeNext').click();assert.match(await page.locator('#lifeContent').innerText(),/Day closed/);
+ const savedAfter=await page.evaluate(()=>({local:localStorage.getItem('kathy_local_inbox'),food:localStorage.getItem('kathy_food_planning_v1')}));
+ assert.deepEqual(savedAfter,savedBefore);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ passed('LifeFlow combines available calendars, confirms only two priorities, checks missed cutoffs, passes, replans, resumes after reload and winds down without changing records');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

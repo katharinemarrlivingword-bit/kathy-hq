@@ -4,6 +4,13 @@
   const titleDate = () => new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'}).format(new Date());
   let guideAction,guideMode,proposedFocus='One small thing';
   function oneTask() {
+    const priority=globalThis.tinyLifeSelectedPriority?.();
+    if(priority){
+      const page=priority.group==='Work'?'work':'home';
+      const list=q(page==='work'?'focusTasks':'cabinetHomeToday');
+      const matches=Array.from(list?.querySelectorAll('.tinyRow')||[]).filter(row=>row.querySelector('.tinyInfo strong')?.textContent?.trim()===priority.title);
+      return {page,row:matches.length===1?matches[0]:null,name:priority.title};
+    }
     for(const [id,page] of [['cabinetHomeToday','home'],['focusTasks','work']]){
       const row=q(id)?.querySelector('.tinyRow');
       const name=row?.querySelector('.tinyInfo strong')?.textContent?.trim();
@@ -18,7 +25,9 @@
     proposedFocus=task?.name.slice(0,200)||'One small thing of your choice';
     updateFocusStart();
     guideAction=undefined;
-    if(mode==='rescue'){
+    if(mode==='breather'){
+      status.textContent='It’s okay to stop for a few minutes. Nothing needs deciding right now. Come back when you feel ready.';
+    }else if(mode==='rescue'){
       status.textContent='Pause. Get the thoughts out of your head, then handle just one Inbox item.';
       doButton.textContent='Start a brain dump';
       guideAction=()=>document.querySelector('[data-brain-dump]').click();
@@ -27,7 +36,7 @@
       doButton.textContent='Find this task';
       guideAction=()=>{
         show(task.page);
-        if(task.row.isConnected){task.row.scrollIntoView({block:'center'});task.row.tabIndex=-1;task.row.focus({preventScroll:true});}
+        if(task.row?.isConnected){task.row.scrollIntoView({block:'center'});task.row.tabIndex=-1;task.row.focus({preventScroll:true});}
       };
     }else{
       status.textContent='No task is showing for today. Tidy one Inbox item, or choose something for yourself.';
@@ -39,6 +48,7 @@
   q('guideTen').onclick=()=>guide('ten');
   q('guideMore').onclick=()=>guide('more');
   q('guideRescue').onclick=()=>guide('rescue');
+  q('guideBreather').onclick=()=>guide('breather');
   q('guideDo').onclick=()=>guideAction?.();
 
   // A short, optional focus block, with no automatic completion or alarm.

@@ -1,3 +1,9 @@
+// Read-only snapshot for the guided daily view; reused from the existing fetch.
+let tinyLifeAgenda = { day: '', status: 'loading', events: [], missing: [] };
+function publishTinyLifeAgenda(day, status, events = [], missing = []) {
+  tinyLifeAgenda = { day, status, events, missing };
+  document.dispatchEvent(new Event('tiny-life-calendar'));
+}
 const loadTaskDiary = (() => {
   const button = document.getElementById('connectGoogle');
   const form = document.getElementById('calendarFeedForm');
@@ -356,6 +362,12 @@ const loadTaskDiary = (() => {
       document.getElementById('missingSources').textContent=missing.length?'Unavailable: '+missing.join(', '):'';
       renderEvents(document.getElementById('focusDiary'),eventsBetween(events.filter(e=>wanted.has(key(e.calendarName))),today,midnight),'No work appointments today.',false,today);
       const connected = loaded.filter(calendar => calendar.loaded).length;
+      publishTinyLifeAgenda(dateKey(today), connected ? (connected === loaded.length ? 'connected' : 'partial') : 'unavailable',
+        connected ? eventsBetween(events, today, midnight).map(e => ({
+          title: String(e.summary || 'Appointment'), source: String(e.calendarName || ''),
+          start: e.start.dateTime || e.start.date, end: e.end.dateTime || e.end.date,
+          allDay: Boolean(e.start.date)
+        })) : [], missing);
       renderSources(loaded);
       if (firstView) {
         manage.open = false;
@@ -391,6 +403,7 @@ const loadTaskDiary = (() => {
     } catch {
       if (load === latestLoad) {
         for (const target of recovery.slice(0, 2)) showRecovery(target);
+        publishTinyLifeAgenda(dateKey(today), 'unavailable');
         status.textContent = 'Unavailable';
         status.classList.remove('on');
         note.textContent = 'Calendar events could not load. Try again from the diary.';
