@@ -976,6 +976,76 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await correctedCard.getByText('Synthetic account history',{exact:true}).isVisible());
  assert.ok(await correctedCard.getByRole('button',{name:'Open Synthetic random properties',exact:true}).isVisible());
  passed('Number previews and safety backup downloads repair all three legacy formats, assign the next sequential public number and preserve permanent keys, linked notes and properties');
+ // Recipe capture is separate from meal planning and keeps existing library records.
+ const foodBefore=await page.evaluate(()=>({
+   weeks:structuredClone(notesFoodActions.read('weeks')),shopping:structuredClone(notesFoodActions.read('shopping')),
+   recipes:structuredClone(notesFoodActions.read('recipes'))
+ }));
+ await page.evaluate(()=>{
+   notesFoodActions.update('recipes',[...notesFoodActions.read('recipes'),{id:'legacy-recipe-synthetic',title:'Synthetic older recipe',ingredients:'1 potato',method:'Boil.',source:'https://example.invalid/recipe',photo:'',restaurant:'',location:''}],document.createElement('p'),'synthetic older recipe');
+ });
+ await goTab('[data-note-view=all]');
+ await newSimple('Stir thoroughly.\nServe.');
+ await fileSimple('recipe');
+ const recipeName=simple.locator('#simpleNoteRecipeTitle'),ingredientBox=simple.locator('#simpleNoteIngredients');
+ assert.ok(await ingredientBox.isVisible());assert.match(await simpleBody.inputValue(),/Stir thoroughly/);
+ await recipeName.fill('Synthetic simple recipe');
+ await ingredientBox.fill('2 onions\n1 tbsp oil');
+ await page.locator('#simpleNoteClose').click();
+ await page.locator('#personalNotesList .note-row').filter({hasText:'Synthetic simple recipe'}).click();
+ assert.equal(await recipeName.inputValue(),'Synthetic simple recipe');assert.equal(await ingredientBox.inputValue(),'2 onions\n1 tbsp oil');
+ assert.equal(await simpleBody.inputValue(),'Stir thoroughly.\nServe.');
+ assert.equal(await page.evaluate(()=>notesFoodActions.read('recipes').filter(r=>r.title==='Synthetic simple recipe').length),0);
+ await simple.getByRole('button',{name:'Save recipe',exact:true}).click();
+ let savedRecipe=await page.evaluate(()=>notesFoodActions.read('recipes').find(r=>r.title==='Synthetic simple recipe'));
+ assert.equal(savedRecipe.ingredients,'2 onions\n1 tbsp oil');assert.equal(savedRecipe.method,'Stir thoroughly.\nServe.');
+ assert.match(savedRecipe.id,/^note-recipe:/);
+ assert.equal(await page.evaluate(id=>notesFoodActions.read('notes')[id].filed,savedRecipe.noteId),true);
+ assert.equal(await simple.locator('#simpleNoteSave').isVisible(),false);
+ await page.locator('#simpleNoteClose').click();
+ await goTab('[data-screen=recipes]');
+ await page.locator('#savedRecipeList').getByRole('button',{name:'Synthetic simple recipe',exact:true}).click();
+ assert.ok(await simple.isVisible());assert.equal(await recipeName.inputValue(),'Synthetic simple recipe');
+ assert.equal(await simple.locator('#simpleNoteSave').isVisible(),false);
+ await ingredientBox.fill('3 onions\n1 tbsp oil');
+ await simpleBody.fill('Stir and simmer.\nServe.');
+ assert.ok(await simple.getByRole('button',{name:'Save changes',exact:true}).isVisible());
+ await simple.getByRole('button',{name:'Save changes',exact:true}).click();
+ const savedAgain=await page.evaluate(id=>notesFoodActions.read('recipes').filter(r=>r.id===id),savedRecipe.id);
+ assert.equal(savedAgain.length,1);assert.equal(savedAgain[0].ingredients,'3 onions\n1 tbsp oil');
+ assert.equal(savedAgain[0].method,'Stir and simmer.\nServe.');
+ assert.equal(await simple.locator('#simpleNoteSave').isVisible(),false);
+ // A failed optimistic save must not overwrite the current source note or recipe.
+ const rejection=await page.evaluate(recipe=>{
+   const note=notesFoodActions.read('notes')[recipe.noteId];
+   const before=JSON.stringify([notesFoodActions.read('notes'),notesFoodActions.read('recipes')]);
+   const feedback=document.createElement('p');
+   const ok=notesFoodActions.saveSimpleRecipe(recipe.noteId,note,undefined,note,recipe,feedback);
+   return {ok,unchanged:before===JSON.stringify([notesFoodActions.read('notes'),notesFoodActions.read('recipes')]),status:feedback.textContent};
+ },savedAgain[0]);
+ assert.equal(rejection.ok,false);assert.equal(rejection.unchanged,true);assert.match(rejection.status,/changed elsewhere/);
+ await page.locator('#simpleNoteClose').click();
+ passed('Recipe notes retain drafts, file both records in one save, open directly from the Recipes tab and edit without duplicates');
+ await goTab('[data-screen=recipes]');
+ await page.locator('#savedRecipeNew').click();
+ await recipeName.fill('Synthetic ingredients-only recipe');
+ await ingredientBox.fill('1 tomato');
+ await page.locator('#simpleNoteClose').click();
+ await page.locator('#personalNotesList .note-row').filter({hasText:'Synthetic ingredients-only recipe'}).click();
+ assert.equal(await recipeName.inputValue(),'Synthetic ingredients-only recipe');assert.equal(await ingredientBox.inputValue(),'1 tomato');
+ assert.equal(await simpleBody.inputValue(),'');
+ await simple.getByRole('button',{name:'Save recipe',exact:true}).click();
+ await page.locator('#simpleNoteClose').click();
+ await goTab('[data-screen=recipes]');
+ await page.locator('#savedRecipeList').getByRole('button',{name:'Synthetic older recipe',exact:true}).click();
+ assert.ok(await page.locator('#foodRecipeForm').isVisible());
+ assert.equal(await page.locator('#recipeSource').inputValue(),'https://example.invalid/recipe');
+ assert.equal(await page.locator('#recipeIngredients').inputValue(),'1 potato');
+ await page.locator('#recipeCancel').click();
+ assert.deepEqual(await page.evaluate(()=>notesFoodActions.read('weeks')),foodBefore.weeks);
+ assert.deepEqual(await page.evaluate(()=>notesFoodActions.read('shopping')),foodBefore.shopping);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ passed('Ingredients-only draft recovery works, older recipes retain their full editor and meal plans/shopping are unchanged');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

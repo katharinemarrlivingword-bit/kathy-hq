@@ -718,7 +718,7 @@
       const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
       details.dataset.filedNoteId=id;
       summary.textContent=n.title||n.lines.find(line=>line.text.trim())?.text.split('\n')[0]||'Filed note';
-      if(n.simpleCapture&&['personal-task','work-task'].includes(n.simpleCapture.destination)){
+      if(n.simpleCapture&&['personal-task','work-task','recipe'].includes(n.simpleCapture.destination)){
         const button=document.createElement('button');button.type='button';button.className='note-row';
         button.textContent=summary.textContent;button.onclick=()=>notesFoodActions.openSimpleCapture?.(id);
         details.append(button,body);body.hidden=true;return button;
@@ -747,7 +747,10 @@
   }
 
   function noteText(note) {
-    if(note.simpleCapture)return note.lines.map(line=>line.text).join('\n');
+    if(note.simpleCapture){
+      const recipe=note.simpleCapture.recipe||note.simpleCapture.recipeDraft;
+      return (recipe?[recipe.title,recipe.ingredients]:[]).concat(note.lines.map(line=>line.text)).filter(Boolean).join('\n');
+    }
     return [note.title, ...note.lines.map(line =>
       line.style === 'check' ? (line.checked ? '✓ ' : '☐ ') + line.text : line.text)].filter(Boolean).join('\n');
   }
@@ -1154,7 +1157,7 @@
   notesFoodActions.startReview=reviewInbox;
   notesFoodActions.openFiledNote=id=>{
     const note=notesFoodActions.read('notes')[id];
-    if(note?.simpleCapture&&!note.deleted&&['personal-task','work-task'].includes(note.simpleCapture.destination)&&notesFoodActions.openSimpleCapture)return notesFoodActions.openSimpleCapture(id);
+    if(note?.simpleCapture&&!note.deleted&&['personal-task','work-task','recipe'].includes(note.simpleCapture.destination)&&notesFoodActions.openSimpleCapture)return notesFoodActions.openSimpleCapture(id);
     if(!note||note.deleted||!note.filed||!TinyNoteCategories.isNote(note)||!openNotes(false,true,'all'))return false;
     const row=[...element('filedNotesList').querySelectorAll('[data-filed-note-id]')].find(node=>node.dataset.filedNoteId===id);
     if(!row)return false;

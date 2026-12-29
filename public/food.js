@@ -769,17 +769,55 @@ const addInboxItemToOtherShopping = (() => {
     renderGroceries();
   };
 
-  function renderRecipes() {
-    element('foodRecipes').replaceChildren(...state.recipes.map(recipe => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'recipe-row';
-      button.textContent = recipe.title;
-      button.onclick = () => openRecipe(recipe);
-      return button;
-    }));
-    element('recipeEmpty').hidden = Boolean(state.recipes.length);
+  function openSavedRecipe(recipe) {
+    if(!element('foodRecipeForm').hidden){
+      show('food');element('foodRecipeForm').closest('details').open=true;
+      element('recipeStatus').textContent='Finish or cancel the open recipe first.';
+      return false;
+    }
+    if(recipe.noteId&&state.notes?.[recipe.noteId]?.simpleCapture?.destination==='recipe'&&
+       !state.notes[recipe.noteId].deleted&&notesFoodActions.openSimpleCapture){
+      return notesFoodActions.openSimpleCapture(recipe.noteId);
+    }
+    // Older library records keep the full existing editor, including online
+    // link, photo and restaurant fields.
+    show('food');
+    element('foodRecipeForm').closest('details').open=true;
+    openRecipe(recipe);
+    return true;
   }
+  function renderRecipes() {
+    const row=recipe=>{
+      const button=document.createElement('button');button.type='button';button.className='recipe-row';button.textContent=recipe.title;
+      button.onclick=()=>openSavedRecipe(recipe);
+      return button;
+    };
+    element('foodRecipes').replaceChildren(...state.recipes.map(row));
+    element('savedRecipeList').replaceChildren(...state.recipes.map(row));
+    element('recipeEmpty').hidden=element('savedRecipeEmpty').hidden=Boolean(state.recipes.length);
+  }
+  element('savedRecipeNew').onclick=()=>notesFoodActions.openSimpleCapture?.(undefined,'recipe');
+  // Recipes and source Notes already share the same local storage snapshot.
+  // Commit both at once, not as separate calls, so a failed write cannot leave
+  // a partially filed recipe behind. Do not write weeks or shopping lists.
+  notesFoodActions.saveSimpleRecipe=(noteId,noteBaseline,recipeBaseline,nextNote,recipe,status)=>{
+    const current=state.notes?.[noteId];
+    const matches=state.recipes.filter(r=>r.id===recipe.id);
+    const previous=matches[0];
+    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    if(!same(current,noteBaseline)||matches.length>1||!same(previous,recipeBaseline)||
+       (current?.filed&&!previous)||(!current?.filed&&previous)){
+      status.textContent='This recipe or note changed elsewhere. Your text is still open; review the saved version first.';
+      return false;
+    }
+    if(!TinySimpleNote.recipeMatches(noteId,nextNote,recipe)){status.textContent='The recipe details could not be matched to the original note.';return false;}
+    const recipes=[...state.recipes];
+    if(previous)recipes[recipes.indexOf(previous)]=recipe;
+    else recipes.push(recipe);
+    if(!save('Recipe saved.',status,{...state,recipes,notes:{...state.notes,[noteId]:nextNote}}))return false;
+    renderRecipes();
+    return true;
+  };
 
   element('foodRecipeForm').onsubmit = async event => {
     event.preventDefault();

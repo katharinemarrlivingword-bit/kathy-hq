@@ -39,3 +39,27 @@ test('All new note shapes pass the existing sync serializer without touching leg
  const result=unpackSyncData(packSyncData({notes},[]));
  assert.deepEqual(JSON.parse(JSON.stringify(result.food.notes)),JSON.parse(JSON.stringify(notes)));
 });
+test('Recipe capture retains full ingredients and method with one stable recipe identity',()=>{
+ const id='personal-note:synthetic',fields={destination:'recipe',body:'Stir thoroughly.\nServe.',recipeTitle:'Simple sample recipe',ingredients:'2 onions\n1 tbsp oil'};
+ const note=r.record(undefined,fields,crm,1,day),recipe=r.recipe(id,fields);
+ assert.equal(note.title,fields.recipeTitle);assert.equal(note.filed,true);assert.equal(note.simpleCapture.destination,'recipe');
+ assert.equal(recipe.id,'note-recipe:'+id);assert.equal(recipe.noteId,id);assert.equal(recipe.ingredients,fields.ingredients);assert.equal(recipe.method,fields.body);
+ assert.ok(r.recipeMatches(id,note,recipe));
+ const next={...fields,ingredients:'3 onions\n1 tbsp oil'};
+ const updatedNote=r.record(note,next,crm,2,day);
+ const updated=r.recipe(id,next,{...recipe,photo:'https://example.invalid/photo.jpg',restaurant:'Unchanged',extra:'keep'});
+ assert.equal(updated.id,recipe.id);assert.equal(updated.photo,'https://example.invalid/photo.jpg');assert.equal(updated.extra,'keep');assert.equal(updated.restaurant,'Unchanged');
+ assert.ok(r.recipeMatches(id,updatedNote,updated));assert.ok(!r.recipeMatches(id,note,updated));
+ assert.throws(()=>r.recipe(id,fields,{...recipe,noteId:'another-note'}));
+ const result=unpackSyncData(packSyncData({recipes:[updated],notes:{[id]:updatedNote}},[]));
+ assert.equal(result.food.recipes[0].noteId,id);assert.equal(result.food.notes[id].simpleCapture.recipe.ingredients,next.ingredients);
+});
+test('Recipe drafts retain title and ingredients even when instructions are still blank',()=>{
+ const f={destination:'draft',recipeMode:true,recipeTitle:'Ingredients only',ingredients:'1 tomato',body:''};
+ const note=r.record(undefined,f,crm,1,day);
+ assert.equal(note.title,'Ingredients only');assert.equal(note.simpleCapture.destination,'draft');
+ assert.equal(note.simpleCapture.recipeDraft.ingredients,'1 tomato');assert.equal(note.filed,undefined);
+ assert.throws(()=>r.recipe('id',{...f,destination:'recipe',recipeTitle:''}));
+ assert.throws(()=>r.recipe('id',{...f,destination:'recipe',ingredients:''}));
+ const recipe=r.recipe('id',{...f,destination:'recipe'});assert.equal(recipe.method,'');assert.equal(recipe.ingredients,'1 tomato');
+});

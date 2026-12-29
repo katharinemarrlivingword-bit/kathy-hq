@@ -141,3 +141,9 @@ html body .app.app.app .compact-diary-details .event-time{overflow-x:auto}
 .crm-number-change{display:grid;gap:4px;min-width:0;padding:9px 0;border-bottom:1px solid #d6cbc1;overflow-wrap:anywhere}
 .crm-number-change span{font-variant-numeric:tabular-nums}
 .crm-number-warning{margin:8px 0}
+
+#simpleNoteRecipeFields[hidden]{display:none!important}
+#simpleNoteRecipeFields{min-width:0;gap:10px}
+#simpleNoteRecipeFields :is(input,textarea){display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;font-size:16px}
+#simpleNoteIngredients{resize:vertical;min-height:110px}
+#savedRecipeList .recipe-row{min-height:44px;white-space:normal;overflow-wrap:anywhere}

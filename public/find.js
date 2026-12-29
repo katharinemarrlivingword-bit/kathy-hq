@@ -83,7 +83,7 @@
   }
   for(const [i,r] of Object.entries(read('recipes'))){
    add('Recipes',r.title,[r.ingredients,r.method,r.location,r.restaurant].join(' '),()=>{
-     show('food');point(byId('foodRecipes').children[i]);
+     show('recipes');point(byId('savedRecipeList').children[i]);
    });
   }
   for(const [week,plan] of Object.entries(read('weeks'))){
