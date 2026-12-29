@@ -49,3 +49,21 @@ test('History includes filed notes and only tasks explicitly created from those 
  const task={id:'note-task:b',section:'done',title:'Finished task'},res=notes.history('c','client',data,[task,{id:'unrelated',title:'Sample Client'}]);
  assert.equal(res.map(r=>r.id).join(','),'b,a');assert.equal(res[0].task,task);assert.equal(res[1].task,undefined);
 });
+test('Converting a Thought to Waiting for retains the original ID, title, checklist, category and old pin',()=>{
+ const original=note('Original Thought',{category:'brain-dump',pinned:true,lines:[{text:'Keep this checklist',style:'check',checked:true}],inboxDue:'2027-01-04'});
+ const fields={title:'Follow up quotation',person:'Sample Client',date:'2027-01-04',details:'Optional follow-up detail'};
+ const moved=waiting.makeFromNote(original,fields,500);
+ assert.equal(moved.title,original.title);assert.deepEqual(moved.lines,original.lines);
+ assert.equal(moved.pinned,true);assert.equal(moved.category,'brain-dump');assert.equal(moved.filed,true);
+ assert.ok(notes.matches('same-id',moved,'all'));assert.ok(!notes.isInbox('same-id',moved));
+ assert.equal(waiting.title(moved),fields.title);
+ const edited=waiting.make(moved,{...fields,title:'Changed follow-up'},501);
+ assert.equal(edited.title,original.title);assert.equal(waiting.title(edited),'Changed follow-up');
+ assert.deepEqual(edited.lines,original.lines);
+ const restored=waiting.returnToInbox(edited,502);
+ assert.equal(restored.filed,false);assert.ok(notes.isInbox('same-id',restored));
+ assert.equal(waiting.entries({'same-id':restored}).length,0);
+ assert.equal(restored.waitingFor.title,'Changed follow-up');
+ assert.equal(original.filed,undefined);
+ assert.deepEqual(structuredClone(unpackSyncData(packSyncData({notes:{'same-id':moved}},[]),{}).food.notes['same-id']),structuredClone(moved));
+});

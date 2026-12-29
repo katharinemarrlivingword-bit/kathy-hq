@@ -560,7 +560,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=followups-1"></head><body><div class="app">
+</style><link rel="stylesheet" href="/note-tabs.css?v=waiting-link-1"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
@@ -885,6 +885,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
       <button type="button" data-note-destination="other">Add to other shopping</button>
       <button type="button" data-note-destination="backburner">Add to back burner</button>
       <button type="button" data-note-destination="brain-bank">Add to Brain Bank</button>
+      <button type="button" data-note-destination="waiting-for" hidden>Add to Waiting for</button>
       <button type="button" data-note-destination="share">Share</button>
     </div>
     <section class="panel notes-share" id="noteShare" aria-labelledby="shareNoteHeading" hidden>
@@ -944,6 +945,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
       <div class="note-destinations notes-actions note-inline-primary" aria-label="File this note as a task">
         <button type="button" data-note-destination="work-undated" aria-controls="noteTaskForm" aria-expanded="false">Work Task</button>
         <button type="button" data-note-destination="home-tasks" aria-controls="noteTaskForm" aria-expanded="false">Home Task</button>
+        <button type="button" data-note-destination="waiting-for">Waiting for</button>
       </div>
       <div class="note-inline-task"></div>
       <div class="note-destinations notes-actions" aria-label="Other note actions">
@@ -970,6 +972,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <p class="note">Replies, quotes, payments, deliveries or anything someone else needs to do.</p>
   <button type="button" id="waitingNew" class="action-button">+ Add something</button>
   <form id="waitingForm" class="panel stack" hidden>
+    <p id="waitingSourceHint" class="note" hidden>Your original Thought will be kept in All notes. You can return it to Inbox later.</p>
     <label>Waiting for<input id="waitingTitle" required maxlength="240" placeholder="e.g. Reply about a quote"></label>
     <label>Who (optional)<input id="waitingPerson" maxlength="240"></label>
     <label>Follow up on (optional)<input type="date" id="waitingDate"></label>
@@ -1470,4 +1473,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=refinements-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=3" defer></script><script src="/notes.js?v=refinements-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=1" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=tabs-1"></script><script src="/daily-tools.js?v=refinements-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=refinements-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=waiting-link-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=2" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=waiting-link-1"></script><script src="/daily-tools.js?v=refinements-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>

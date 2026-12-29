@@ -205,6 +205,7 @@
     const category=categoryFor(active,draft), group=TinyNoteCategories.group(category);
     for(const input of noteCategories.querySelectorAll('input'))input.checked=input.value===category;
     linkedRow.hidden=!group;
+    editor.querySelector('[data-note-destination="waiting-for"]').hidden=!TinyNoteCategories.isInbox(active,draft);
     categoryStatus.textContent='';
     drawSuggestion();
     if(group){
@@ -710,6 +711,7 @@
     element('filedNotesLibrary').hidden=!filed.length;
     element('filedNotesList').replaceChildren(...filed.map(([id,n])=>{
       const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
+      details.dataset.filedNoteId=id;
       summary.textContent=n.title||n.lines.find(line=>line.text.trim())?.text.split('\n')[0]||'Filed note';
       body.textContent=noteText(n);details.append(summary,body);return details;
     }));
@@ -1020,6 +1022,13 @@
     if (dirty && !save()) return;
     const name = (draft.title.trim() || linesWithText[0]?.text.trim() || '').split(/\r?\n/, 1)[0].slice(0, 4000);
     const grocery = (linesWithText.find(line => line.style === 'check' && !line.checked)?.text.trim() || name).slice(0, 4000);
+    if(destination==='waiting-for'){
+      if(!TinyNoteCategories.isInbox(id,draft)){feedback.textContent='Choose an unfiled Thought or Brain dump item.';return;}
+      if(!lastSaved&&!save(feedback))return;
+      if(notesFoodActions.openWaitingFromNote(id,noteDueKey(draft.inboxDue)||''))clearEditor();
+      else feedback.textContent='Finish the open Waiting for draft first. Your Thought is still in Inbox.';
+      return;
+    }
     if (destination === 'home-tasks' || destination === 'work-undated') {
       share.hidden = true;
       if (taskOrigin === button) closeTaskForm();
@@ -1128,6 +1137,15 @@
     return notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[id]:note},feedback,'Saved to Notes.');
   };
   notesFoodActions.startReview=reviewInbox;
+  notesFoodActions.openFiledNote=id=>{
+    const note=notesFoodActions.read('notes')[id];
+    if(!note||note.deleted||!note.filed||!TinyNoteCategories.isNote(note)||!openNotes(false,true,'all'))return false;
+    const row=[...element('filedNotesList').querySelectorAll('[data-filed-note-id]')].find(node=>node.dataset.filedNoteId===id);
+    if(!row)return false;
+    element('filedNotesLibrary').open=true;row.open=true;
+    row.scrollIntoView({block:'center'});row.querySelector('summary').focus({preventScroll:true});
+    return true;
+  };
   notesFoodActions.openFoundNote=id=>{
     const note=notesFoodActions.read('notes')[id];
     if(note&&!note.deleted&&!note.filed&&openNotes(!!note.brainBank,!note.brainBank))select(id,true);

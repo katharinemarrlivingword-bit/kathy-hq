@@ -502,6 +502,55 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(outfits.filter(n=>n.title==='Synthetic tomorrow outfit'&&n.wardrobe?.kind==='outfit').length,1);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  passed('Tomorrow outfit shows photos at the top, stored once, and fits on mobile');
+ // File an existing Thought into Waiting for without duplicating or losing the original.
+ await page.locator('[data-note-view=all]').click();
+ await page.locator('#captureText').fill('Synthetic chase original Thought');
+ await page.locator('#capture button[type=submit]').click();
+ await page.locator('#saveClose').click();
+ await page.locator('[data-screen=wishlist]').click();
+ const chase=page.locator('#noteList .note-inline-card').filter({hasText:'Synthetic chase original Thought'});
+ // Open and cancel to verify no filing takes place without an explicit save.
+ await chase.locator('[data-note-destination=waiting-for]').click();
+ assert.equal(await page.locator('#waitingTitle').inputValue(),'Synthetic chase original Thought');
+ await page.locator('#waitingCancel').click();assert.ok(await chase.isVisible());
+ const originalThought=await page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes).find(([,n])=>n.lines[0].text==='Synthetic chase original Thought'));
+ await chase.locator('[data-note-destination=waiting-for]').click();
+ await page.locator('#waitingTitle').fill('Synthetic chase name');
+ await page.locator('#waitingPerson').fill('Sample Client');
+ await page.locator('#waitingDate').fill('2025-01-01');
+ await page.locator('#waitingDetails').fill('Synthetic chase detail');
+ await page.locator('#waitingForm button[type=submit]').click();
+ const chaseCard=page.locator('#waitingList article').filter({hasText:'Synthetic chase name'});
+ assert.ok(await chaseCard.isVisible());
+ await chaseCard.getByText('Original Thought',{exact:true}).click();
+ assert.ok(await chaseCard.getByText('Synthetic chase original Thought',{exact:true}).isVisible());
+ const moved=await page.evaluate(id=>JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes[id],originalThought[0]);
+ assert.deepEqual(moved.lines,originalThought[1].lines);assert.equal(moved.title,originalThought[1].title);assert.equal(moved.filed,true);
+ await page.locator('[data-screen=wishlist]').click();assert.equal(await chase.count(),0);
+ await page.locator('[data-note-view=all]').click();await page.locator('#filedNotesLibrary summary').first().click();
+ assert.ok(await page.locator('#filedNotesList').getByText('Synthetic chase original Thought',{exact:true}).isVisible());
+ await page.locator('#findAll').fill('Synthetic chase original Thought');
+ const chaseResult=page.locator('#findResults button').filter({hasText:'Synthetic chase name'});
+ assert.equal(await chaseResult.count(),1);await chaseResult.click();assert.ok(await chaseCard.isVisible());
+ await chaseCard.getByRole('button',{name:'Return to Inbox',exact:true}).click();
+ await page.locator('[data-screen=wishlist]').click();assert.ok(await chase.isVisible());
+ const restoredThought=await page.evaluate(id=>JSON.parse(localStorage.getItem('kathy_food_planning_v1')).notes[id],originalThought[0]);
+ assert.deepEqual(restoredThought.lines,originalThought[1].lines);assert.equal(restoredThought.filed,false);
+ passed('An Inbox Thought can be cancelled, filed into Waiting for, found, and returned without copying or changing its original content');
+ // Search can also locate a normal filed note, with no reliance on the current Inbox filter.
+ await page.locator('[data-note-view=all]').click();
+ await page.locator('#captureText').fill('Synthetic searchable filed thought');
+ await page.locator('#capture button[type=submit]').click();await page.locator('#saveClose').click();
+ await page.locator('[data-screen=wishlist]').click();
+ const filedRow=page.locator('#noteList .note-inline-card').filter({hasText:'Synthetic searchable filed thought'});
+ await filedRow.getByRole('button',{name:'Done',exact:true}).click();
+ await page.locator('#findAll').fill('Synthetic searchable filed thought');
+ const filedHit=page.locator('#findResults button').filter({has:page.locator('small').filter({hasText:/^Filed note$/})});
+ assert.equal(await filedHit.count(),1);
+ await filedHit.click();
+ const filedOriginal=page.locator('#filedNotesList details').filter({hasText:'Synthetic searchable filed thought'});
+ assert.ok(await filedOriginal.isVisible());assert.equal(await filedOriginal.getAttribute('open'),'');
+ passed('Global search opens the exact ordinary filed Thought in All notes');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

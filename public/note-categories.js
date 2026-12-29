@@ -14,7 +14,7 @@ const TinyNoteCategories=(()=>{
   function linkedName(note,crm={}){
     return (group(note.category)&&note.relatedId&&crm[group(note.category)]?.[note.relatedId]?.name)||note.relatedName||'';
   }
-  function isNote(note){return !note.monthEndQuery&&!note.waitingFor&&!note.greekPractice&&!note.wardrobe&&!(note.assistantReview&&['pending','ignored'].includes(note.assistantReview.state));}
+  function isNote(note){return !note.monthEndQuery&&(!note.waitingFor||note.waitingFor.fromNote===true)&&!note.greekPractice&&!note.wardrobe&&!(note.assistantReview&&['pending','ignored'].includes(note.assistantReview.state));}
   function matches(id,note,view,relatedFilter=''){
     if(note.deleted||!isNote(note))return false;
     if(view==='all')return true;

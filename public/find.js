@@ -26,10 +26,15 @@
   }
   const read=notesFoodActions.read;
   for(const [id,n] of Object.entries(read('notes'))){
-   if(n.deleted||n.filed)continue;
+   if(n.deleted)continue;
    const body=n.lines.map(x=>x.text).join(' ');
-   if(n.monthEndQuery)continue;
-   add(n.brainBank?'Brain Bank':TinyNoteCategories.labels[TinyNoteCategories.category(id,n)],n.title||body,body+' '+(n.inboxDue||'')+' '+TinyNoteCategories.linkedName(n,read('crm')),()=>notesFoodActions.openFoundNote(id));
+   if(n.waitingFor?.version===1&&!n.waitingFor.returned){
+    add('Waiting for',TinyWaitingRules.title(n),[n.title,body,TinyWaitingRules.details(n),n.waitingFor.person,n.waitingFor.date].join(' '),()=>notesFoodActions.openWaitingRecord(id));
+    continue;
+   }
+   if(!TinyNoteCategories.isNote(n))continue;
+   const type=n.filed?'Filed note':n.brainBank?'Brain Bank':TinyNoteCategories.labels[TinyNoteCategories.category(id,n)];
+   add(type,n.title||body,body+' '+(n.inboxDue||'')+' '+TinyNoteCategories.linkedName(n,read('crm')),()=>n.filed?notesFoodActions.openFiledNote(id):notesFoodActions.openFoundNote(id));
   }
   for(const [group,records] of Object.entries(read('crm'))){
    if(!['clients','properties','contractors'].includes(group))continue;

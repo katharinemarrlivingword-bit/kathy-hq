@@ -58,3 +58,7 @@ html body .app.app.app nav.bottom.tiny-tab-bar button:focus-visible{outline:3px 
 .crm-history-entry{border-top:1px solid #ded4d0;padding:8px 0;overflow-wrap:anywhere}
 .crm-history-entry .note-row{margin:4px 0}
 #noteCategorySuggestion{white-space:normal;overflow-wrap:anywhere;margin-top:8px}
+
+#waitingSourceHint[hidden],#noteEditor [data-note-destination="waiting-for"][hidden]{display:none!important}
+.waiting-original{white-space:pre-wrap;overflow-wrap:anywhere}
+#waiting-for .foundEntry,#filedNotesList .foundEntry{outline:3px solid #ab456e;outline-offset:3px}
