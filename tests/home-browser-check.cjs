@@ -874,7 +874,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#simpleNoteClose').click();
  await newSimple('One two three four five six seven eight\nWriting paragraph');await fileSimple('writing');
  assert.equal(await simple.locator('#simpleNoteDictate').isVisible(),false);
- records=await simpleRecords();const writing=records.find(([,n])=>n.simpleCapture.destination==='writing')[1];
+ records=await simpleRecords();const writing=records.find(([,n])=>n.simpleCapture.destination==='writing'&&n.lines[0].text.startsWith('One two three four five six seven eight'))[1];
  assert.equal(writing.title,'One two three four five six seven');assert.match(writing.writingDate,/^\d{4}-\d{2}-\d{2}$/);
  await page.locator('#simpleNoteClose').click();
  await newSimple('Synthetic reference');await fileSimple('reference');await simple.locator('#simpleNoteScope').selectOption('work');
