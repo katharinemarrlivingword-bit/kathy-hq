@@ -157,12 +157,12 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  const match=matches.filter({has:page.locator('small').filter({hasText:/^Personal Notes$/})});
  assert.equal(await match.count(),1);
  await match.click();
- const snapshot=()=>page.evaluate(()=>({active:document.querySelector('.screen.active')?.id,notesView:document.getElementById('wishlist').className,notesHidden:document.getElementById('personalNotes').hidden,findHidden:document.getElementById('findPanel').hidden,editorHidden:document.getElementById('noteEditor').hidden,editorText:document.querySelector('#noteLines textarea')?.value}));
- // The approved editor deliberately hides the list while a note is open.
- try{await page.locator('#wishlist.personalNotesView #noteEditor').waitFor({timeout:3000});}
+ const snapshot=()=>page.evaluate(()=>({active:document.querySelector('.screen.active')?.id,notesView:document.getElementById('wishlist').className,notesHidden:document.getElementById('personalNotes').hidden,findHidden:document.getElementById('findPanel').hidden,editorHidden:document.getElementById('simpleNoteComposer').hidden,editorText:document.getElementById('simpleNoteText').value}));
+ // A new note opens directly in its unified editor from search.
+ try{await page.locator('#wishlist.personalNotesView #simpleNoteComposer').waitFor({timeout:3000});}
  catch(e){console.log('Search routing state: '+JSON.stringify(await snapshot()));throw e}
- assert.equal(await page.locator('#noteLines textarea').inputValue(),'Dictated synthetic text');
- await page.locator('#saveClose').click();
+ assert.equal(await page.locator('#simpleNoteText').inputValue(),'Dictated synthetic text');
+ await page.locator('#simpleNoteClose').click();
  assert.ok(await page.locator('#personalNotes').isVisible());
  assert.ok(await page.locator('#personalNotesList').getByText('Dictated synthetic text',{exact:true}).isVisible());
  passed('Reload, search, separate Inbox and Notes routing');
