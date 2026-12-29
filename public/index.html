@@ -560,7 +560,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=1"></head><body><div class="app">
+</style><link rel="stylesheet" href="/note-tabs.css?v=followups-1"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
@@ -573,6 +573,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 <button type="button" data-note-view="all" data-personal-notes>Notes</button>
 <button type="button" data-screen="all-home-tasks">Home Tasks</button>
 <button type="button" data-screen="all-work-tasks">Work Tasks</button>
+<button type="button" data-screen="waiting-for">Waiting for</button>
 <button type="button" data-screen="focus">Focus &amp; rescue</button>
 </div>
 <div class="tiny-tab-row" aria-label="Notes tabs">
@@ -841,6 +842,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
       </div>
       <label id="noteLinkedRow" hidden><span id="noteLinkedLabel">Choose a record</span><select id="noteLinkedRecord"></select></label>
       <p id="noteCategoryStatus" class="note" role="status"></p>
+      <button id="noteCategorySuggestion" class="secondary-action" type="button" hidden></button>
     </fieldset>
     <div class="format" role="group" aria-label="Format"><button data-mode="text">Freestyle<small>Write freely</small></button><button data-mode="check">Checklist<small>Tick off items</small></button></div>
 <div id="noteLines" class="note-lines"></div>
@@ -963,6 +965,22 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   <details id="recentlyDeletedNotes" hidden><summary>Recently Deleted</summary><div id="noteDeletedList" class="stack"></div></details>
 </section><section class="screen" id="backburner" data-home-page><h2>Back Burner</h2><div class="empty">Deliberately parked home things will live here.</div></section>
 <section class="screen" id="done"><h2>Done</h2></section>
+<section class="screen" id="waiting-for" data-home-page>
+  <h2>Waiting for</h2>
+  <p class="note">Replies, quotes, payments, deliveries or anything someone else needs to do.</p>
+  <button type="button" id="waitingNew" class="action-button">+ Add something</button>
+  <form id="waitingForm" class="panel stack" hidden>
+    <label>Waiting for<input id="waitingTitle" required maxlength="240" placeholder="e.g. Reply about a quote"></label>
+    <label>Who (optional)<input id="waitingPerson" maxlength="240"></label>
+    <label>Follow up on (optional)<input type="date" id="waitingDate"></label>
+    <label>Details (optional)<textarea id="waitingDetails" maxlength="12000" rows="3"></textarea></label>
+    <div class="waiting-actions"><button type="submit">Save</button><button id="waitingCancel" type="button" class="secondary-action">Cancel</button></div>
+  </form>
+  <p id="waitingStatus" role="status" class="note"></p>
+  <h3 id="waitingSummary"></h3>
+  <div id="waitingList" class="stack"></div>
+  <details id="waitingCompleted"><summary>Completed</summary><div id="waitingDone" class="stack"></div></details>
+</section>
 <section class="screen" id="focus" data-home-page><h2>Focus &amp; rescue</h2><section class="panel tiny-guide" id="dailyGuide" aria-labelledby="dailyGuideTitle">
   <h3 id="dailyGuideTitle">What shall I do now?</h3>
   <div class="tiny-choice-row"><button type="button" id="guideTen">Just 10 mins</button><button type="button" id="guideMore">I have time</button><button type="button" id="guideRescue">Feeling overwhelmed</button></div>
@@ -1444,4 +1462,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=greek-practice-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=1" defer></script><script src="/notes.js?v=tabs-1" defer></script><script src="/crm.js?v=tabs-1" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=tabs-1"></script><script src="/daily-tools.js?v=tabs-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=greek-practice-1" defer></script><script src="/inbox.js?v=home-cleanup-1" defer></script><script src="/calendar.js?v=home-cleanup-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=day13" defer></script><script src="/backup.js?v=approved-hq-20261211" defer></script><script src="/note-categories.js?v=2" defer></script><script src="/notes.js?v=followups-1" defer></script><script src="/crm.js?v=followups-1" defer></script><script src="/waiting-for.js?v=1" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=tabs-1"></script><script src="/daily-tools.js?v=tabs-1" defer></script><script src="/assistant-rules.js?v=1" defer></script><script src="/assistant-review.js?v=1" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>

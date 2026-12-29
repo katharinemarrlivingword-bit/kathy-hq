@@ -127,14 +127,26 @@
     }
     if(group==='clients'||group==='contractors'){
       const category=group==='clients'?'client':'supplier';
-      const notes=Object.entries(notesFoodActions.read('notes')).filter(([key,n])=>!n.deleted&&!n.filed&&n.category===category&&n.relatedId===id).sort(([,a],[,b])=>b.edited-a.edited);
-      if(notes.length){
-        const heading=document.createElement('h3');heading.textContent='Linked notes';card.append(heading);
-        for(const [key,n] of notes){
-          const link=document.createElement('button');link.type='button';link.className='note-row';
-          link.textContent=n.title||n.lines.find(l=>l.text.trim())?.text.split('\n')[0]||'Note';
-          link.onclick=()=>notesFoodActions.openFoundNote(key);card.append(link);
+      const heading=document.createElement('h3');heading.textContent='History';card.append(heading);
+      const addNote=document.createElement('button');addNote.type='button';addNote.className='action-button secondary-action';
+      addNote.textContent='+ Linked note';addNote.onclick=()=>notesFoodActions.openLinkedDraft(group,id);card.append(addNote);
+      const history=TinyNoteCategories.history(id,category,notesFoodActions.read('notes'),readCapturedInbox());
+      const hint=document.createElement('p');hint.className='note';hint.textContent=history.length?'Linked notes and tasks made from them. Most recently edited first.':'No linked notes yet.';card.append(hint);
+      for(const {id:key,note:n,task} of history){
+        const entry=document.createElement('div');entry.className='crm-history-entry';
+        const title=n.title||n.lines.find(l=>l.text.trim())?.text.split('\n')[0]||'Note';
+        const date=document.createElement('small');date.className='note';
+        date.textContent=n.edited>0?'Edited '+new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'}).format(new Date(n.edited)):'Date not recorded';
+        entry.append(date);
+        if(n.filed){
+          const reveal=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
+          summary.textContent=title;body.textContent=n.lines.map(l=>l.text).join('\n');reveal.append(summary,body);entry.append(reveal);
+        }else{
+          const link=document.createElement('button');link.type='button';link.className='note-row';link.textContent=title;
+          link.onclick=()=>notesFoodActions.openFoundNote(key);entry.append(link);
         }
+        if(task){const status=document.createElement('p');status.className='note';status.textContent='Linked task: '+task.title+' · '+(sectionId(task)==='done'?'Done':'Open');entry.append(status);}
+        card.append(entry);
       }
     }
     return card;

@@ -45,3 +45,16 @@ html body .app.app.app nav.bottom.tiny-tab-bar button:focus-visible{outline:3px 
  html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar .tiny-tab-row button{font-size:13px!important;min-height:44px!important;padding:9px 10px!important}
  .note-category-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+#waitingForm[hidden],#noteCategorySuggestion[hidden]{display:none!important}
+#waitingForm label{display:grid;gap:4px;min-width:0}
+#waitingForm input,#waitingForm textarea{width:100%;min-width:0}
+.waiting-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.waiting-card{overflow-wrap:anywhere}
+.waiting-card p,.crm-history-entry details p{white-space:pre-wrap;overflow-wrap:anywhere}
+.waiting-card .due-followup{font-weight:700;color:#9b164e}
+#waitingCompleted{margin-top:16px}
+#waitingCompleted summary{cursor:pointer;font-weight:700}
+.crm-history-entry{border-top:1px solid #ded4d0;padding:8px 0;overflow-wrap:anywhere}
+.crm-history-entry .note-row{margin:4px 0}
+#noteCategorySuggestion{white-space:normal;overflow-wrap:anywhere;margin-top:8px}

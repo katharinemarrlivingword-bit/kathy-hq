@@ -158,6 +158,26 @@
   const noteCategories=element('noteCategories'), linkedRow=element('noteLinkedRow'), linkedSelect=element('noteLinkedRecord');
   const recordFilter=element('noteRecordFilter'),filterRow=element('noteFilterRow');
   const categoryStatus=element('noteCategoryStatus');
+  const suggestionButton=element('noteCategorySuggestion');
+  let suggestEnabled=false,currentSuggestion;
+  function drawSuggestion(){
+    currentSuggestion=suggestEnabled&&draft&&active&&!draft.categoryChosen
+      ?TinyNoteCategories.suggest(active,draft,notesFoodActions.read('crm'),notesFoodActions.read('notes')):null;
+    if(currentSuggestion&&currentSuggestion.category===categoryFor(active,draft)&&(!currentSuggestion.relatedId||currentSuggestion.relatedId===draft.relatedId))currentSuggestion=null;
+    suggestionButton.hidden=!currentSuggestion;
+    if(currentSuggestion)suggestionButton.textContent='Use suggestion: '+TinyNoteCategories.labels[currentSuggestion.category]+(currentSuggestion.relatedName?' · '+currentSuggestion.relatedName:'');
+  }
+  suggestionButton.onclick=()=>{
+    if(!currentSuggestion||!active||!draft)return;
+    const choice=currentSuggestion;
+    if(choice.relatedId&&!notesFoodActions.read('crm')[TinyNoteCategories.group(choice.category)]?.[choice.relatedId]){
+      drawSuggestion();return;
+    }
+    draft.category=choice.category;draft.categoryChosen=true;
+    delete draft.relatedId;delete draft.relatedName;
+    if(choice.relatedId){draft.relatedId=choice.relatedId;draft.relatedName=choice.relatedName;}
+    suggestEnabled=false;drawCategory();save();
+  };
   const categoryFor=(id,note)=>TinyNoteCategories.category(id,note);
   const relatedName=note=>TinyNoteCategories.linkedName(note,notesFoodActions.read('crm'));
   const categoryLabel=(id,note)=>note.brainBank?'Brain Bank':TinyNoteCategories.labels[categoryFor(id,note)];
@@ -186,6 +206,7 @@
     for(const input of noteCategories.querySelectorAll('input'))input.checked=input.value===category;
     linkedRow.hidden=!group;
     categoryStatus.textContent='';
+    drawSuggestion();
     if(group){
       element('noteLinkedLabel').textContent=category==='client'?'Choose client':'Choose supplier';
       const count=fillSelect(linkedSelect,group,draft.relatedId,draft.relatedName);
@@ -198,7 +219,7 @@
       const value=event.target.value;
       if(!TinyNoteCategories.valid(value))return;
       if(categoryFor(active,draft)!==value){delete draft.relatedId;delete draft.relatedName;}
-      draft.category=value;
+      draft.category=value;draft.categoryChosen=true;suggestEnabled=false;
       drawCategory();
       save();
     }else if(event.target===linkedSelect){
@@ -409,6 +430,7 @@
     lastSaved = saved;
     dirty = false;
     draft = saved ? structuredClone(saved) : { title: '', lines: [emptyLine()], pinned: false, edited: 0, ...(preset?{category:preset}:{}) };
+    suggestEnabled=(!saved&&(!preset||preset==='personal'||preset==='inbox'))||(!!saved&&categoryFor(id,saved)==='inbox');
     lineIndex = 0;
     setNoteLayout(draft);
     drawBankTitle();
@@ -429,6 +451,7 @@
   }
 
   function save(feedback = status) {
+    drawSuggestion();
     if (!active || (!lastSaved && !draft.title.trim() && !draft.lines.some(line => line.text.trim()))) return true;
     dirty = true;
     if (draft.brainBank && !draft.title.trim()) {
@@ -1086,6 +1109,15 @@
     select('personal-note:'+crypto.randomUUID(),false,undefined,category);
     draft.title=String(title).slice(0,240);
     drawBankTitle();focusLine(0);editor.scrollIntoView({block:'start'});
+    return true;
+  };
+  notesFoodActions.openLinkedDraft=(group,id)=>{
+    const category=group==='clients'?'client':group==='contractors'?'supplier':null;
+    const record=notesFoodActions.read('crm')[group]?.[id];
+    if(!category||!record||!openNotes(false,true,category))return false;
+    select('personal-note:'+crypto.randomUUID(),false,undefined,category);
+    draft.relatedId=id;draft.relatedName=record.name;draft.categoryChosen=true;suggestEnabled=false;
+    drawCategory();focusLine(0);editor.scrollIntoView({block:'start'});
     return true;
   };
   notesFoodActions.addPersonalRecord=(title,text,feedback)=>{
