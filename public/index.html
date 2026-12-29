@@ -560,50 +560,46 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=reading-fitness-1"></head><body><div class="app">
+</style><link rel="stylesheet" href="/note-tabs.css?v=grouped-nav-1"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
 </div>
-<nav class="bottom tiny-tab-bar" aria-label="Main navigation">
-<div class="tiny-tab-row" aria-label="Main tabs">
-<button type="button" data-screen="home" class="active" aria-current="page">Home</button>
-<button type="button" data-screen="work">Work</button>
-<button type="button" data-screen="wishlist">Inbox</button>
-<button type="button" data-note-view="all" data-personal-notes>Notes</button>
-<button type="button" data-screen="all-home-tasks">Home Tasks</button>
-<button type="button" data-screen="all-work-tasks">Work Tasks</button>
-<button type="button" data-screen="waiting-for">Waiting for</button>
-<button type="button" data-screen="focus">Focus &amp; rescue</button>
+<nav class="bottom tiny-tab-bar" aria-label="Main navigation" data-context="home">
+<div class="tiny-tab-row tiny-primary-tabs" aria-label="Main tabs">
+<button data-nav-root="home" aria-controls="tinyContextTabs" aria-expanded="true" type="button" data-screen="home" class="active tiny-context-active" aria-current="page">Home</button>
+<button data-nav-root="work" aria-controls="tinyContextTabs" aria-expanded="false" type="button" data-screen="work">Work</button>
+<button data-nav-root="inbox" aria-controls="tinyContextTabs" aria-expanded="false" type="button" data-screen="wishlist">Inbox</button>
+<button data-nav-root="notes" aria-controls="tinyContextTabs" aria-expanded="false" type="button" data-note-view="all" data-personal-notes>Notes</button>
 </div>
-<div class="tiny-tab-row" aria-label="Notes tabs">
-<button type="button" data-note-view="personal">Personal Notes</button>
-<button type="button" data-note-view="brain-dump">Brain dump</button>
-<button type="button" data-note-view="writing">Writing</button>
-<button type="button" data-note-view="work-reference">Work Reference</button>
-<button type="button" data-note-view="client">Client Notes</button>
-<button type="button" data-note-view="supplier">Supplier Notes</button>
-<button type="button" data-note-view="bank" id="headerBank" data-bank>Brain Bank</button>
-</div>
-<div class="tiny-tab-row" aria-label="Life tabs">
-<button type="button" data-screen="assistant-review" id="assistantHome">Assistant suggestions</button>
-<button type="button" data-screen="fitness">Fitness</button>
-<button type="button" data-screen="literary">Reading</button>
-<button type="button" data-screen="greek">Greek</button>
-<button type="button" data-screen="wardrobe">Outfits</button>
-<button type="button" data-screen="food">Meal Plans</button>
-<button type="button" data-screen="shopping">Groceries</button>
-<button type="button" data-screen="other-shopping">Other Shopping</button>
-</div>
-<div class="tiny-tab-row" aria-label="Work and calendar tabs">
-<button type="button" data-screen="clients">Clients</button>
-<button type="button" data-screen="contractors">Suppliers / contractors</button>
-<button type="button" data-screen="properties">Properties</button>
-<button type="button" data-screen="inspections">Inspections</button>
-<button type="button" data-screen="changeovers">Changeovers</button>
-<button type="button" data-screen="month-end">Month End Queries</button>
-<button type="button" data-screen="calendar">Calendar</button>
-<button type="button" data-screen="done">Done</button>
+<div class="tiny-tab-row tiny-context-tabs" id="tinyContextTabs" aria-label="Home sections">
+<button data-nav-contexts="home" type="button" data-screen="all-home-tasks">Home Tasks</button>
+<button data-nav-contexts="work" hidden type="button" data-screen="all-work-tasks">Work Tasks</button>
+<button data-nav-contexts="home work" type="button" data-screen="calendar">Calendar</button>
+<button data-nav-contexts="inbox" hidden type="button" data-screen="assistant-review" id="assistantHome">Assistant suggestions</button>
+<button data-nav-contexts="inbox home work" type="button" data-screen="waiting-for">Waiting for</button>
+<button data-nav-contexts="home" type="button" data-screen="focus">Focus &amp; rescue</button>
+<button data-nav-contexts="home" type="button" data-screen="fitness">Fitness</button>
+<button data-nav-contexts="home" type="button" data-screen="literary">Reading</button>
+<button data-nav-contexts="home" type="button" data-screen="greek">Greek</button>
+<button data-nav-contexts="home" type="button" data-screen="wardrobe">Outfits</button>
+<button data-nav-contexts="home" type="button" data-screen="food">Meal Plans</button>
+<button data-nav-contexts="home" type="button" data-screen="shopping">Groceries</button>
+<button data-nav-contexts="home" type="button" data-screen="other-shopping">Other Shopping</button>
+<button data-nav-contexts="work" hidden type="button" data-screen="clients">Clients</button>
+<button data-nav-contexts="work" hidden type="button" data-screen="contractors">Suppliers / contractors</button>
+<button data-nav-contexts="work" hidden type="button" data-screen="properties">Properties</button>
+<button data-nav-contexts="work" hidden type="button" data-screen="inspections">Inspections</button>
+<button data-nav-contexts="work" hidden type="button" data-screen="changeovers">Changeovers</button>
+<button data-nav-contexts="work" hidden type="button" data-screen="month-end">Month End Queries</button>
+<button data-nav-contexts="home work" type="button" data-screen="done">Done</button>
+<button data-nav-contexts="notes home" type="button" data-note-view="personal">Personal Notes</button>
+<button data-nav-contexts="notes home inbox" type="button" data-note-view="brain-dump">Brain dump</button>
+<button data-nav-contexts="notes home" type="button" data-note-view="writing">Writing</button>
+<button data-nav-contexts="notes work" hidden type="button" data-note-view="work-reference">Work Reference</button>
+<button data-nav-contexts="notes work" hidden type="button" data-note-view="client">Client Notes</button>
+<button data-nav-contexts="notes work" hidden type="button" data-note-view="supplier">Supplier Notes</button>
+<button data-nav-contexts="notes home" type="button" data-note-view="bank" id="headerBank" data-bank>Brain Bank</button>
 </div>
 </nav>
 <div class="findBar"><input id="findAll" type="search" placeholder="Search all of Kathy HQ" aria-label="Search all of Kathy HQ" autocomplete="off" aria-controls="findPanel"><div id="findPanel" hidden><div class="row"><strong role="status" id="findCount"></strong><button id="closeFind">Close</button></div><div id="findResults"></div></div></div>
@@ -1276,19 +1272,38 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 </div>
 <script>
 const screens = new Map([...document.querySelectorAll('.screen')].map(screen => [screen.id, screen]));
-const nav = document.querySelectorAll('.bottom button');
+const tinyNavBar = document.querySelector('nav.tiny-tab-bar');
+const nav = tinyNavBar.querySelectorAll('button');
+const tinyContextTabs = document.getElementById('tinyContextTabs');
 let currentScreen = document.querySelector('.screen.active').id;
+let tinyNavContext = 'home';
 
 function refreshTinyTabs() {
   const page=screens.get(currentScreen);
   const view=page?.dataset.activeNoteView || 'inbox';
-  const hasTab=[...nav].some(button=>button.dataset.screen===currentScreen);
-  const parent=hasTab?currentScreen:['sync','backup'].includes(currentScreen)?'home':currentScreen;
+  const selected=[...nav].find(button=>currentScreen==='wishlist'?
+    (button.dataset.noteView===view || (view==='inbox'&&button.dataset.screen==='wishlist')):
+    button.dataset.screen===currentScreen)
+    || [...nav].find(button=>button.dataset.navRoot===(page?.hasAttribute('data-work-page')?'work':'home'));
+  const groups=(selected?.dataset.navContexts||'').split(/\s+/).filter(Boolean);
+  const context=selected?.dataset.navRoot||(groups.includes(tinyNavContext)?tinyNavContext:groups[0])||'home';
+  const changed=context!==tinyNavContext;
+  tinyNavContext=context;
+  tinyNavBar.dataset.context=context;
+  tinyContextTabs.setAttribute('aria-label',context[0].toUpperCase()+context.slice(1)+' sections');
   for(const button of nav){
-    const active=currentScreen==='wishlist'? (button.dataset.noteView===view || (view==='inbox'&&button.dataset.screen==='wishlist')) : button.dataset.screen===parent;
+    const isRoot=Boolean(button.dataset.navRoot);
+    const rootActive=isRoot&&button.dataset.navRoot===context;
+    const active=button===selected;
+    button.hidden=!isRoot&&!(button.dataset.navContexts||'').split(/\s+/).includes(context);
     button.classList.toggle('active',active);
+    button.classList.toggle('tiny-context-active',rootActive);
+    if(isRoot)button.setAttribute('aria-expanded',String(rootActive));
     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
-    if(active){const row=button.parentElement;if(row.scrollWidth>row.clientWidth) row.scrollLeft=Math.max(0,button.offsetLeft-row.offsetLeft-row.clientWidth/2+button.offsetWidth/2)}
+  }
+  if(changed)tinyContextTabs.scrollLeft=0;
+  if(selected?.parentElement===tinyContextTabs&&tinyContextTabs.scrollWidth>tinyContextTabs.clientWidth){
+    tinyContextTabs.scrollLeft=Math.max(0,selected.offsetLeft-tinyContextTabs.clientWidth/2+selected.offsetWidth/2);
   }
 }
 function show(id) {

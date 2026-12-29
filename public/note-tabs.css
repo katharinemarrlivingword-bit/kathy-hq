@@ -16,14 +16,29 @@ html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar
   border:1px solid #e9d5cc!important;border-radius:9px 9px 3px 3px!important;
   background:#f7e8e4!important;color:#62384a!important;box-shadow:none!important;text-shadow:none!important;
 }
-html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar .tiny-tab-row:nth-child(2) button{background:#eee3f5!important;color:#634178!important;border-color:#e1d0ee!important}
-html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar .tiny-tab-row:nth-child(3) button{background:#fbe5d2!important;color:#79441e!important;border-color:#efd2b5!important}
-html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar .tiny-tab-row:nth-child(4) button{background:#e7edf4!important;color:#264565!important;border-color:#d4dfe9!important}
+/* Keep all four main tabs visible; scroll only the current section's tabs. */
+html body .app.app.app nav.bottom.tiny-tab-bar .tiny-primary-tabs button,
+html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar .tiny-primary-tabs button{
+  flex:1 1 0!important;min-width:0!important;padding-inline:4px!important;
+}
+html body .app.app.app nav.bottom.tiny-tab-bar .tiny-tab-row button[hidden],
+html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar .tiny-tab-row button[hidden]{display:none!important}
+html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar[data-context="work"] .tiny-context-tabs button{background:#e7edf4!important;color:#264565!important;border-color:#d4dfe9!important}
+html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar:is([data-context="inbox"],[data-context="notes"]) .tiny-context-tabs button{background:#eee3f5!important;color:#634178!important;border-color:#e1d0ee!important}
 html body .app.app.app nav.bottom.tiny-tab-bar .tiny-tab-row button.active,
 html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar .tiny-tab-row button.active{
  background:#b91b62!important;color:#fff!important;border-color:#b91b62!important;box-shadow:inset 0 -3px #8c1648!important;
 }
 html.tiny-dopamine body .app.app.app:has([data-work-page].active) nav.bottom.tiny-tab-bar .tiny-tab-row button.active{background:#10294a!important;color:white!important;border-color:#10294a!important}
+html body .app.app.app nav.bottom.tiny-tab-bar .tiny-primary-tabs button.tiny-context-active,
+html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar .tiny-primary-tabs button.tiny-context-active,
+html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar[data-context] .tiny-context-tabs button.active{
+  background:#b91b62!important;color:#fff!important;border-color:#b91b62!important;box-shadow:inset 0 -3px #8c1648!important;
+}
+html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar[data-context="work"] .tiny-primary-tabs button.tiny-context-active,
+html.tiny-dopamine body .app.app.app:has(.screen.active) nav.bottom.tiny-tab-bar[data-context="work"] .tiny-context-tabs button.active{
+  background:#10294a!important;color:white!important;border-color:#10294a!important;box-shadow:inset 0 -3px #0b1c33!important;
+}
 html body .app.app.app nav.bottom.tiny-tab-bar button:focus-visible{outline:3px solid #91437b!important;outline-offset:-3px}
 .note-category-box{border:1px solid #ddc9d3;border-radius:12px;padding:10px;margin:12px 0;min-width:0}
 .note-category-box legend{font-weight:800;padding:0 5px}

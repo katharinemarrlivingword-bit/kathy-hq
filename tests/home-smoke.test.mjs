@@ -87,3 +87,17 @@ test('Voice cancellation detaches callbacks and fallback works without browser s
   assert.match(fallback.elements.noteDictationStatus.textContent,/keyboard/);
   assert.equal(fallback.focus,1);
 });
+
+test('Navigation groups contain exactly one button per destination and main agendas',()=>{
+ const nav=markup.slice(markup.indexOf('<nav class="bottom tiny-tab-bar"'),markup.indexOf('</nav>',markup.indexOf('<nav class="bottom tiny-tab-bar"')));
+ assert.deepEqual([...nav.matchAll(/data-nav-root="([^"]+)"/g)].map(m=>m[1]),['home','work','inbox','notes']);
+ const targets=[...nav.matchAll(/data-(screen|note-view)="([^"]+)"/g)].map(m=>m[1]+':'+m[2]);
+ assert.equal(new Set(targets).size,targets.length);
+ for(const button of nav.matchAll(/<button[^>]*data-nav-contexts="([^"]+)"[^>]*>/g)){
+   assert.equal(button[0].includes(' hidden '),!button[1].split(' ').includes('home'));
+ }
+ const work=markup.slice(markup.indexOf('<section class="screen" id="work"'),markup.indexOf('<section class="screen active cabinet-dashboard" id="home"'));
+ assert.match(work,/id="focusTasks"/);
+ assert.match(work,/id="focusDiary"/);
+ assert.doesNotMatch(work,/data-go="(?:sync|backup)"/);
+});
