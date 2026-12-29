@@ -45,14 +45,14 @@
     el('simpleNoteLinkRow').hidden=!relatedGroup;
     el('simpleNoteScopeRow').hidden=choice!=='reference';
     scope.disabled=link.disabled=!!baseline&&baseline.simpleCapture.destination!=='draft';
-    el('simpleNoteDateRow').hidden=choice==='recipe'||!!baseline&&baseline.simpleCapture.destination!=='draft'&&!TinySimpleNote.taskDestination(choice);
+    el('simpleNoteDateRow').hidden=['recipe','groceries'].includes(choice)||!!baseline&&baseline.simpleCapture.destination!=='draft'&&!TinySimpleNote.taskDestination(choice);
     el('simpleNoteBullets').setAttribute('aria-pressed',String(bullets));
     el('simpleNoteDictate').hidden=choice==='writing';
     const recipeMode=choice==='recipe',filed=!!baseline&&baseline.simpleCapture.destination!=='draft';
     el('simpleNoteRecipeFields').hidden=!recipeMode;
     el('simpleNoteBodyLabel').classList.toggle('cabinet-sr',!recipeMode);
     el('simpleNoteBodyLabel').textContent=recipeMode?'Instructions':'Note text';
-    body.placeholder=recipeMode?'Write the instructions…':'Write whatever is on your mind…';
+    body.placeholder=recipeMode?'Write the instructions…':choice==='groceries'?'One grocery item per line…':'Write whatever is on your mind…';
     save.textContent=recipeMode&&!filed?'Save recipe':'Save changes';
     save.hidden=recipeMode&&!filed?!recipeValid():!dirty||!filed;
   }
@@ -70,10 +70,10 @@
   function open(id,destination){
     if(!notesFoodActions.prepareSimpleCapture())return false;
     const n=id&&notesFoodActions.read('notes')[id];
-    if(id&&(!n?.simpleCapture||n.deleted||(n.filed&&!TinySimpleNote.taskDestination(n.simpleCapture.destination)&&n.simpleCapture.destination!=='recipe')))return false;
+    if(id&&(!n?.simpleCapture||n.deleted||(n.filed&&!TinySimpleNote.taskDestination(n.simpleCapture.destination)&&!['recipe','groceries'].includes(n.simpleCapture.destination))))return false;
     active=id||'personal-note:'+crypto.randomUUID();baseline=n||undefined;taskBaseline=taskFor();recipeBaseline=recipeFor();createdDate=n?.simpleCapture.createdDate||todayKey();
     dirty=false;pending=false;status.textContent='';
-    restore(n?savedFields(n):{body:'',destination:destination==='recipe'?'recipe':'draft',bullets:false});
+    restore(n?savedFields(n):{body:'',destination:['recipe','groceries'].includes(destination)?destination:'draft',bullets:false});
     if(n&&TinySimpleNote.taskDestination(choice)&&taskBaseline)date.value=taskDateKey(taskBaseline.dueDate)||'';
     initialFields=fields();
     const unfinished=edits()[active];
@@ -151,7 +151,8 @@
       if(isRecipe){
         if(!notesFoodActions.saveSimpleRecipe(active,baseline,recipeBaseline,next,newRecipe,status))return;
         recipeBaseline=newRecipe;
-      }else if(!notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[active]:next},status,'Saved.'))return;
+      }else if(!notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[active]:next},status,choice==='groceries'?'Saved to Groceries.':'Saved.'))return;
+      if(choice==='groceries')notesFoodActions.refreshGroceries?.();
       baseline=next;initialFields=fields();dirty=false;protectEdit();refresh();notesFoodActions.redrawSimpleNotes();
     }catch{status.textContent='Could not finish saving. Your original note is kept; try again.';}
     finally{pending=false;}

@@ -1046,6 +1046,36 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.deepEqual(await page.evaluate(()=>notesFoodActions.read('shopping')),foodBefore.shopping);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  passed('Ingredients-only draft recovery works, older recipes retain their full editor and meal plans/shopping are unchanged');
+ // Work against the fake list only; never send grocery writes to TickTick.
+ const groceryBefore=await page.evaluate(()=>({weeks:structuredClone(notesFoodActions.read('weeks')),shopping:structuredClone(notesFoodActions.read('shopping')),recipes:structuredClone(notesFoodActions.read('recipes'))}));
+ const stubGroceries=async()=>{
+   await goTab('[data-screen=shopping]');await page.waitForLoadState('networkidle');
+   await page.evaluate(()=>showTickTickGroceries('connected','synthetic-groceries',['2 onions','1 litre milk','2 eggs']));
+ };
+ await stubGroceries();
+ const onionRow=page.locator('#groceriesItems li[data-grocery-key="amount::onion"]');
+ assert.equal(await onionRow.locator('.grocery-name').textContent(),'2 onions');
+ await page.locator('#groceriesNewNote').click();assert.ok(await simple.isVisible());
+ await simpleBody.fill('Onion\nMilk');await fileSimple('groceries');
+ assert.equal(await simple.locator('#simpleNoteDate').isVisible(),false);
+ assert.equal(await simple.locator('#simpleNoteSave').isVisible(),false);
+ const groceryRecord=(await simpleRecords()).find(([,n])=>n.title==='Onion'&&n.simpleCapture.destination==='groceries');
+ assert.ok(groceryRecord?.[1].filed);assert.equal(groceryRecord[1].lines[0].text,'Onion\nMilk');
+ await simple.locator('#simpleNoteClose').click();await stubGroceries();
+ assert.equal(await onionRow.locator('.grocery-name').textContent(),'3 onions');
+ assert.equal(await onionRow.locator('small').textContent(),'2 from TickTick + 1 from Notes');
+ assert.equal(await page.locator('#groceriesItems li[data-grocery-key="text:milk"]').locator('.grocery-name').textContent(),'Milk');
+ await onionRow.getByRole('button',{name:'Edit grocery note: Onion',exact:true}).click();
+ assert.equal(await simpleBody.inputValue(),'Onion\nMilk');assert.equal(await simple.locator('#simpleNoteSave').isVisible(),false);
+ await simpleBody.fill('3 onions\nMilk');assert.ok(await simple.locator('#simpleNoteSave').isVisible());
+ await simple.locator('#simpleNoteSave').click();await simple.locator('#simpleNoteClose').click();await stubGroceries();
+ assert.equal(await onionRow.locator('.grocery-name').textContent(),'5 onions');
+ await onionRow.locator('input').check();assert.ok(await onionRow.locator('input').isChecked());
+ await onionRow.getByRole('button',{name:'Undo bought for 5 onions'}).click();assert.ok(!await onionRow.locator('input').isChecked());
+ assert.equal((await simpleRecords()).filter(([id])=>id===groceryRecord[0]).length,1);
+ assert.deepEqual(await page.evaluate(()=>tickTickGroceries.items),['2 onions','1 litre milk','2 eggs']);
+ assert.deepEqual(await page.evaluate(()=>({weeks:notesFoodActions.read('weeks'),shopping:notesFoodActions.read('shopping'),recipes:notesFoodActions.read('recipes')})),groceryBefore);
+ passed('Groceries file immediately, merge singular and plural quantities, edit the original note without duplicates, retain check/undo and leave the remote list and meal plans untouched');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

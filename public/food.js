@@ -1061,8 +1061,10 @@ const addInboxItemToOtherShopping = (() => {
 
     const week = dateKey(startOfWeek(new Date()));
     const checks = state.groceryChecks?.[week] || {};
+    lines.push(...mergeGroceries.noteLines(state.notes,state.groceryChecks,week));
     const groceries = mergeGroceries(lines).map(item => ({
-      ...item, bought: checks[item.key] !== undefined && checks[item.key] >= item.quantity - 1e-9,
+      ...item, bought: (checks[item.key] ?? Math.max(0,...item.legacyKeys.map(key=>checks[key]||0))) >= item.quantity - 1e-9 &&
+        item.noteChecks.every(part=>(checks[part.key]||0)>=part.quantity-1e-9),
     })).sort((a, b) => Number(a.bought) - Number(b.bought));
     const list = element('groceriesItems');
     const activeKey = document.activeElement?.closest('#groceriesItems li')?.dataset.groceryKey;
@@ -1105,11 +1107,23 @@ const addInboxItemToOtherShopping = (() => {
     }
     label.append(check, words);
     row.append(label);
+    // Open the source note directly, not an editable copy of merged totals.
+    for (const part of item.noteChecks) {
+      const edit=document.createElement('button');edit.type='button';edit.className='action-button secondary-action';edit.textContent='Edit note';
+      edit.setAttribute('aria-label','Edit grocery note: '+(state.notes?.[part.id]?.title||item.line));
+      edit.onclick=()=>notesFoodActions.openSimpleCapture?.(part.id);row.append(edit);
+    }
 
     function update(bought) {
       const updated = { ...checks };
-      if (bought) updated[item.key] = item.quantity;
-      else delete updated[item.key];
+      for(const key of item.legacyKeys)delete updated[key];
+      if (bought) {
+        updated[item.key] = item.quantity;
+        for (const part of item.noteChecks) updated[part.key]=part.quantity;
+      } else {
+        delete updated[item.key];
+        for (const part of item.noteChecks) delete updated[part.key];
+      }
       const groceryChecks = { ...state.groceryChecks, [week]: updated };
       if (save(item.line + (bought ? ' marked bought.' : ' returned to the list.'), 'groceriesCheckStatus', { ...state, groceryChecks })) {
         renderGroceries();
@@ -1300,6 +1314,8 @@ const addInboxItemToOtherShopping = (() => {
     element('recipeTitle').focus();
   };
 
+  notesFoodActions.refreshGroceries=renderGroceries;
+  element('groceriesNewNote').onclick=()=>notesFoodActions.openSimpleCapture?.(undefined,'groceries');
   document.addEventListener('ticktick-groceries', renderGroceries);
   element('shopping').addEventListener('screen-shown', () => {
     renderGroceries();

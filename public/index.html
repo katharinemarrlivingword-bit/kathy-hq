@@ -823,7 +823,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
   </div>
 </section>
 <section class="screen plan" id="shopping" data-home-page>
-  <header class="cabinet-title"><h2>Groceries</h2><button data-go="food">Meal Plans</button></header><div class="week-controls"><button id="shopPrev">Previous week</button><strong id="shopWeek"></strong><button id="shopNext">Next week</button></div><div id="shops"></div><h3>TickTick &amp; meal ingredients</h3>
+  <header class="cabinet-title"><h2>Groceries</h2><button data-go="food">Meal Plans</button></header><div class="week-controls"><button id="shopPrev">Previous week</button><strong id="shopWeek"></strong><button id="shopNext">Next week</button></div><div id="shops"></div><h3>Shopping list</h3><button type="button" class="action-button" id="groceriesNewNote">Add groceries</button>
   <p id="groceriesStatus" class="note" role="status"></p>
   <p id="groceriesProgress" class="note" role="status"></p>
   <p id="groceriesCheckStatus" class="note task-action-message" role="status"></p>
@@ -870,7 +870,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
       <button type="button" data-simple-file="brain-bank">Brain Bank</button>
       <button type="button" data-simple-file="reference">Reference</button>
       <button type="button" data-simple-file="client-note">Client Note</button>
-      <button type="button" data-simple-file="groceries" data-pending="true" disabled>Groceries</button>
+      <button type="button" data-simple-file="groceries">Groceries</button>
       <button type="button" data-simple-file="writing">My Writing</button>
       <button type="button" data-simple-file="contractor-note">Contractor Note</button>
       <button type="button" data-simple-file="recipe">Recipe</button>
@@ -878,7 +878,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
     <label id="simpleNoteDateRow">Task date (optional)<input type="date" id="simpleNoteDate"></label>
     <label id="simpleNoteScopeRow" hidden>Reference area<select id="simpleNoteScope"><option value="">Choose area</option><option value="personal">Personal</option><option value="work">Work</option></select></label>
     <label id="simpleNoteLinkRow" hidden>Account<select id="simpleNoteLink"></select></label>
-    <p class="note">Groceries will use this editor after its filing checks. Use the existing option for now. Dictation uses your browser speech service; Tiny stores text only.</p>
+    <p class="note">For Groceries, write one item per line. Dictation uses your browser speech service; Tiny stores text only.</p>
     <button type="button" id="simpleNoteSave" hidden>Save changes</button>
     <p class="note" id="simpleNoteStatus" role="status"></p>
   </article>
@@ -1577,4 +1577,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=reading-fitness-1" defer></script><script src="/inbox.js?v=personal-tasks-1" defer></script><script src="/calendar.js?v=personal-tasks-1" defer></script><script src="/groceries.js?v=workflows" defer></script><script src="/food.js?v=recipe-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=recipe-capture-1" defer></script><script src="/crm-field-rules.js?v=1" defer></script><script src="/crm-number-rules.js?v=1" defer></script><script src="/crm.js?v=account-numbers-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=lifeflow-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=personal-tasks-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=recipe-1" defer></script><script src="/simple-note.js?v=recipe-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=reading-fitness-1" defer></script><script src="/inbox.js?v=personal-tasks-1" defer></script><script src="/calendar.js?v=personal-tasks-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=grocery-capture-1" defer></script><script src="/crm-field-rules.js?v=1" defer></script><script src="/crm-number-rules.js?v=1" defer></script><script src="/crm.js?v=account-numbers-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=tabs-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=lifeflow-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=personal-tasks-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=grocery-capture-1" defer></script><script src="/simple-note.js?v=grocery-capture-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>

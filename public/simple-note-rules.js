@@ -1,6 +1,6 @@
 /* Pure transformations, no writes or external services. */
 const TinySimpleNote=(()=>{
-  const categories={'work-task':'inbox','personal-task':'inbox','brain-bank':'personal','reference':'personal','client-note':'client','contractor-note':'supplier','writing':'writing','recipe':'personal','draft':'inbox'};
+  const categories={'work-task':'inbox','personal-task':'inbox','brain-bank':'personal','reference':'personal','client-note':'client','contractor-note':'supplier','writing':'writing','recipe':'personal','groceries':'personal','draft':'inbox'};
   const taskDestination=d=>d==='work-task'||d==='personal-task';
   const title=(body,writing=false)=>{
     const first=(String(body).split(/\r?\n/).find(s=>s.trim())?.trim()||'').replace(/^• /,'');
@@ -16,6 +16,8 @@ const TinySimpleNote=(()=>{
       if(destination==='recipe'&&(!recipeTitle.trim()||(!body.trim()&&!ingredients.trim())))throw Error('Enter a recipe name and ingredients or instructions.');
       if(recipeDraft&&!recipeTitle.trim()&&!ingredients.trim()&&!body.trim())throw Error('Write your recipe first.');
     }else if(!body.trim())throw Error('Write your note first.');
+    if(destination==='groceries'&&!body.split(/\r?\n/).some(l=>l.replace(/^\s*(?:• |[-*] )/,'').trim()))throw Error('Write at least one grocery item.');
+    if(destination==='groceries'&&body.split(/\r?\n/).some(l=>l.length>500))throw Error('Put each grocery item on its own line, using fewer than 500 characters. Your draft is kept.');
     if(taskDestination(destination)&&!validDate(date))throw Error('Choose a valid date or leave it blank.');
     if(destination==='reference'&&!['personal','work'].includes(scope))throw Error('Choose Personal or Work.');
     const group=destination==='client-note'?'clients':destination==='contractor-note'?'contractors':null;
@@ -27,7 +29,7 @@ const TinySimpleNote=(()=>{
     delete result.relatedId;delete result.relatedName;delete result.brainBank;delete result.inboxDue;delete result.filed;
     if(group){result.relatedId=relatedId;result.relatedName=related.name;}
     if(destination==='brain-bank')result.brainBank=true;
-    if(taskDestination(destination))result.filed=true;
+    if(taskDestination(destination)||destination==='groceries')result.filed=true;
     if(destination==='writing')result.writingDate=old?.writingDate||day;
     if(recipeDraft)result.simpleCapture.recipeDraft={title:recipeTitle,ingredients};
     if(destination==='recipe'){

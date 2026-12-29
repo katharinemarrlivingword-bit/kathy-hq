@@ -23,18 +23,35 @@ const mergeGroceries = (() => {
 
   function ingredientName(name) {
     return name.toLowerCase().replace(/\s+/g, ' ').replace(/[a-z]+$/u, word => {
-      if (['tomatoes', 'potatoes'].includes(word)) return word.slice(0, -2);
+      if (['tomatoes', 'potatoes', 'peaches'].includes(word)) return word.slice(0, -2);
       if (word.endsWith('ies')) return word.slice(0, -3) + 'y';
       if (/(?:ss|us|is|as|cs)$/.test(word)) return word;
       return word.replace(/s$/, '');
     });
   }
 
+  // Only obvious individually countable foods get an implicit quantity of one.
+  // Unspecified milk, flour, oil, etc. must not silently become litres or grams.
+  const countable = new Set('onion potato tomato egg apple banana carrot cucumber pepper lemon lime orange avocado courgette aubergine mushroom pear peach plum kiwi grapefruit mango pineapple cabbage lettuce'.split(' '));
+  const format = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 3, useGrouping: false });
+  function amountLine(item, quantity) {
+    const unit = quantity === 1 ? item.unit?.single : item.unit?.plural;
+    let name = item.name;
+    if (!unit && countable.has(ingredientName(name))) {
+      const singular = ingredientName(name);
+      name = quantity === 1 ? singular : singular === 'potato' || singular === 'tomato' ? singular + 'es' : singular === 'peach' ? 'peaches' : singular + 's';
+    }
+    return [format.format(quantity), unit, name].filter(Boolean).join(' ');
+  }
   function parseLine(line) {
     const expanded = line.replace(/[¼½¾⅓⅔⅛⅜⅝⅞]/g, digit => ' ' + fractions[digit]).trim();
     const match = amount.exec(expanded);
     const plain = { key: 'text:' + line.toLowerCase().replace(/\s+/g, ' '), line };
-    if (!match) return plain;
+    if (!match) {
+      const name = ingredientName(line);
+      if (countable.has(name)) return {key:'amount::'+name,line:'1 '+name,quantity:1,name,legacyKey:plain.key};
+      return plain;
+    }
     const [, number, rest] = match;
     const unit = units.find(candidate => candidate.pattern.test(rest.trimStart()));
     const name = unit
@@ -49,24 +66,24 @@ const mergeGroceries = (() => {
     return { key: 'amount:' + (unit?.single || '') + ':' + ingredientName(name), line, quantity, unit, name };
   }
 
-  const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3, useGrouping: false });
-  const sourceNames = { ticktick: 'TickTick', meal: 'Meal Plans' };
-  return lines => {
+  const sourceNames = { ticktick: 'TickTick', meal: 'Meal Plans', note: 'Notes' };
+  function merge(lines) {
     const items = new Map();
-    for (const { line: raw, source } of lines) {
+    for (const { line: raw, source, parsed, noteCheck } of lines) {
       const line = raw.trim();
       if (!line) continue;
-      const item = parseLine(line);
+      const item = parsed || parseLine(line);
       const existing = items.get(item.key);
-      if (!existing) items.set(item.key, { ...item, sources: { [source]: item.quantity } });
+      if (!existing) items.set(item.key, { ...item, sources: { [source]: item.quantity }, noteChecks: noteCheck ? [noteCheck] : [], legacyKeys: item.legacyKey ? [item.legacyKey] : [] });
       else if (item.quantity !== undefined) {
         existing.quantity += item.quantity;
         existing.sources[source] = (existing.sources[source] || 0) + item.quantity;
-        const unit = existing.quantity === 1 ? existing.unit?.single : existing.unit?.plural;
-        existing.line = [format.format(existing.quantity), unit, existing.name].filter(Boolean).join(' ');
+        existing.line = amountLine(existing, existing.quantity);
       } else {
         existing.sources[source] = undefined;
       }
+      if (existing && noteCheck) existing.noteChecks.push(noteCheck);
+      if (existing && item.legacyKey && !existing.legacyKeys.includes(item.legacyKey)) existing.legacyKeys.push(item.legacyKey);
     }
     return Array.from(items.values(), item => {
       const portions = Object.entries(item.sources);
@@ -75,7 +92,32 @@ const mergeGroceries = (() => {
         const unit = quantity === 1 ? item.unit?.single : item.unit?.plural;
         return [format.format(quantity), unit, 'from', sourceNames[source]].filter(Boolean).join(' ');
       }).join(' + ') : '';
-      return { key: item.key, line: item.line, quantity: item.quantity ?? 1, breakdown };
+      return { key: item.key, line: item.line, quantity: item.quantity ?? 1, breakdown, noteChecks:item.noteChecks, legacyKeys:item.legacyKeys, measurement:item.quantity===undefined?undefined:{quantity:item.quantity,unit:item.unit,name:item.name} };
     });
-  };
+  }
+  // The original note is the contribution. No separate shopping item is made,
+  // so retrying or editing the same note cannot add the quantity twice.
+  // Record purchases per note and ingredient in the existing synced checkmarks.
+  // Older purchases stay bought; unbought quantities carry into subsequent weeks.
+  function noteLines(notes, checksByWeek, week) {
+    const result = [];
+    for (const [id,note] of Object.entries(notes || {})) {
+      if (note?.deleted || !note?.filed || note.simpleCapture?.destination !== 'groceries') continue;
+      const lines = (note.lines || []).flatMap(l=>l.text.split(/\r?\n/)).map(l=>l.replace(/^\s*(?:• |[-*] )/,'').trim()).filter(Boolean);
+      if (!lines.length) continue;
+      for (const item of merge(lines.map(line=>({line,source:'note'})))) {
+        const checkKey='note-grocery:'+JSON.stringify([id,item.key]);
+        const prior=Object.entries(checksByWeek || {}).reduce((sum,[w,checks])=>sum+(w<week?(checks[checkKey]||0):0),0);
+        const remaining=item.quantity-prior;
+        if (remaining <= 1e-9) continue;
+        const parsed=item.measurement;
+        const quantity=parsed?remaining:undefined;
+        const line=quantity===undefined||remaining===item.quantity?item.line:amountLine(parsed,remaining);
+        result.push({source:'note',line,parsed:{...parsed,key:item.key,line,quantity},noteCheck:{id,key:checkKey,quantity:remaining}});
+      }
+    }
+    return result;
+  }
+  return Object.assign(merge,{noteLines});
 })();
+if(typeof module!=='undefined')module.exports=mergeGroceries;

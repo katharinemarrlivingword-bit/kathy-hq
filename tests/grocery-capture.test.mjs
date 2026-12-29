@@ -1,0 +1,50 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import merge from '../public/groceries.js';
+import rules from '../public/simple-note-rules.js';
+import {packSyncData,unpackSyncData,validSyncRecords} from '../public/sync-data.js';
+const week='2026-12-28',next='2027-01-04';
+const base=lines=>lines.map(line=>({line,source:'ticktick'}));
+const note=(body,prev)=>rules.record(prev,{body,destination:'groceries'}, {},1,'2026-12-29');
+const items=(notes,checks={},w=week)=>merge([...base(['2 onions','1 litre milk','1 kg flour','2 eggs']),...merge.noteLines(notes,checks,w)]);
+test('adds a plain countable item to equivalent quantified groceries and preserves the exact original note',()=>{
+ const n=note('• Onion\n500 g flour\nMilk\n3 eggs\n2-3 cucumbers');
+ const result=items({one:n});
+ assert.equal(result.find(i=>i.key==='amount::onion').line,'3 onions');
+ assert.equal(result.find(i=>i.key==='amount:g:flour').line,'1500 g flour');
+ assert.equal(result.find(i=>i.key==='amount::egg').line,'5 eggs');
+ assert.ok(result.some(i=>i.line==='Milk'));assert.ok(result.some(i=>i.line==='1 litre milk'));assert.ok(result.some(i=>i.line==='2-3 cucumbers'));
+ assert.equal(n.lines[0].text,'• Onion\n500 g flour\nMilk\n3 eggs\n2-3 cucumbers');assert.equal(n.filed,true);
+ assert.equal(result.filter(i=>i.key==='amount::onion').length,1);
+});
+test('retry, edit, independent notes and incompatible measures keep distinct stable contributions',()=>{
+ const n=note('Onion');const records={one:n};
+ assert.equal(items(records).find(i=>i.key==='amount::onion').quantity,3);
+ assert.deepEqual(items(records),items(records));
+ records.one=note('3 onions\n1 kg onions',n);
+ assert.equal(items(records).find(i=>i.key==='amount::onion').quantity,5);
+ assert.equal(items(records).find(i=>i.key==='amount:g:onion').quantity,1000);
+ records.two=note('onions');
+ assert.equal(items(records).find(i=>i.key==='amount::onion').quantity,6);
+ records.one={...records.one,deleted:2};
+ assert.equal(items(records).find(i=>i.key==='amount::onion').quantity,3);
+});
+test('purchased note quantities carry forward only when still needed, and receipts survive the real sync format',()=>{
+ const notes={one:note('3 onions\n1 kg flour\nPear')};
+ const result=items(notes),onions=result.find(i=>i.key==='amount::onion'),flour=result.find(i=>i.key==='amount:g:flour');
+ const checks={[week]:{[onions.key]:onions.quantity,[onions.noteChecks[0].key]:3,[flour.noteChecks[0].key]:500}};
+ const food={notes,groceryChecks:checks,weeks:{},recipes:[],shopping:{}};
+ const packed=packSyncData(food,[]);assert.ok(validSyncRecords(packed));
+ const decoded=unpackSyncData(packed).food;assert.deepEqual(decoded.notes,notes);assert.deepEqual(decoded.groceryChecks,checks);
+ const following=items(decoded.notes,decoded.groceryChecks,next);
+ assert.equal(following.find(i=>i.key==='amount::onion').quantity,2);
+ assert.equal(following.find(i=>i.key==='amount:g:flour').quantity,1500);
+ assert.equal(following.find(i=>i.key==='amount::pear').quantity,1);
+ decoded.notes.one=note('5 onions',decoded.notes.one);
+ const edited=items(decoded.notes,decoded.groceryChecks,next).find(i=>i.key==='amount::onion');assert.equal(edited.quantity,4);assert.equal(edited.noteChecks[0].quantity,2);
+});
+test('drafts, legacy notes and recipe lines are not accidentally filed as new groceries',()=>{
+ const n=note('Onion');
+ assert.deepEqual(merge.noteLines({draft:{...n,filed:false},legacy:{...n,simpleCapture:undefined},recipe:{...n,simpleCapture:{destination:'recipe'}}},{},week),[]);
+ assert.throws(()=>note('x'.repeat(501)));
+});
