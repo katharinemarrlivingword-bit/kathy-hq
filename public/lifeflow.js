@@ -57,7 +57,7 @@
   }
   function priorityStep(){
     const items=tasks(),selected=selection(items);
-    if(!items.length){note('No tasks due today.');links([['Personal tasks',go('all-home-tasks')],['Work tasks',go('all-work-tasks')]]);return}
+    if(!items.length){note('No tasks due today.');links([['Tasks',openAllTasks]]);return}
     // Keep confirmed/draft choices at the top even if the source order changes.
     const top=[...new Set([...items.filter(t=>selected.includes(t.id)),...items.slice(0,3)])];
     for(const item of top)content.append(priorityCard(item,selected));
@@ -139,7 +139,7 @@
         break;
       case 5:
         note('One thing at a time, Kathy.');
-        prioritySummary();links([['Personal tasks',go('all-home-tasks')],['Work tasks',go('all-work-tasks')],['Review priorities',()=>jump(1)]]);
+        prioritySummary();links([['Tasks',openAllTasks],['Review priorities',()=>jump(1)]]);
         break;
       case 6:
         note('Let’s close the day gently.');

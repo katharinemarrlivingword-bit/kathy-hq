@@ -1072,7 +1072,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
  </section>
  <details class="panel" id="assistantIntake"><summary>Add information to review</summary>
   <form id="assistantForm" class="stack">
-   <p class="note">For now, paste one item yourself. These are local suggestions, not a connection to your accounts.</p>
+   <p class="note">Paste a message. Automatic account connections are not enabled.</p>
    <label for="assistantSource">Where did it come from?</label>
    <select id="assistantSource"><option>Email</option><option>Calendar</option><option>WhatsApp</option><option>Other</option></select>
    <label for="assistantSender">Sender or source (optional)</label>
@@ -1086,7 +1086,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   </form>
  </details>
  <details class="panel" id="assistantIgnored"><summary id="assistantIgnoredTitle">Ignored suggestions</summary>
-  <p class="note">Kept here in case you change your mind. Remembered senders only affect future suggestions, not your original messages.</p>
+  <p class="note">Ignored in Tiny only. You can restore them here.</p>
   <div id="assistantIgnoredList" class="stack"></div>
   <button type="button" id="assistantShowMore" hidden>Show more ignored items</button>
  </details>
@@ -1095,16 +1095,16 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
  <h2>Fitness 2027</h2>
  <section class="panel tiny-guide">
   <h3>Just 10 minutes</h3>
-  <p id="fitnessIntro">No fixed training time. Start whenever you have a gap. Ten minutes counts; more is optional.</p>
+  <p id="fitnessIntro">Ten minutes counts. More is optional.</p>
   <label for="fitnessActivity">What feels good today?</label>
   <select id="fitnessActivity"><option>Walk</option><option>Run / walk</option><option>Weights</option><option>Bodyweight</option><option>Stretch or mobility</option><option>Swim</option><option>Roller skating</option><option>Something else</option></select>
   <label for="fitnessDuration">How much time have you got?</label>
   <select id="fitnessDuration"><option value="10">10 minutes</option><option value="5">Only 5 minutes</option></select>
   <div class="tiny-choice-row"><button id="fitnessStart" type="button">Start 10 mins</button><button id="fitnessChange" type="button">Choose something else</button><button id="fitnessGentle" type="button">Low energy today</button><button id="fitnessRest" type="button">Rest today</button></div>
   <div id="fitnessTimerPanel" hidden><output id="fitnessClock" class="tiny-clock" aria-label="Time remaining">10:00</output><div class="tiny-choice-row"><button id="fitnessPause" type="button">Pause</button><button id="fitnessStop" type="button">Finish for now</button><button id="fitnessMore" type="button" hidden>Keep going 10 mins</button></div></div>
-  <p id="fitnessStatus" role="status">Choose an activity that is comfortable for you.</p>
+  <p id="fitnessStatus" role="status"></p>
   <button id="fitnessLog" type="button" hidden>Log this session</button>
-  <p class="note">Shorts on, if that helps you start. Your reward: coffee and a book or audiobook. No catching up if you miss a day.</p>
+  <p class="note">Shorts on! Coffee and a book afterwards. No catching up.</p>
  </section>
  <section class="panel"><h3>Recent sessions</h3><div id="fitnessHistory" class="stack"></div></section>
 </section>
@@ -1413,7 +1413,11 @@ function show(id) {
 
 document.querySelectorAll('[data-screen]').forEach(button => button.onclick = () => show(button.dataset.screen));
 document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => show(button.dataset.go));
-document.getElementById('toolbarTasks').onclick=()=>{document.getElementById('cabinetTaskSearch').value='';selectTaskFilter('all');show('all-tasks');};
+function openAllTasks(){
+  document.getElementById('cabinetTaskSearch').value='';
+  selectTaskFilter('all');show('all-tasks');
+}
+document.getElementById('toolbarTasks').onclick=openAllTasks;
 function safe(s){return String(s??'').replace(/[&<>\"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[m]||m))}function dateKey(d){const x=new Date(d);if(Number.isNaN(x.getTime()))return null;return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}const todayKey=()=>dateKey(new Date());
 
 function isWorkName(name) {
@@ -1606,4 +1610,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=admin-tasks-1" defer></script><script src="/calendar.js?v=welcome-agenda-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=admin-tasks-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=account-links-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=admin-tasks-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=admin-tasks-1" defer></script><script defer src="/find.js?v=admin-tasks-1"></script><script src="/daily-tools.js?v=phrases-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=clear-flow-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=account-links-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=admin-tasks-1" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=task-search-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=admin-tasks-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=account-links-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=admin-tasks-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=admin-tasks-1" defer></script><script defer src="/find.js?v=task-search-1"></script><script src="/daily-tools.js?v=phrases-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=task-search-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=account-links-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=admin-tasks-1" type="module"></script></body></html>

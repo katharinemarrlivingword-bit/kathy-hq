@@ -860,6 +860,22 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await page.locator('#all-tasks').getByText('Synthetic dated work',{exact:true}).count(),1);
  assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_local_inbox')),taskFixture);
  passed('One Tasks page shows Work then Personal, dated and undated tasks once; phone dates stay on one line');
+ // Global search must find a task even when the Tasks screen filters it out.
+ await page.locator('#hqTaskFilter').selectOption('work');
+ await page.locator('#cabinetTaskSearch').fill('Synthetic earlier work');
+ assert.equal(await page.locator('#cabinetHomeTaskPanel').isVisible(),false);
+ await page.locator('#findAll').fill('Synthetic undated personal');
+ const personalHit=page.locator('#findResults button').filter({hasText:'Synthetic undated personal'});
+ assert.equal(await personalHit.count(),1);
+ await personalHit.click();
+ assert.equal(await page.locator('#hqTaskFilter').inputValue(),'all');
+ assert.equal(await page.locator('#cabinetTaskSearch').inputValue(),'');
+ const foundTask=page.locator('#undated-home-tasks .tinyRow').filter({hasText:'Synthetic undated personal'});
+ assert.ok(await foundTask.isVisible());
+ assert.ok(await foundTask.evaluate(row=>row.classList.contains('foundEntry')));
+ assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_local_inbox')),taskFixture);
+ passed('Global search finds a filtered-out task, opens the correct record and resets the task filters without changing saved data');
+
  // Existing tasks: one title tap, all fields, optional diary, explicit save and text-only dictation.
  await page.locator('#toolbarTasks').click();
  const legacyTask=page.locator('#undated-work-tasks .tinyRow').filter({hasText:'Synthetic undated work'});

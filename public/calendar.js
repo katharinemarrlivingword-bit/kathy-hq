@@ -63,7 +63,7 @@ const loadTaskDiary = (() => {
       ? 'Connect Google Calendar to see your events.'
       : failed.length ? 'Could not load: ' + failed.map(calendar => calendar.name).join(', ') + '.' : '';
     target.region.classList.toggle('needs-attention', Boolean(message));
-    target.message.textContent = message ? message + ' Calendar settings are at the bottom of Personal.' : '';
+    target.message.textContent = message ? message + ' Calendar settings: gear on your picture.' : '';
     target.retry.hidden = !message;
   }
 

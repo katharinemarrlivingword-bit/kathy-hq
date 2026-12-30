@@ -478,6 +478,12 @@ function cabinetTaskInWeek(task, start, end) {
   return [cabinetTaskDue(task), taskDateKey(task.startDate)].some(key => key && key >= start && key < end);
 }
 
+// The same stored task may appear in the diary and Tasks; identify it by source, not title.
+function cabinetTaskIdentity(task) {
+  if(task.localItem?.id)return JSON.stringify(['local',task.localItem.id]);
+  return task.id&&task.projectId?JSON.stringify(['tick',task.projectId,task.id]):'';
+}
+
 function renderCabinetTaskLists() {
   const title = task => task.localItem?.title || task.title || '';
   const query = document.getElementById('cabinetTaskSearch').value.trim().toLocaleLowerCase();
@@ -1355,7 +1361,10 @@ function renderTasks(id, tasks, emptyText, weekDate) {
     card.append(fields);
     return card;
   });
-  if(id!=='tickInbox') cards.forEach((card,i)=>formatTaskRow(card,ordered[i],!!agendaDate||id==='cabinetHomeToday'||id==='focusTasks'||id==='homeTaskList'||id==='undatedWorkTasks'));
+  if(id!=='tickInbox') cards.forEach((card,i)=>{
+    card.dataset.taskIdentity=cabinetTaskIdentity(ordered[i]);
+    formatTaskRow(card,ordered[i],!!agendaDate||id==='cabinetHomeToday'||id==='focusTasks'||id==='homeTaskList'||id==='undatedWorkTasks');
+  });
   if (cards.length !== list.children.length || cards.some((card, index) => card !== list.children[index])) {
     list.replaceChildren(...cards);
   }

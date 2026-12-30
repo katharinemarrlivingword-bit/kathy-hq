@@ -47,12 +47,27 @@
     });
    }
   }
+  // Search the complete grouped task data rather than the currently filtered rows.
+  const groupedKeys=new Set();
+  for(const {key,items} of cabinetTaskGroups){
+   for(const task of items){
+    const identity=cabinetTaskIdentity(task);
+    const title=task.localItem?.title||task.title;
+    if(!identity||!title||groupedKeys.has(identity))continue;
+    groupedKeys.add(identity);
+    const date=taskDateKey(task.dueDate)||taskDateKey(task.startDate);
+    const when=date?compactTaskDate.format(new Date(date+'T12:00:00')):'Undated';
+    const type=(key==='work'?'Work':'Personal')+' task';
+    const extra=[date,task._projectName,task.localItem?.note,task.content,task.desc,task.description].filter(Boolean).join(' ');
+    add(type,title+' · '+when,extra,()=>{
+      openAllTasks();
+      const row=[...byId('all-tasks').querySelectorAll('[data-task-identity]')].find(e=>e.dataset.taskIdentity===identity);
+      point(row);
+    });
+   }
+  }
   for(const [type,selector,page] of [
    ['Month End Queries','#monthEndQueryList li','work'],
-   ['Personal Tasks','#all-home-tasks .tinyRow','all-home-tasks'],
-   ['Personal undated tasks','#undated-home-tasks .tinyRow','undated-home-tasks'],
-   ['Work undated tasks','#undated-work-tasks .tinyRow','undated-work-tasks'],
-   ['Work Tasks','#all-work-tasks .tinyRow','all-work-tasks'],
    ['Groceries','#groceriesItems li','shopping'],
    ['Done','#done .task','done'],
    ['Brain Bank','#parked .task','wishlist']
@@ -76,8 +91,12 @@
   }
   for(const task of document.querySelectorAll('#cabinetHomeToday .tinyRow')){
    const title=task.querySelector('.tinyInfo strong')?.textContent;
-   if(title&&![...document.querySelectorAll('#all-home-tasks .tinyInfo strong')].some(s=>s.textContent===title)){
-    add('Personal · Today',title,task.textContent,()=>{show('home');point(task)});
+   if(title&&!groupedKeys.has(task.dataset.taskIdentity)){
+    add('Today',title,task.textContent,()=>{
+      show('home');
+      const row=[...byId('cabinetHomeToday').querySelectorAll('.tinyRow')].find(e=>e.dataset.taskIdentity&&e.dataset.taskIdentity===task.dataset.taskIdentity);
+      point(row||task);
+    });
    }
   }
   for(const [i,r] of Object.entries(read('recipes'))){
@@ -110,7 +129,7 @@
    add('Cupboard',line,'',()=>{show('food');point(byId('cupboardItems'))});
   }
   const pages={home:'Personal',work:'Work',wishlist:'Inbox','all-tasks':'Tasks',food:'Meal Plans',shopping:'Groceries',fitness:'Fitness',literary:'Reading & writing',greek:'Everyday Greek','assistant-review':'Assistant suggestions',wardrobe:'Outfits','other-shopping':'Other Shopping',clients:'Clients',properties:'Properties',contractors:'Contractors',inspections:'Inspections',changeovers:'Changeovers',done:'Done'};
-  for(const [id,name] of Object.entries(pages))add('Page',name,'',()=>id==='wishlist'?document.querySelector('[data-screen=wishlist]').click():show(id));
+  for(const [id,name] of Object.entries(pages))add('Page',name,'',()=>id==='wishlist'?document.querySelector('[data-screen=wishlist]').click():id==='all-tasks'?openAllTasks():show(id));
   for(const button of document.querySelectorAll('.tiny-tab-bar [data-note-view]'))add('Page',button.textContent,'',()=>button.click());
   add('Page','Focus & rescue','',()=>show('focus'));
   add('Page','Month End Queries','',()=>show('month-end'));
