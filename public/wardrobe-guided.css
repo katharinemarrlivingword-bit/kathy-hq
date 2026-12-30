@@ -1,10 +1,10 @@
 #wardrobe .tiny-avatar-panel{display:grid;justify-items:center;gap:10px}
-.wardrobe-avatar-stage{position:relative;width:min(220px,100%);aspect-ratio:1/2;overflow:hidden;border:2px solid #e6b9ce;background:#fdf3e9;border-radius:18px}
+.wardrobe-avatar-stage{position:relative;width:min(220px,100%);aspect-ratio:var(--wardrobe-stage-ratio,.5);overflow:hidden;border:2px solid #e6b9ce;background:#fdf3e9;border-radius:18px}
 #wardrobeAvatarPhoto{width:100%;height:100%;object-fit:contain;display:block}
 #wardrobeAvatarPlaceholder{display:grid;height:100%;align-content:center;justify-items:center;gap:10px;text-align:center;padding:14px;color:#773452}
 #wardrobeAvatarPlaceholder img{width:94px;height:94px;border-radius:50%;object-fit:cover}
 #wardrobeAvatarLayers{position:absolute;inset:0;pointer-events:none}
-.wardrobe-layer{position:absolute;object-fit:contain;left:50%;transform:translateX(-50%);width:60%;height:30%}
+.wardrobe-layer{position:absolute;object-fit:contain;left:50%;transform:translateX(-50%) scale(var(--wardrobe-fit-scale,1));width:60%;height:30%}
 .wardrobe-layer[data-category="Top"]{top:21%;height:30%;width:65%}.wardrobe-layer[data-category="Bottom"]{top:45%;height:45%;width:58%}
 .wardrobe-layer[data-category="Dress"]{top:21%;height:65%;width:67%}.wardrobe-layer[data-category="Outerwear"]{top:19%;height:37%;width:74%}
 .wardrobe-layer[data-category="Shoes"]{bottom:0;height:12%;width:58%}.wardrobe-layer[data-category="Jewellery"]{top:15%;height:17%;width:30%}
@@ -18,3 +18,8 @@ html.tiny-dopamine body .app.app.app .wardrobe-chips button[aria-pressed=true]{b
 #wardrobeItemForm h4{font-size:15px;color:#744060;margin:4px 0;font-weight:800}
 #wardrobeCutoutPreview{background:repeating-conic-gradient(#eee5db 0% 25%,#fff9ef 0% 50%) 50% / 18px 18px}
 .wardrobe-manage{display:flex;flex-wrap:wrap;gap:5px}.wardrobe-manage button{flex:1 1 auto}
+
+#wardrobePreviewSizeRow[hidden]{display:none!important}
+#wardrobePreviewSizeRow{display:grid;grid-template-columns:auto minmax(0,1fr) 46px;align-items:center;gap:8px;max-width:360px;width:100%;font-size:14px;color:#473b41}
+#wardrobePreviewSize{width:100%;min-width:0;accent-color:#087f72;padding:0!important}
+#wardrobePreviewSizeValue{font-variant-numeric:tabular-nums;text-align:right}

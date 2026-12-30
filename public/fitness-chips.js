@@ -1,8 +1,8 @@
-/* Make frequent activities and durations direct, native button choices.
+/* Make frequent activities, durations and Greek learning topics direct button choices.
    Keep the existing selects as the fitness controller's source of truth. */
 (()=>{
  const page=document.getElementById('fitness'),q=id=>document.getElementById(id),choices=[];
- for(const [id,label,groupId] of [['fitnessActivity','Activity','fitnessActivityChoices'],['fitnessDuration','Time','fitnessDurationChoices'],['fitnessManualActivity','Activity completed','fitnessManualChoices']]){
+ for(const [id,label,groupId] of [['fitnessActivity','Activity','fitnessActivityChoices'],['fitnessDuration','Time','fitnessDurationChoices'],['fitnessManualActivity','Activity completed','fitnessManualChoices'],['greekCategory','Greek topic','greekTopicChoices']]){
   const select=q(id),group=document.createElement('div');group.id=groupId;group.className='fitness-choice-chips';group.setAttribute('role','group');group.setAttribute('aria-label',label);
   const buttons=[];
   for(const option of select.options){

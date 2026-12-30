@@ -333,6 +333,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await goTab('[data-screen=home]');
  await goTab('.tiny-tab-bar [data-screen=wardrobe]');
  const photo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAgCAIAAACHPC9vAAAAJ0lEQVR4nGO8E1rLQA3ARBVTRg0aNWjUoFGDRg0aNWjUoFGDBtwgAH7TAe6LXSOnAAAAAElFTkSuQmCC','base64');
+ const garment=Buffer.from(await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=160;canvas.height=200;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,160,200);ctx.fillStyle='#c11661';ctx.fillRect(45,28,70,145);ctx.fillRect(26,35,108,38);return canvas.toDataURL('image/png').split(',')[1]}),'base64');
  const beforeAvatar=await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1'));
  await page.locator('#wardrobeAvatarInput').setInputFiles({name:'synthetic-avatar.png',mimeType:'image/png',buffer:photo});
  await page.locator('#wardrobeAvatarPhoto').waitFor({timeout:5000});
@@ -346,7 +347,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
    await page.locator('#wardrobeName').fill(name);
    await page.locator('#wardrobeCategoryChips button[data-category='+JSON.stringify(category)+']').click();
    if(withPhoto){
-     await page.locator('#wardrobePhoto').setInputFiles({name:'synthetic-swatch.png',mimeType:'image/png',buffer:photo});
+     await page.locator('#wardrobePhoto').setInputFiles({name:'synthetic-swatch.png',mimeType:'image/png',buffer:garment});
      await page.locator('#wardrobePhotoPreview').waitFor({timeout:5000});
      assert.match(await page.locator('#wardrobePhotoPreview').getAttribute('src'),/^data:image\/jpeg;base64,/);
    }
@@ -374,6 +375,21 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await goTab('[data-screen=home]');
  await goTab('.tiny-tab-bar [data-screen=wardrobe]');
  passed('Photo catalog compresses a synthetic image locally, filters items, and keeps wardrobe out of Inbox');
+ await page.locator('#wardrobeAvatarInput').setInputFiles({name:'synthetic-avatar.png',mimeType:'image/png',buffer:photo});
+ await page.locator('#wardrobeAvatarPhoto').waitFor({state:'visible'});
+ await waitForSaved(()=>document.getElementById('wardrobeAvatarStage').style.getPropertyValue('--wardrobe-stage-ratio')==='0.75');
+ await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).getByRole('button',{name:'Add '+shirt+' to outfit'}).click();
+ assert.ok(await page.locator('#wardrobeAvatarLayers img[data-category=Top]').isVisible());
+ assert.ok(await page.locator('#wardrobePreviewSizeRow').isVisible());
+ const beforeFit=await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1'));
+ await page.locator('#wardrobePreviewSize').fill('115');
+ assert.equal(await page.locator('#wardrobeAvatarLayers').evaluate(el=>el.style.getPropertyValue('--wardrobe-fit-scale')),'1.15');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1')),beforeFit);
+ await page.locator('#wardrobeClear').click();
+ assert.ok(!(await page.locator('#wardrobePreviewSizeRow').isVisible()));
+ page.once('dialog',dialog=>dialog.accept());await page.locator('#wardrobeAvatarRemove').click();
+ passed('Clothing cutout falls on the device-only avatar frame; simple preview size does not change saved wardrobe data');
+
  await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).getByRole('button',{name:'Add '+shirt+' to outfit'}).click();
  assert.ok(await page.locator('#wardrobeBoard').getByText(shirt,{exact:true}).isVisible());
  await page.locator('#wardrobeBoard button').click();
@@ -443,11 +459,11 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1')),beforeFocus);
  passed('Home focus timer starts by choice, pauses, resumes across screens, and never changes saved tasks');
  await goTab('.tiny-tab-bar [data-screen=greek]');
- await page.locator('#greekCategory').selectOption('Property work');
+ await page.locator('#greekTopicChoices').getByRole('button',{name:'Property work',exact:true}).click();
  assert.equal(await page.locator('#greekCard').innerText(),'πόρτα');
  await page.locator('#greekReveal').click();assert.equal(await page.locator('#greekAnswer').innerText(),'Door');
  await page.locator('#greekNext').click();assert.equal(await page.locator('#greekCard').innerText(),'κλειδί');
- await page.locator('#greekCategory').selectOption('Shopping');
+ await page.locator('#greekTopicChoices').getByRole('button',{name:'Shopping',exact:true}).click();
  assert.equal(await page.locator('#greekCard').innerText(),'πατάτες');
  await page.locator('#greekLetters').click();assert.ok(!(await page.locator('#greekCategoryRow').isVisible()));
  await page.locator('#greekWords').click();assert.equal(await page.locator('#greekCard').innerText(),'πατάτες');
@@ -590,7 +606,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#fitnessPause').click();await page.locator('#fitnessStop').click();await page.locator('#fitnessLog').click();
  passed('Fitness shorter option, pause, resume and explicit logging work on phone viewport');
  // Review explicitly selected vocabulary, independently of normal deck and actual speech.
- await goTab('[data-screen=greek]');await page.locator('#greekCategory').selectOption('Shopping');
+ await goTab('[data-screen=greek]');await page.locator('#greekTopicChoices').getByRole('button',{name:'Shopping',exact:true}).click();
  await page.locator('#greekRemember').click();
  await page.locator('#greekNext').click();
  assert.notEqual(await page.locator('#greekCard').innerText(),'πατάτες');
@@ -1267,10 +1283,20 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  passed('Ingredients-only draft recovery works, older recipes retain their full editor and meal plans/shopping are unchanged');
  // Work against the fake list only; never send grocery writes to TickTick.
+ const fakeTickMatch=url=>url.hostname==='127.0.0.1'&&url.pathname==='/.netlify/functions/ticktick-api';
+ const fakeGroceryTitles=['2 onions','1 litre milk','2 eggs'];
+ await page.route(fakeTickMatch,async route=>{
+   const path=new URL(route.request().url()).searchParams.get('path');
+   if(route.request().method()!=='GET')return route.abort();
+   const result=path==='/project'?[{id:'synthetic-groceries',name:'Groceries'}]:path==='/project/synthetic-groceries/data'?{tasks:fakeGroceryTitles.map((title,i)=>({id:'synthetic-grocery-'+i,projectId:'synthetic-groceries',title,status:0}))}:path==='/project/inbox/data'?{tasks:[]}:null;
+   if(result===null)return route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({error:'Synthetic reads only'})});
+   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result)});
+ });
  const groceryBefore=await page.evaluate(()=>({weeks:structuredClone(notesFoodActions.read('weeks')),shopping:structuredClone(notesFoodActions.read('shopping')),recipes:structuredClone(notesFoodActions.read('recipes'))}));
  const stubGroceries=async()=>{
    await goTab('[data-screen=shopping]');
-   await page.evaluate(async()=>{await loadTickTick();showTickTickGroceries('connected','synthetic-groceries',['2 onions','1 litre milk','2 eggs']);});
+   await page.evaluate(()=>loadTickTick());
+   await waitForSaved(()=>tickTickGroceries.status==='ready'&&tickTickGroceries.projectId==='synthetic-groceries');
  };
  await stubGroceries();
  const onionRow=page.locator('#groceriesItems li[data-grocery-key="amount::onion"]');
@@ -1296,6 +1322,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.deepEqual(await page.evaluate(()=>tickTickGroceries.items),['2 onions','1 litre milk','2 eggs']);
  assert.deepEqual(await page.evaluate(()=>({weeks:notesFoodActions.read('weeks'),shopping:notesFoodActions.read('shopping'),recipes:notesFoodActions.read('recipes')})),groceryBefore);
  passed('Groceries file immediately, merge singular and plural quantities, edit the original note without duplicates, retain check/undo and leave the remote list and meal plans untouched');
+ await page.unroute(fakeTickMatch);await page.evaluate(()=>loadTickTick());
  await goTab('[data-screen=home]');await goTab('[data-screen=food]');
  assert.ok(await page.locator('#saturdayMeals').isVisible());
  assert.match(await page.locator('#saturdayDate').innerText(),/Saturday/);
@@ -1622,7 +1649,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Calendar tab is removed, Google Calendar remains, and two available tasks start unselected');
  await goTab('[data-screen=greek]');
  await page.locator('#greekWords').click();
- await page.locator('#greekCategory').selectOption('');
+ await page.locator('#greekTopicChoices').getByRole('button',{name:'All everyday words',exact:true}).click();
  // The speech reference is captured on app load; check authored syllable cue and slow button.
  await page.locator('#greekSlow').click();
  assert.match(await page.locator('#greekSyllables').innerText(),/πα.*τά.*τες/);

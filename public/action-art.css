@@ -50,7 +50,7 @@ html.tiny-dopamine body .app.app.app #lifeFlow .tiny-flow-picture-grid button:no
 html.tiny-dopamine:not(.tiny-custom-art) body .app.app.app :is(button,summary).tiny-picture-action::before{content:var(--art-icon,"→");display:grid;place-items:center;aspect-ratio:3/1;background:#ffeee2;font-size:clamp(28px,6vw,42px);line-height:1;color:#087f72}
 html.tiny-dopamine:not(.tiny-custom-art) body .app.app.app #greekLookupPanel[open]>summary.tiny-picture-action::before{display:none}
 html.tiny-dopamine:not(.tiny-custom-art) body .app.app.app button:is(.tiny-field-dictate[aria-pressed=false],.tiny-mic-short:not([aria-pressed=true]),.tiny-mic-action)::before{content:"🎙";display:grid;place-items:center;font-size:24px;line-height:40px;color:#073d38;background:#d3fcf4}
-#tinyPictureSettings[hidden],#tinyPictureRemove[hidden],#fitness select[hidden]{display:none!important}
+#tinyPictureSettings[hidden],#tinyPictureRemove[hidden],#fitness select[hidden],#greek select[hidden]{display:none!important}
 .tiny-artwork-picker{position:relative;display:grid;place-items:center;min-height:44px;background:#d2f3e9;color:#17463c;border:2px solid #087f72;border-radius:12px;font-weight:700;cursor:pointer}
 .tiny-artwork-picker input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.tiny-artwork-picker:focus-within{outline:3px solid #195ca2;outline-offset:3px}
 .fitness-choice-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px;min-width:0}

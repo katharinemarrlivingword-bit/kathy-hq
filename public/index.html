@@ -568,14 +568,14 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=search-fitness-1"><link rel="stylesheet" href="/action-art.css?v=3"><style id="tiny-field-dictation">
+</style><link rel="stylesheet" href="/note-tabs.css?v=search-fitness-1"><link rel="stylesheet" href="/action-art.css?v=4"><style id="tiny-field-dictation">
 .tiny-dictation-controls{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;min-width:0;margin:3px 0 6px}
 .tiny-dictation-controls[hidden],input[hidden]+.tiny-dictation-controls,label[hidden]+.tiny-dictation-controls,.tiny-field-voice-status[hidden]{display:none!important}
 button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width:auto;flex:none;white-space:nowrap}
 .tiny-field-voice-status{font-size:.82rem;min-width:0;overflow-wrap:anywhere}
 .cabinet-search .tiny-dictation-controls{margin:0}
 .crm-optional-details>summary{cursor:pointer;font-weight:650;padding:8px 0}.crm-optional-details>.stack{margin-top:8px}.crm-linked-properties{overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="/saturday-meals.css?v=3"><link rel="stylesheet" href="/wardrobe-guided.css?v=1"></head><body><div class="app">
+</style><link rel="stylesheet" href="/saturday-meals.css?v=3"><link rel="stylesheet" href="/wardrobe-guided.css?v=2"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
@@ -1227,9 +1227,10 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
    <div id="wardrobeAvatarPlaceholder"><img src="/images/tiny/dopamine-avatar.jpg" alt="Kathy’s existing portrait"><strong>Add your full-body avatar</strong></div>
    <div id="wardrobeAvatarLayers" aria-label="Approximate selected garment layout"></div>
   </div>
-  <label class="wardrobe-photo-button">Choose avatar photo<input type="file" id="wardrobeAvatarInput" accept="image/*"></label>
+  <label id="wardrobePreviewSizeRow" hidden>Preview size <input id="wardrobePreviewSize" type="range" min="75" max="125" value="100" step="5" aria-label="Clothing preview size"><output id="wardrobePreviewSizeValue">100%</output></label>
+  <label class="wardrobe-photo-button">Choose full-length photo<input type="file" id="wardrobeAvatarInput" accept="image/*"></label>
   <button type="button" id="wardrobeAvatarRemove" hidden>Remove avatar</button>
-  <p id="wardrobeAvatarStatus" role="status" class="note">Device-only photo. Layout preview, not a fit simulation.</p>
+  <p id="wardrobeAvatarStatus" role="status" class="note">Use a full-length, front-facing photo. Kept on this device.</p>
   <button type="button" id="wardrobeAddClothes" class="action-button">+ Add clothes</button>
  </section>
  <details id="wardrobeItemEditor" class="panel">
@@ -1658,4 +1659,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=house-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=rolling-shopping-1" defer></script><script src="/saturday-meals-rules.js?v=2" defer></script><script src="/saturday-meals.js?v=3" defer></script><script src="/backup.js?v=saturday-2" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=house-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=search-fitness-1" defer></script><script defer src="/find.js?v=saturday-1"></script><script src="/daily-tools.js?v=private-art-1" defer></script><script src="/fitness-chips.js?v=1" defer></script><script src="/private-artwork.js?v=1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=illustrated-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=guided-1" defer></script><script src="/wardrobe.js?v=guided-1" defer></script><script src="/wardrobe-avatar.js?v=1" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=illustrated-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=saturday-2" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=house-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=rolling-shopping-1" defer></script><script src="/saturday-meals-rules.js?v=2" defer></script><script src="/saturday-meals.js?v=3" defer></script><script src="/backup.js?v=saturday-2" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=house-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=search-fitness-1" defer></script><script defer src="/find.js?v=saturday-1"></script><script src="/daily-tools.js?v=private-art-1" defer></script><script src="/fitness-chips.js?v=2" defer></script><script src="/private-artwork.js?v=1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=illustrated-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=guided-1" defer></script><script src="/wardrobe.js?v=guided-1" defer></script><script src="/wardrobe-avatar.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=illustrated-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=saturday-2" type="module"></script></body></html>
