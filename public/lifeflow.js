@@ -3,7 +3,7 @@
   const q=id=>document.getElementById(id);
   const R=TinyLifeRules, root=q('lifeFlow'), content=q('lifeContent');
   const storageKey='tiny_lifeflow_day_v1';
-  const labels=['Get your bearings','Choose your priorities','A little time for you','See how today fits','Tidy your thoughts and messages','Ready for your day','Evening wind-down','Day closed'];
+  const labels=['','What matters most?','A little time for you','Fit priorities around your appointments','Clear your head','Ready for your day','Evening wind-down','Day closed'];
   const activityLinks=[['Greek','greek'],['Reading','literary'],['Outfits','wardrobe'],['Writing','writing']];
   let state, storageFailed=false;
   function reset(){
@@ -21,8 +21,8 @@
   const el=(tag,text,className)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(className)e.className=className;return e};
   const note=text=>content.append(el('p',text,'note'));
   const button=(label,action)=>{const b=el('button',label,'secondary-action');b.type='button';b.onclick=action;return b};
-  function links(entries){
-    const row=el('div','','tiny-choice-row');
+  function links(entries,style=''){
+    const row=el('div','','tiny-choice-row'+(style?' '+style:''));
     for(const [label,action] of entries)row.append(button(label,action));content.append(row);
   }
   const go=id=>()=>show(id);
@@ -39,12 +39,10 @@
     if(a.status==='loading'){note('Loading available calendars…');return}
     if(a.status==='unavailable'){note('Calendar unavailable. The diary may not be complete.');return}
     if(a.status==='partial'||a.missing.length)note('Some calendars are unavailable. Check your other commitments before planning.'+(a.missing.length?' Missing: '+a.missing.join(', ')+'.':''));
-    if(!a.events.length){note('No appointments in the calendars Tiny could load.');return}
-    note(a.events.length+' appointment'+(a.events.length===1?'':'s')+' in the complete agenda below.');
+
   }
-  function headings(title,description){content.append(el('h4',title),el('p',description,'note'))}
   function selection(items){
-    return state.draft===null?items.slice(0,2).map(t=>t.id):state.draft;
+    return R.prioritySelection(items,state.draft);
   }
   function priorityCard(item,selected){
     const label=el('label','','life-priority'), input=el('input');input.type='checkbox';input.checked=selected.includes(item.id);
@@ -59,8 +57,7 @@
   }
   function priorityStep(){
     const items=tasks(),selected=selection(items);
-    headings('What matters most?','Tiny suggests up to two based on deadlines and existing task priority. Change them if you prefer.');
-    if(!items.length){note('No dated open tasks are available in Tiny right now. You can pass or check your task lists.');links([['Personal tasks',go('all-home-tasks')],['Work tasks',go('all-work-tasks')]]);return}
+    if(!items.length){note('No tasks due today.');links([['Personal tasks',go('all-home-tasks')],['Work tasks',go('all-work-tasks')]]);return}
     // Keep confirmed/draft choices at the top even if the source order changes.
     const top=[...new Set([...items.filter(t=>selected.includes(t.id)),...items.slice(0,3)])];
     for(const item of top)content.append(priorityCard(item,selected));
@@ -69,12 +66,12 @@
       for(const item of items.filter(t=>!top.includes(t)))more.append(priorityCard(item,selected));
       content.append(more);
     }
-    note('Only the priorities you confirm can prompt an in-app deadline reminder.');
+
   }
   function confirmedItems(){return state.confirmed.map(id=>({id,item:tasks().find(t=>t.id===id)}))}
   function prioritySummary(){
     const selected=confirmedItems();
-    if(!selected.length){note('No priorities confirmed yet.');return}
+    if(!selected.length){note('No priorities selected.');return}
     list(selected.map(({item})=>item?item.title:'A chosen task is no longer in today’s available list. Check its status.'));
   }
   function planFields(entry){
@@ -93,7 +90,6 @@
     fields.append(d,c);section.append(fields);content.append(section);
   }
   function plan(){
-    headings('Fit priorities around your appointments','Nothing is booked or moved automatically. Choose how long your task might take.');
     const a=agenda(),selected=confirmedItems();
     if(state.reviewed!==null&&a.status==='connected'&&state.reviewed!==R.agendaVersion(a.events))note('Your available calendar has changed since your last review. Check today’s plan again.');
     agendaView();
@@ -103,11 +99,11 @@
     const suggestions=R.slots(tasks(),state,a,new Date());
     if(a.status!=='connected'||a.missing.length||a.events.some(e=>e.allDay))note('I cannot reliably suggest free time: check missing calendars or all-day events first.');
     else{
-      note('Possible times between 08:00 and 18:00, protecting 12:00–13:00 for lunch and allowing 15 minutes either side of appointments. Check travel and other breaks before using these.');
+      if(suggestions.length)note('Suggested times · lunch and 15-minute buffers protected');
       if(suggestions.length)list(suggestions.map(s=>fmt(s.start)+'–'+fmt(s.end)+' · '+tasks().find(t=>t.id===s.id).title));
       if(suggestions.length<selected.filter(e=>e.item).length)note('Not every priority fits the remaining time. Consider a shorter task, a new finish-by time or a break.');
     }
-    note('Finish-by times trigger a reminder here only, not a notification when Tiny is closed.');
+
   }
   function refreshReminder(){
     ensureDay();
@@ -120,37 +116,36 @@
     ensureDay();refreshReminder();content.replaceChildren();
     q('lifePause').textContent=state.paused?'Resume':'Pause';
     q('lifeActions').hidden=state.paused;
-    q('lifeProgress').textContent=state.paused?'Paused. Your progress is kept on this device.':labels[state.step];
+    q('lifeProgress').textContent=state.paused?'Paused':labels[state.step];
+    q('lifeProgress').hidden=!state.paused&&!labels[state.step];
     q('lifeStorage').textContent=storageFailed?'Could not save your progress on this device.': '';
     q('lifeBack').hidden=state.step===0;
+    q('lifeRescue').hidden=state.step===2&&!state.paused;
     q('lifePass').hidden=state.step>=5;
-    q('lifeNext').textContent=state.step===1?'Confirm priorities':state.step===3?'Plan reviewed':state.step===5?'Wind down later':state.step===6?'Close my day':state.step===7?'Review again':'Continue';
+    q('lifeNext').textContent=state.step===0?'Choose priorities':state.step===1?'Confirm priorities':state.step===3?'Plan reviewed':state.step===5?'Wind down later':state.step===6?'Close my day':state.step===7?'Review again':'Continue';
     if(state.paused){note('Take your time. Nothing has been marked done.');return}
     switch(state.step){
       case 0:
-        headings('Let’s get your bearings, Kathy.','Check today’s appointments and tasks just below. Then we can choose what matters most.');
         agendaView();
-        note(tasks().length+' open task'+(tasks().length===1?'':'s')+' due or scheduled today (including overdue). Only available tasks are counted.');
         break;
       case 1: priorityStep();break;
       case 2:
-        headings('A little time for you','Before getting dressed, choose something enjoyable or pass.');
-        links([...activityLinks.map(([label,id])=>[label,go(id)]),['Brain dump',brainDump]]);
+        links(activityLinks.map(([label,id])=>[label,go(id)]),'life-enjoyable');
+        links([['Focus & rescue',go('focus')],['Brain dump',brainDump]],'life-calm');
         break;
       case 3: plan();break;
       case 4:
-        headings('Clear your head','Review one thought, note or suggestion at a time. Leave anything else for later.');
         links([['Review Inbox',reviewInbox],['Brain dump',brainDump],['All notes',noteView('[data-note-view="all"]')],['Assistant suggestions',go('assistant-review')],['Clients',go('clients')]]);
         break;
       case 5:
-        headings('You can get on with your day.','Your priorities, not every task, are what matter most.');
+        note('One thing at a time, Kathy.');
         prioritySummary();links([['Personal tasks',go('all-home-tasks')],['Work tasks',go('all-work-tasks')],['Review priorities',()=>jump(1)]]);
         break;
       case 6:
-        headings('Let’s close the day gently','Anything forgotten, still important or needed tomorrow? Record it or leave it for another day.');
+        note('Let’s close the day gently.');
         prioritySummary();links([['Brain dump',brainDump],['Check Waiting for',go('waiting-for')],['Tomorrow’s outfit',go('wardrobe')],['Notes',noteView('[data-note-view="all"]')]]);
-        note('Closing your day never completes, moves or deletes tasks.');break;
-      case 7: headings('Day closed.','You can come back whenever you need. A small achievement counts.');break;
+        break;
+      case 7: note('A small achievement counts.');break;
     }
   }
   q('lifePause').onclick=()=>{state.paused=!state.paused;save();render()};

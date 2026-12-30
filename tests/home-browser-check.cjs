@@ -447,7 +447,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  const clientCard=page.locator('#clients details[data-record="client-sample"]');
  if(await clientCard.getAttribute('open')===null)await clientCard.locator('> summary').click();
  assert.ok(await clientCard.getByText('Call Sample Client about a quote',{exact:true}).isVisible());
- await clientCard.getByRole('button',{name:'+ Linked note',exact:true}).click();
+ await clientCard.getByRole('button',{name:'+ New note',exact:true}).click();
  assert.equal(await page.locator('#simpleNoteLink').inputValue(),'client-sample');
  await page.locator('#simpleNoteText').fill('Another synthetic client update');
  await page.locator('#simpleNoteComposer [data-simple-file=client-note]').click();
@@ -459,7 +459,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await goTab('[data-screen=contractors]');
  const linkedContractor=page.locator('#contractors details[data-record="supplier-sample"]');
  if(await linkedContractor.getAttribute('open')===null)await linkedContractor.locator('> summary').click();
- await linkedContractor.getByRole('button',{name:'+ Linked note',exact:true}).click();
+ await linkedContractor.getByRole('button',{name:'+ New note',exact:true}).click();
  assert.equal(await page.locator('#simpleNoteLink').inputValue(),'supplier-sample');
  await page.locator('#simpleNoteText').fill('Synthetic contractor shortcut note');
  await page.locator('#simpleNoteClose').click();
@@ -722,8 +722,8 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Fitness suggests different logged-history activities and a gentle choice without starting or saving a session');
  // Test major section entry points and every contextual destination at phone and desktop sizes.
  const groupTabs={
-   home:['all-home-tasks','undated-home-tasks','calendar','waiting-for','focus','fitness','literary','greek','wardrobe','food','recipes','shopping','other-shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
-   work:['all-work-tasks','undated-work-tasks','calendar','waiting-for','focus','clients','contractors','properties','inspections','changeovers','month-end','done','note:work-reference','note:client','note:supplier'],
+   home:['all-home-tasks','undated-home-tasks','waiting-for','focus','fitness','literary','greek','wardrobe','food','recipes','shopping','other-shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
+   work:['all-work-tasks','undated-work-tasks','waiting-for','focus','clients','contractors','properties','inspections','changeovers','month-end','done','note:work-reference','note:client','note:supplier'],
    inbox:['assistant-review','waiting-for','focus','note:brain-dump'],
    notes:['focus','note:personal','note:brain-dump','note:writing','note:work-reference','note:client','note:supplier','note:bank']
  };
@@ -778,7 +778,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
    publishTinyLifeAgenda(today,'connected',[{title:'Synthetic home appointment',source:'Home',start:today+'T09:00:00',end:today+'T10:00:00',allDay:false},{title:'Synthetic Mick appointment',source:"Mick's Work",start:today+'T11:00:00',end:today+'T11:30:00',allDay:false}]);
    return {local:localStorage.getItem('kathy_local_inbox'),food:localStorage.getItem('kathy_food_planning_v1')};
  });
- assert.match(await page.locator('#lifeContent').innerText(),/complete agenda below/);
+ assert.doesNotMatch(await page.locator('#lifeContent').innerText(),/complete agenda below|open tasks due|Get your bearings/i);
  assert.doesNotMatch(await page.locator('#lifeContent').innerText(),/Synthetic home appointment|Synthetic Mick appointment/);
  assert.ok(await page.locator('#cabinetHomeToday').getByText('Synthetic shopping',{exact:true}).isVisible());
  assert.ok(await page.locator('#cabinetHomeToday').getByText('Synthetic work call',{exact:true}).isVisible());
@@ -795,24 +795,24 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  if(!(await workChoice.isVisible()))await page.locator('#lifeContent summary').click();
  if(!(await workChoice.locator('input').isChecked()))await workChoice.locator('input').click();
  assert.ok(await priority.locator('input').isChecked());assert.ok(await workChoice.locator('input').isChecked());
- await page.locator('#lifeNext').click();assert.match(await page.locator('#lifeContent').innerText(),/Before getting dressed/);
- await page.locator('#lifePass').click();assert.match(await page.locator('#lifeContent').innerText(),/Fit priorities/);
+ await page.locator('#lifeNext').click();assert.equal(await page.locator('#lifeProgress').innerText(),'A little time for you');assert.ok(await page.locator('.life-enjoyable').getByRole('button',{name:'Greek',exact:true}).isVisible());assert.ok(await page.locator('.life-calm').getByRole('button',{name:'Brain dump',exact:true}).isVisible());
+ await page.locator('#lifePass').click();assert.match(await page.locator('#lifeProgress').innerText(),/Fit priorities/);
  await page.getByLabel('Finish by time for Synthetic shopping').fill('00:00');
  assert.match(await page.locator('#lifeReminder').innerText(),/Synthetic shopping/);
  assert.doesNotMatch(await page.locator('#lifeReminder').innerText(),/Synthetic ordinary task/);
- await page.locator('#lifeNext').click();assert.match(await page.locator('#lifeContent').innerText(),/Clear your head/);
+ await page.locator('#lifeNext').click();assert.match(await page.locator('#lifeProgress').innerText(),/Clear your head/);
  await page.locator('#lifeRescue').click();
  await page.locator('#guideBreather').click();assert.match(await page.locator('#guideSuggestion').innerText(),/okay to stop/);
  await page.locator('#guideTen').click();assert.match(await page.locator('#guideSuggestion').innerText(),/Synthetic shopping/);
- await page.locator('#lifeFocusReplan').click();assert.match(await page.locator('#lifeContent').innerText(),/Fit priorities/);
+ await page.locator('#lifeFocusReplan').click();assert.match(await page.locator('#lifeProgress').innerText(),/Fit priorities/);
  await page.evaluate(()=>publishTinyLifeAgenda(todayKey(),'connected',[{title:'Changed appointment',source:'Home',start:todayKey()+'T13:00:00',end:todayKey()+'T14:00:00',allDay:false}]));
  await page.locator('#lifeReplan').click();assert.match(await page.locator('#lifeContent').innerText(),/calendar has changed/);
  await page.locator('#lifePause').click();assert.equal(await page.locator('#lifePause').innerText(),'Resume');
  await page.reload();await page.waitForSelector('html.tiny-dopamine');
  assert.equal(await page.locator('#lifePause').innerText(),'Resume');
- await page.locator('#lifePause').click();assert.match(await page.locator('#lifeContent').innerText(),/Fit priorities/);
+ await page.locator('#lifePause').click();assert.match(await page.locator('#lifeProgress').innerText(),/Fit priorities/);
  await page.locator('#lifeEvening').click();assert.match(await page.locator('#lifeContent').innerText(),/Tomorrow’s outfit/);
- await page.locator('#lifeNext').click();assert.match(await page.locator('#lifeContent').innerText(),/Day closed/);
+ await page.locator('#lifeNext').click();assert.match(await page.locator('#lifeProgress').innerText(),/Day closed/);
  const lifeSavedAfter=await page.evaluate(()=>({local:localStorage.getItem('kathy_local_inbox'),food:localStorage.getItem('kathy_food_planning_v1')}));
  assert.deepEqual(lifeSavedAfter,lifeSavedBefore);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
@@ -1445,6 +1445,76 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(createdClient.fields.Type,'Tenant');assert.equal(createdClient.fields.Country,undefined);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  passed('Dropdowns support existing and new values, property selection fills the property name, and optional fields remain optional on new accounts');
+ // New UI checks use only fake, local records.
+ assert.equal(await page.locator('.tiny-tab-bar [data-screen="calendar"]').count(),0);
+ assert.equal(await page.locator('.google-calendar-link').getAttribute('href'),'https://calendar.google.com/');
+ await page.locator('[data-nav-root=home]').click();
+ // Use a deterministic small task snapshot, without editing any task.
+ await page.evaluate(()=>{
+   localStorage.removeItem('tiny_lifeflow_day_v1');
+   window.dispatchEvent(new StorageEvent('storage',{key:'tiny_lifeflow_day_v1'}));
+   tinyLifeTaskSnapshot={day:todayKey(),items:[{id:'priority-a',title:'First example',group:'Home',due:todayKey(),priority:0},{id:'priority-b',title:'Second example',group:'Work',due:todayKey(),priority:0}]};
+   document.dispatchEvent(new Event('tiny-life-tasks'));
+ });
+ await page.locator('#lifeNext').click();
+ assert.equal(await page.locator('#lifeContent input[type=checkbox]').count(),2);
+ assert.equal(await page.locator('#lifeContent input:checked').count(),0);
+ await page.locator('#lifeContent input').first().check();
+ assert.equal(await page.locator('#lifeContent input:checked').count(),1);
+ passed('Calendar tab is removed, Google Calendar remains, and two available tasks start unselected');
+ await goTab('[data-screen=greek]');
+ await page.locator('#greekWords').click();
+ await page.locator('#greekCategory').selectOption('');
+ // The speech reference is captured on app load; check authored syllable cue and slow button.
+ await page.locator('#greekSlow').click();
+ assert.match(await page.locator('#greekSyllables').innerText(),/πα.*τά.*τες/);
+ await page.locator('#greekKeepPhrase').click();
+ assert.equal(await page.locator('#greekKeepPhrase').getAttribute('aria-pressed'),'true');
+ if(!(await page.locator('#greekPhraseBank').evaluate(node=>node.open)))await page.locator('#greekPhraseBank > summary').click();
+ assert.ok(await page.locator('#greekSavedPhrases').getByText('πατάτες',{exact:true}).isVisible());
+ await page.locator('#greekRequestInput').fill('Can I pay by card?');
+ await page.locator('#greekRequestForm').getByRole('button',{name:'Find phrase'}).click();
+ assert.equal(await page.locator('#greekCard').innerText(),'Μπορώ να πληρώσω με κάρτα;');
+ await page.locator('#greekKeepPhrase').click();
+ await page.locator('#greekRequestInput').fill('Synthetic unknown phrase');
+ await page.locator('#greekRequestForm').getByRole('button',{name:'Find phrase'}).click();
+ assert.match(await page.locator('#greekRequestStatus').innerText(),/No translation/);
+ assert.ok(await page.locator('#greekSavedPhrases').getByText('Synthetic unknown phrase',{exact:true}).isVisible());
+ await page.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;});
+ await page.locator('#greekSpeak').click();
+ assert.ok(await page.locator('#greekManual').isVisible());
+ await page.locator('#greekManualInput').fill('Μπορώ να πληρώσω με κάρτα;');
+ await page.locator('#greekManualCheck').click();
+ assert.match(await page.locator('#greekPracticeStatus').innerText(),/expected word/);
+ passed('Greek slow cue, bank, local phrase lookup, pending request and no-microphone keyboard fallback work');
+ await page.locator('[data-nav-root=work]').click();
+ await page.evaluate(()=>{
+   const n={title:'Synthetic existing attachment',lines:[{text:'Original note body',style:'text',checked:false}],pinned:false,edited:Date.now(),category:'personal'};
+   notesFoodActions.update('notes',{...notesFoodActions.read('notes'),'attachment-fixture':n},document.createElement('p'),'test fixture');
+ });
+ const beforeAttach=await page.evaluate(()=>structuredClone(notesFoodActions.read('notes')['attachment-fixture']));
+ const attachAccount=async(group,id)=>{
+   await goTab('[data-screen='+group+']');
+   const card=page.locator('#'+group+' .crm-card[data-record="'+id+'"]');
+   if(!(await card.evaluate(node=>node.open)))await card.locator(':scope > summary').click();
+   await card.getByText('Attach existing note',{exact:true}).click();
+   await card.getByRole('combobox',{name:'Select existing note'}).selectOption('attachment-fixture');
+   await card.getByRole('button',{name:'Attach note',exact:true}).click();
+   assert.ok(await card.getByRole('button',{name:'Synthetic existing attachment',exact:true}).isVisible());
+ };
+ await attachAccount('clients','C010');await attachAccount('properties','p-storage-10');
+ const afterAttach=await page.evaluate(()=>notesFoodActions.read('notes')['attachment-fixture']);
+ assert.equal(afterAttach.category,beforeAttach.category);assert.deepEqual(afterAttach.lines,beforeAttach.lines);
+ assert.equal(afterAttach.accountLinks.length,2);
+ const propertyCard=page.locator('#properties .crm-card[data-record="p-storage-10"]');
+ await propertyCard.getByRole('button',{name:'+ New note',exact:true}).click();
+ await page.locator('#simpleNoteText').fill('Synthetic new property note');
+ await page.locator('#simpleNoteComposer [data-simple-file=reference]').click();
+ await page.locator('#simpleNoteClose').click();
+ await goTab('[data-screen=properties]');
+ if(!(await propertyCard.evaluate(node=>node.open)))await propertyCard.locator(':scope > summary').click();
+ assert.ok(await propertyCard.getByRole('button',{name:'Synthetic new property note',exact:true}).isVisible());
+ passed('Existing note attaches to client and property without copying or filing elsewhere; new property note is attached too');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

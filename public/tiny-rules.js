@@ -61,5 +61,14 @@
     title:'Greek practice · '+label,lines:[{text:label,style:'text',checked:false}],pinned:false,filed:true,edited,
     greekPractice:{version:1,mode,label,keep}
   });
-  Object.defineProperty(globalThis,'TinyRules',{value:Object.freeze({dueOrder,splitDump,formatClock,matchesGreek,greekLookup,greekPracticeId,greekPracticeKept,greekPracticeRecord,literaryKind,literaryEntries,fitnessChoice}),configurable:true});
+  const phraseKey=value=>String(value??'').trim().normalize('NFKC').toLocaleLowerCase('en-GB').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  function phraseRecord(mode,label,meaning,keep,edited){
+    return {...greekPracticeRecord(mode,label,keep,edited),lines:[{text:label,style:'text',checked:false},{text:meaning||'',style:'text',checked:false}],greekPractice:{version:1,mode,label,meaning:meaning||'',keep}};
+  }
+  const savedPhrases=notes=>Object.entries(notes).filter(([,n])=>!n.deleted&&n.greekPractice?.version===1&&n.greekPractice.keep===true&&['useful-phrase','phrase-request'].includes(n.greekPractice.mode)).sort(([,a],[,b])=>(b.edited||0)-(a.edited||0));
+  function findPhrase(english,deck){
+    const query=phraseKey(english);if(!query)return null;
+    return deck.find(row=>phraseKey(row[1])===query)||deck.find(row=>phraseKey(row[1]).includes(query)&&query.length>=4)||null;
+  }
+  Object.defineProperty(globalThis,'TinyRules',{value:Object.freeze({dueOrder,splitDump,formatClock,matchesGreek,greekLookup,greekPracticeId,greekPracticeKept,greekPracticeRecord,phraseKey,phraseRecord,savedPhrases,findPhrase,literaryKind,literaryEntries,fitnessChoice}),configurable:true});
 })();

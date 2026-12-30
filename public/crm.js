@@ -130,13 +130,37 @@
       button.onclick = () => showRelated(target, key);
       card.append(button);
     }
-    if(group==='clients'||group==='contractors'){
-      const category=group==='clients'?'client':'supplier';
+    if(['clients','properties','contractors'].includes(group)){
       const heading=document.createElement('h3');heading.textContent='History';card.append(heading);
       const addNote=document.createElement('button');addNote.type='button';addNote.className='action-button secondary-action';
-      addNote.textContent='+ Linked note';addNote.onclick=()=>notesFoodActions.openLinkedDraft(group,id);card.append(addNote);
-      const history=TinyNoteCategories.history(id,category,notesFoodActions.read('notes'),readCapturedInbox());
-      const hint=document.createElement('p');hint.className='note';hint.textContent=history.length?'Linked notes and tasks made from them. Most recently edited first.':'No linked notes yet.';card.append(hint);
+      addNote.textContent='+ New note';addNote.onclick=()=>notesFoodActions.openLinkedDraft(group,id);card.append(addNote);
+      const attachPanel=document.createElement('details'),attachHeading=document.createElement('summary');
+      attachHeading.textContent='Attach existing note';attachPanel.append(attachHeading);
+      const picker=document.createElement('select');picker.setAttribute('aria-label','Select existing note');
+      picker.add(new Option('Choose a note',''));
+      const notes=notesFoodActions.read('notes');
+      const attach=document.createElement('button'),feedback=document.createElement('p');attach.type='button';attach.textContent='Attach note';attach.disabled=true;
+      // Build the list only when this account's picker is opened.
+      attachPanel.ontoggle=()=>{
+        if(!attachPanel.open)return;
+        picker.replaceChildren(new Option('Choose a note',''));attach.disabled=true;feedback.textContent='';
+        for(const [key,n] of Object.entries(notesFoodActions.read('notes')).filter(([,n])=>!n.deleted&&TinyNoteCategories.isNote(n)&&!TinyNoteCategories.attached(n,group,id)).sort((a,b)=>(b[1].edited||0)-(a[1].edited||0))){
+          const title=n.title||n.lines.find(l=>l.text.trim())?.text.split('\n')[0]||'Note';
+          const date=n.edited>0?' · '+new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'}).format(new Date(n.edited)):'';
+          picker.add(new Option(title.slice(0,100)+date,key));
+        }
+      };
+      feedback.className='note';feedback.setAttribute('role','status');picker.onchange=()=>{attach.disabled=!picker.value};
+      attach.onclick=()=>{
+        const current=notesFoodActions.read('notes'),key=picker.value;
+        try{
+          const updated=TinyNoteCategories.attach(current[key],group,id,notesFoodActions.read('crm'));
+          if(notesFoodActions.update('notes',{...current,[key]:updated},feedback,'Note attached.')){notesFoodActions.redrawSimpleNotes?.();renderDirectory(group);}
+        }catch(error){feedback.textContent=error.message;}
+      };
+      attachPanel.append(picker,attach,feedback);card.append(attachPanel);
+      const history=TinyNoteCategories.accountHistory(group,id,notes,readCapturedInbox());
+      if(!history.length){const hint=document.createElement('p');hint.className='note';hint.textContent='No linked notes yet.';card.append(hint);}
       for(const {id:key,note:n,task} of history){
         const entry=document.createElement('div');entry.className='crm-history-entry';
         const title=n.title||n.lines.find(l=>l.text.trim())?.text.split('\n')[0]||'Note';

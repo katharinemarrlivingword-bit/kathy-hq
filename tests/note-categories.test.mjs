@@ -32,3 +32,20 @@ test('Filed content remains readable, but private internal records are not prese
  assert.ok(r.matches('old',note('Filed',{filed:true}),'all'));
  for(const n of [note('Greek practice',{greekPractice:{version:1,keep:true},filed:true}),note('Wardrobe',{wardrobe:{kind:'item'},filed:true}),note('Ignored',{assistantReview:{state:'ignored'},filed:true}),note('Pending',{assistantReview:{state:'pending'},filed:true}),note('Month query',{monthEndQuery:true}),note('Deleted',{deleted:1})])assert.ok(!r.matches('id',n,'all'));
 });
+
+test('Attach one existing note to multiple accounts without moving, copying or deleting it',()=>{
+ const original=note('Original personal note',{category:'personal',simpleCapture:{destination:'reference',scope:'personal'}});
+ const crm={clients:{c:{name:'Client'}},properties:{p:{name:'Property'}}};
+ const first=r.attach(original,'clients','c',crm,2);
+ const both=r.attach(first,'properties','p',crm,3);
+ assert.equal(both.category,original.category);
+ assert.deepEqual(both.lines,original.lines);
+ assert.equal(original.accountLinks,undefined);
+ assert.equal(r.attach(both,'properties','p',crm,4),both);
+ assert.equal(r.accountHistory('clients','c',{one:both})[0].id,'one');
+ assert.equal(r.accountHistory('properties','p',{one:both})[0].id,'one');
+ assert.throws(()=>r.attach(both,'clients','missing',crm,5));
+ assert.throws(()=>r.attach({...original,deleted:2},'clients','c',crm,5));
+ const round=unpackSyncData(packSyncData({notes:{one:both}},[]),{}).food.notes.one;
+ assert.deepEqual(JSON.parse(JSON.stringify(both)),JSON.parse(JSON.stringify(round)));
+});

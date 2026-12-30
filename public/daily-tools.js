@@ -282,12 +282,37 @@
     ['Χ χ','Chi: ch as in loch, or a softer h-like sound','χι'],
     ['Ψ ψ','Psi: ps','ψι'],['Ω ω','Omega: o','ωμέγα']
   ];
+  const phrases=[
+    ['Καλημέρα, τι κάνεις;','Good morning, how are you?','Everyday'],
+    ['Μπορώ να πληρώσω με κάρτα;','Can I pay by card?','Shopping'],
+    ['Πόσο κοστίζει;','How much does it cost?','Shopping'],
+    ['Θα ήθελα έναν καφέ, παρακαλώ.','I would like a coffee, please.','Cafés and menus'],
+    ['Τον λογαριασμό, παρακαλώ.','The bill, please.','Cafés and menus'],
+    ['Πού είναι οι τουαλέτες;','Where are the toilets?','Everyday'],
+    ['Δεν καταλαβαίνω.','I do not understand.','Everyday'],
+    ['Μιλάτε αγγλικά;','Do you speak English?','Everyday'],
+    ['Μπορείτε να το πείτε πιο αργά;','Can you say that more slowly?','Everyday'],
+    ['Έχουμε ένα ραντεβού.','We have an appointment.','Property work'],
+    ['Πού είναι το κλειδί;','Where is the key?','Property work'],
+    ['Υπάρχει διαρροή νερού.','There is a water leak.','Property work'],
+    ['Θα έρθουμε αύριο.','We will come tomorrow.','Property work'],
+    ['Ευχαριστώ πολύ.','Thank you very much.','Everyday'],
+    ['Τα λέμε αύριο.','See you tomorrow.','Everyday']
+  ];
+  const syllables={
+    'αυγά':'αυ·γά','κρεμμύδια':'κρεμ·μύ·δια','τσάι':'τσά·ι','χωρίς':'χω·ρίς','υδραυλικός':'υ·δραυ·λι·κός','τουαλέτες':'του·α·λέ·τες','απαγορεύεται':'α·πα·γο·ρεύ·ε·ται','πατάτες':'πα·τά·τες','νερό':'νε·ρό','ψωμί':'ψω·μί','γάλα':'γά·λα','καλημέρα':'κα·λη·μέ·ρα','ευχαριστώ':'ευ·χα·ρι·στώ','παρακαλώ':'πα·ρα·κα·λώ',
+    'πόρτα':'πόρ·τα','κλειδί':'κλει·δί','σπίτι':'σπί·τι','ανοιχτό':'α·νοι·χτό','κλειστό':'κλει·στό','έξοδος':'έ·ξο·δος',
+    'ντομάτες':'ντο·μά·τες','αγγούρια':'αγ·γού·ρια','κοτόπουλο':'κο·τό·που·λο','τυρί':'τυ·ρί','ρύζι':'ρύ·ζι','καφές':'κα·φές','μενού':'με·νού','λογαριασμός':'λο·γα·ρια·σμός',
+    'παγωτό':'πα·γω·τό','καλησπέρα':'κα·λη·σπέ·ρα','συγγνώμη':'συγ·γνώ·μη','όχι':'ό·χι','κλειδαριά':'κλει·δα·ριά','παράθυρο':'πα·ρά·θυ·ρο',
+    'διαρροή':'δι·αρ·ρο·ή','καθαρισμός':'κα·θα·ρι·σμός','πισίνα':'πι·σί·να','κήπος':'κή·πος','επισκευή':'ε·πι·σκευ·ή','ραντεβού':'ρα·ντε·βού','είσοδος':'εί·σο·δος','προσοχή':'προ·σο·χή'
+  };
   let greekMode='words',greekIndex=0,greekReviewing=false;
-  const baseGreek=()=>greekMode==='letters'?letters:words;
+  const baseGreek=()=>greekMode==='letters'?letters:greekMode==='phrases'?phrases:words;
   const savedGreek=()=>baseGreek().filter(row=>TinyRules.greekPracticeKept(notesFoodActions.read('notes'),greekMode,row[0]));
   const greekDeck=()=>{
     if(greekReviewing){const saved=savedGreek();if(saved.length)return saved;greekReviewing=false;}
     if(greekMode==='letters')return letters;
+    if(greekMode==='phrases')return phrases;
     const category=q('greekCategory').value;
     const selected=words.filter(row=>row[2]===category);
     return selected.length?selected:words;
@@ -299,7 +324,7 @@
     const count=savedGreek().length;
     remember.textContent=kept?'Remove from practice':'Practise again later';
     remember.setAttribute('aria-pressed',String(kept));
-    review.textContent=greekReviewing?'All '+(greekMode==='letters'?'letters':'words'):'My practice '+(greekMode==='letters'?'letters':'words')+' ('+count+')';
+    review.textContent=greekReviewing?'All '+(greekMode==='letters'?'letters':greekMode==='phrases'?'phrases':'words'):'My practice '+(greekMode==='letters'?'letters':greekMode==='phrases'?'phrases':'words')+' ('+count+')';
     review.setAttribute('aria-pressed',String(greekReviewing));review.disabled=!count&&!greekReviewing;
   }
   remember.onclick=()=>{
@@ -315,24 +340,33 @@
     speech?.cancel();greekReviewing=!greekReviewing;greekIndex=0;drawGreek();
   };
   const practiceStart=q('greekSpeak'),practiceStop=q('greekStopSpeaking');
-  const practiceStatus=q('greekPracticeStatus'),heard=q('greekHeard');
+  const practiceStatus=q('greekPracticeStatus'),heard=q('greekHeard'),manual=q('greekManual'),manualInput=q('greekManualInput');
+  const expectedWords=()=>{const row=currentGreek();return greekMode==='letters'?[row[2],...row[0].split(' ')]:[row[0]]};
+  function compare(text,expected){
+    if(!text.trim())return;heard.textContent=text;heard.hidden=false;
+    practiceStatus.textContent=TinyRules.matchesGreek(text,expected)?'Heard the expected word or phrase! This is not a pronunciation score.':'Heard these words. Try again if you like; recognition can be wrong.';
+  }
+  function manualFallback(message){practiceStatus.textContent=message;manual.hidden=false;}
+  q('greekManualToggle').onclick=()=>{resetPractice(false);manual.hidden=!manual.hidden;if(!manual.hidden)manualInput.focus();};
+  q('greekManualCheck').onclick=()=>compare(manualInput.value,expectedWords());
   let practice;
   function resetPractice(clear=true){
     const session=practice;practice=undefined;
     practiceStart.disabled=false;practiceStop.hidden=true;practiceStop.disabled=false;
-    if(session){
+    if(session){window.clearTimeout?.(session.timer);
       const r=session.recognition;
       r.onresult=r.onstart=r.onend=r.onerror=null;
       try{r.abort()}catch{}
     }
-    if(clear){heard.textContent='';heard.hidden=true;practiceStatus.textContent='';}
+    if(clear){heard.textContent='';heard.hidden=true;practiceStatus.textContent='';manual.hidden=true;manualInput.value='';}
   }
   function finishPractice(session){
     if(practice!==session)return;
+    window.clearTimeout?.(session.timer);
     const r=session.recognition;
     r.onresult=r.onstart=r.onend=r.onerror=null;
     practice=undefined;practiceStart.disabled=false;practiceStop.hidden=true;practiceStop.disabled=false;
-    if(!session.result&&!session.error)practiceStatus.textContent='No word recognised. Try again whenever you like.';
+    if(!session.result&&!session.error)manualFallback('Nothing heard. Try again or use your Greek keyboard microphone.');
   }
   document.addEventListener('tiny-field-voice-start',()=>{resetPractice(false);speech?.cancel()});
   practiceStart.onclick=()=>{
@@ -340,37 +374,34 @@
     if(practice)return;
     resetPractice();
     const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!Recognition){practiceStatus.textContent='Speaking practice is not available in this browser. You can still listen and repeat.';return;}
+    if(!Recognition){manualFallback('Speaking practice is not available in this browser. Use your Greek keyboard microphone.');return;}
     speech?.cancel();
     let recognition;
-    try{recognition=new Recognition();}catch{practiceStatus.textContent='Could not start speaking practice. Listen and repeat instead.';return;}
-    const row=currentGreek();
-    const expected=greekMode==='words'?[row[0]]:[row[2],...row[0].split(' ')];
+    try{recognition=new Recognition();}catch{manualFallback('Could not start speaking practice. Use your Greek keyboard microphone.');return;}
+    const expected=expectedWords();
     const session={recognition,expected,result:false,error:false};practice=session;
-    recognition.lang='el-GR';recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=1;
+    recognition.lang='el-GR';recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=3;
     practiceStart.disabled=true;practiceStop.hidden=false;practiceStatus.textContent='Starting microphone…';
-    recognition.onstart=()=>{if(practice===session)practiceStatus.textContent='Listening. Say the Greek word or letter name.';};
+    recognition.onstart=()=>{if(practice===session){window.clearTimeout?.(session.timer);practiceStatus.textContent='Listening…';}};
     recognition.onresult=event=>{
       if(practice!==session)return;
       const transcript=Array.from(event.results||[]).filter(r=>r.isFinal).map(r=>r[0]?.transcript||'').join(' ').trim().slice(0,240);
       if(!transcript)return;
-      session.result=true;heard.textContent=transcript;heard.hidden=false;
-      practiceStatus.textContent=TinyRules.matchesGreek(transcript,session.expected)?
-        'The browser heard the expected word! This is not a pronunciation score.':
-        'The browser heard the words below. Listen and try again if you want; recognition can be wrong.';
+      session.result=true;compare(transcript,session.expected);
     };
-    recognition.onerror=()=>{
+    recognition.onerror=event=>{
       if(practice!==session)return;
-      session.error=true;practiceStatus.textContent='Speech could not be recognised. Check your microphone or try listening and repeating.';
-      resetPractice(false);
+      session.error=true;resetPractice(false);
+      manualFallback(['not-allowed','service-not-allowed'].includes(event?.error)?'Microphone not allowed. Check permissions or use your keyboard mic.':event?.error==='network'?'Speech service unavailable. Use your keyboard mic.':'Nothing recognised. Try again or use your keyboard mic.');
     };
     recognition.onend=()=>finishPractice(session);
-    try{recognition.start();}catch{session.error=true;practiceStatus.textContent='Could not start the microphone. Listen and repeat instead.';resetPractice(false);}
+    try{recognition.start();if(practice===session&&practiceStatus.textContent==='Starting microphone…')session.timer=window.setTimeout?.(()=>{if(practice===session){resetPractice(false);manualFallback('Microphone did not start. Use your Greek keyboard mic.');}},8000);}catch{session.error=true;resetPractice(false);manualFallback('Could not start the microphone. Use your Greek keyboard mic.');}
   };
   practiceStop.onclick=()=>{
     if(!practice)return;
     practiceStop.disabled=true;
-    try{practice.recognition.stop()}catch{resetPractice(false);practiceStatus.textContent='Listening stopped.';}
+    const session=practice;window.clearTimeout?.(session.timer);
+    try{session.recognition.stop();if(practice===session)session.timer=window.setTimeout?.(()=>{if(practice===session){const result=session.result;resetPractice(false);if(!result)manualFallback('Nothing heard. Use your Greek keyboard mic.');}},4000);}catch{resetPractice(false);manualFallback('Listening stopped. Try the keyboard mic.');}
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPractice()});
   window.addEventListener?.('pagehide',()=>resetPractice());
@@ -379,36 +410,88 @@
     const [label,answer,context]=currentGreek();
     q('greekCategoryRow').hidden=greekMode!=='words'||greekReviewing;
     q('greekCard').textContent=label;
-    q('greekContext').textContent=greekMode==='words'?context:'Learn to recognise a letter.';
+    q('greekContext').textContent=greekMode==='letters'?'':context;
+    q('greekSyllables').hidden=true;
+    q('greekKeepPhrase').hidden=greekMode==='letters';
     q('greekAnswer').textContent=answer;
     q('greekAnswer').hidden=true;q('greekReveal').textContent='Show meaning';
     q('greekStatus').textContent='';
     q('greekWords').setAttribute('aria-pressed',String(greekMode==='words'));
     q('greekLetters').setAttribute('aria-pressed',String(greekMode==='letters'));
+    q('greekPhrases').setAttribute('aria-pressed',String(greekMode==='phrases'));
     reviewControls();
+    phraseControls();
   }
   const speech=window.speechSynthesis;
-  function speakGreek(text,status){
+  function speakGreek(text,status,slow=false){
     window.TinyVoiceFields?.stop();
     resetPractice();
     if(!speech||!window.SpeechSynthesisUtterance){status.textContent='Speech is unavailable in this browser.';return;}
-    const voices=speech.getVoices();
+    const voices=speech.getVoices?.()||[];
     const voice=voices.find(v=>/^el-CY$/i.test(v.lang))||voices.find(v=>/^el(?:-|$)/i.test(v.lang));
     if(!voice){status.textContent='No Greek voice found. Add a Greek voice in your device’s speech settings or try again.';return;}
-    const utterance=new SpeechSynthesisUtterance(text);
-    utterance.lang=voice.lang;utterance.voice=voice;utterance.rate=.8;
+    const chunks=slow?(syllables[text]||(/\s/.test(text)?text.trim().split(/\s+/).join('·'):null)):null;
+    const utterance=new window.SpeechSynthesisUtterance(chunks?text+' … '+chunks.split('·').join(', '):text);
+    utterance.lang=voice.lang;utterance.voice=voice;utterance.rate=slow?.58:.85;
     utterance.onerror=()=>status.textContent='This device couldn’t play the Greek voice.';
-    speech.cancel();speech.speak(utterance);
+    status.textContent='';if(speech.speaking||speech.pending)speech.cancel();speech.resume?.();speech.speak(utterance);
   }
   q('greekListen').onclick=()=>{
     const row=currentGreek();speakGreek(greekMode==='letters'?row[2]:row[0],q('greekStatus'));
+  };
+  q('greekSlow').onclick=()=>{
+    const row=currentGreek(),text=greekMode==='letters'?row[2]:row[0],hint=q('greekSyllables');
+    hint.textContent=syllables[text]?.split('·').join(' · ')||'';hint.hidden=!hint.textContent;
+    speakGreek(text,q('greekStatus'),true);
+  };
+  function phraseControls(){
+    const row=currentGreek(),notes=notesFoodActions.read('notes');
+    const keep=TinyRules.greekPracticeKept(notes,'useful-phrase',row[0]);
+    q('greekKeepPhrase').textContent=keep?'Remove useful phrase':'Keep useful phrase';
+    q('greekKeepPhrase').setAttribute('aria-pressed',String(keep));
+    const list=q('greekSavedPhrases');list.replaceChildren();
+    for(const [id,n] of TinyRules.savedPhrases(notes)){
+      const {mode,label,meaning}=n.greekPractice;
+      const block=document.createElement('div');block.className='panel';
+      const title=document.createElement('strong');title.textContent=label;block.append(title);
+      if(mode==='useful-phrase'){
+        const translation=document.createElement('p');translation.textContent=meaning;block.append(translation);
+        const hear=document.createElement('button');hear.type='button';hear.textContent='Listen slowly';hear.onclick=()=>speakGreek(label,q('greekRequestStatus'),true);block.append(hear);
+      }else{
+        const p=document.createElement('p');p.className='note';p.textContent='To learn';block.append(p);
+        const greek=document.createElement('input');greek.lang='el';greek.maxLength=160;greek.placeholder='Greek phrase';greek.setAttribute('aria-label','Greek translation of '+label);
+        const add=document.createElement('button');add.type='button';add.textContent='Save Greek phrase';add.onclick=()=>{
+          const value=greek.value.trim();if(!/\p{Script=Greek}/u.test(value)){q('greekRequestStatus').textContent='Enter the Greek phrase first.';return;}
+          const current=notesFoodActions.read('notes'),phraseId=TinyRules.greekPracticeId('useful-phrase',value);
+          if(notesFoodActions.update('notes',{...current,[id]:TinyRules.phraseRecord(mode,label,meaning,false,Date.now()),[phraseId]:TinyRules.phraseRecord('useful-phrase',value,label,true,Date.now())},q('greekRequestStatus'),'Saved.'))phraseControls();
+        };block.append(greek,add);
+      }
+      const remove=document.createElement('button');remove.type='button';remove.className='secondary-action';remove.textContent='Remove';remove.onclick=()=>{
+        const current=notesFoodActions.read('notes');
+        if(notesFoodActions.update('notes',{...current,[id]:TinyRules.phraseRecord(mode,label,meaning,false,Date.now())},q('greekRequestStatus'),'Removed.'))phraseControls();
+      };block.append(remove);list.append(block);
+    }
+  }
+  q('greekKeepPhrase').onclick=()=>{
+    if(greekMode==='letters')return;
+    const [label,meaning]=currentGreek(),notes=notesFoodActions.read('notes'),mode='useful-phrase',id=TinyRules.greekPracticeId(mode,label);
+    const keep=!TinyRules.greekPracticeKept(notes,mode,label);
+    if(notesFoodActions.update('notes',{...notes,[id]:TinyRules.phraseRecord(mode,label,meaning,keep,Date.now())},q('greekStatus'),keep?'Kept.':'Removed.'))phraseControls();
+  };
+  q('greekRequestForm').onsubmit=event=>{
+    event.preventDefault();const input=q('greekRequestInput'),label=input.value.trim();
+    if(!label)return;
+    const row=TinyRules.findPhrase(label,phrases);
+    if(row){greekMode='phrases';greekReviewing=false;greekIndex=phrases.indexOf(row);drawGreek();q('greekAnswer').hidden=false;q('greekReveal').textContent='Hide meaning';q('greekCard').scrollIntoView({block:'center'});q('greekRequestStatus').textContent='Phrase found.';return;}
+    const notes=notesFoodActions.read('notes'),mode='phrase-request',id=TinyRules.greekPracticeId(mode,TinyRules.phraseKey(label));
+    if(notesFoodActions.update('notes',{...notes,[id]:TinyRules.phraseRecord(mode,label,'',true,Date.now())},q('greekRequestStatus'),'Saved to learn. No translation in Tiny yet.')){input.value='';phraseControls();}
   };
   // Look up typed/pasted Greek locally using only the existing vocabulary.
   const lookupInput=q('greekLookupInput'),lookupMeaning=q('greekLookupMeaning'),lookupStatus=q('greekLookupStatus'),lookupSave=q('greekLookupSave');
   let lookupResult;
   function lookUp(){
     const previous=lookupResult;
-    lookupResult=TinyRules.greekLookup(lookupInput.value,words);
+    lookupResult=TinyRules.greekLookup(lookupInput.value,[...words,...phrases]);
     lookupStatus.textContent='';
     lookupMeaning.textContent=lookupResult?lookupResult.meaning:'Paste or type a Greek word first.';
     lookupSave.disabled=!lookupResult||(!!previous&&previous.text===lookupResult.text&&lookupSave.disabled);
@@ -428,6 +511,7 @@
   };
   q('greekCategory').onchange=()=>{speech?.cancel();greekReviewing=false;greekMode='words';greekIndex=0;drawGreek()};
   q('greekWords').onclick=()=>{speech?.cancel();greekReviewing=false;greekMode='words';greekIndex=0;drawGreek()};
+  q('greekPhrases').onclick=()=>{speech?.cancel();greekReviewing=false;greekMode='phrases';greekIndex=0;drawGreek()};
   q('greekLetters').onclick=()=>{speech?.cancel();greekReviewing=false;greekMode='letters';greekIndex=0;drawGreek()};
   q('greekReveal').onclick=()=>{const answer=q('greekAnswer');answer.hidden=!answer.hidden;q('greekReveal').textContent=answer.hidden?'Show meaning':'Hide meaning'};
   q('greekNext').onclick=()=>{speech?.cancel();greekIndex=(greekIndex+1)%greekDeck().length;drawGreek()};

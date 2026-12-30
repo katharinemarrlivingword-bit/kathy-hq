@@ -147,3 +147,9 @@ html body .app.app.app .compact-diary-details .event-time{overflow-x:auto}
 #simpleNoteRecipeFields :is(input,textarea){display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;font-size:16px}
 #simpleNoteIngredients{resize:vertical;min-height:110px}
 #savedRecipeList .recipe-row{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+
+/* Kathy's two kinds of morning choices. */
+html.tiny-dopamine body .app.app.app #lifeFlow .life-enjoyable button{background:#18e2d2!important;color:#073c37!important;border-color:#0ca99c!important}
+html.tiny-dopamine body .app.app.app #lifeFlow .life-calm button,html.tiny-dopamine body .app.app.app #lifeFlow .life-shortcuts button{background:#cce8ff!important;color:#174678!important;border-color:#a4cbed!important}
+#lifeContent:empty,#lifeStorage:empty{display:none}
+#lifeProgress{font-weight:650}

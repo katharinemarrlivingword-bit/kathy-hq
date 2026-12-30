@@ -90,7 +90,7 @@
     monthEndQueryInput:'month-end query',waitingTitle:'follow-up title',waitingPerson:'person',
     waitingDetails:'follow-up details',assistantTitle:'assistant item title',assistantText:'assistant item text',
     wardrobeOutfitName:'outfit name',wardrobeName:'clothing name',wardrobeSearch:'wardrobe search',literaryTitle:'book or audiobook title',
-    greekLookupInput:'Greek word',brainDumpText:'brain dump',newBankTitle:'Brain Bank title',
+    greekLookupInput:'Greek word',greekRequestInput:'phrase to learn',brainDumpText:'brain dump',newBankTitle:'Brain Bank title',
     taskEditTitle:'task title',bankNoteTitle:'note title',noteTaskTitle:'task title from note',
     personalNoteSearch:'notes search',noteSearch:'Inbox search',bankSearch:'Brain Bank search',
     cabinetTaskSearch:'task search',findAll:'Tiny search'

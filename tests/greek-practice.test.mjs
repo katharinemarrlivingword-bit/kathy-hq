@@ -26,12 +26,12 @@ function harness(supported=true){
   abort(){calls.push('abort');this.onend?.()}
   result(text){this.onresult?.({results:[{isFinal:true,0:{transcript:text}}]})}
  }
- const speech={getVoices:()=>[],cancel(){calls.push('cancel playback')},speak(){}};
+ let spoken;const speech={getVoices:()=>[{lang:'el-GR'},{lang:'el-CY'}],cancel(){calls.push('cancel playback')},speak(utterance){spoken=utterance}};
  const doc={getElementById:node,createElement:()=>({className:'',textContent:'',append(){}}),addEventListener:(name,fn)=>{(listeners.get(name)||listeners.set(name,[]).get(name)).push(fn)},querySelector(){return {click(){}}}};
- const win={speechSynthesis:speech,SpeechRecognition:supported?Recognition:undefined,addEventListener(){}};
+ const win={speechSynthesis:speech,SpeechSynthesisUtterance:class{constructor(text){this.text=text}},SpeechRecognition:supported?Recognition:undefined,addEventListener(){}};
  const daily=readFileSync(new URL('../public/daily-tools.js',import.meta.url),'utf8');
  runInNewContext(daily,{document:doc,window:win,TinyRules:globalThis.TinyRules,Intl,Date,setInterval:()=>1,clearInterval(){},notesFoodActions:{read:()=>({}),openPersonalDraft(){},addPersonalRecord(){throw Error('Practice must not be stored')}},show(){}});
- return {node,calls,recognition:()=>last,dispatch:(name,event)=>listeners.get(name)?.forEach(f=>f(event))};
+ return {node,calls,spoken:()=>spoken,recognition:()=>last,dispatch:(name,event)=>listeners.get(name)?.forEach(f=>f(event))};
 }
 test('Only explicit speaking practice starts Greek recognition, text is temporary and no pronunciation score is given',()=>{
  const h=harness();
@@ -65,4 +65,33 @@ test('Switching cards and leaving Greek aborts recognition and ignores stale cal
  const fallback=harness(false);
  fallback.node('greekSpeak').onclick();
  assert.match(fallback.node('greekPracticeStatus').textContent,/not available/);
+});
+
+test('Phrase bank stores useful phrases and pending requests without inventing translations',()=>{
+ const R=globalThis.TinyRules,deck=[['Μπορώ να πληρώσω με κάρτα;','Can I pay by card?','Shopping']];
+ assert.equal(R.findPhrase('can I pay by card',deck),deck[0]);
+ assert.equal(R.findPhrase('unknown phrase',deck),null);
+ const entries={saved:R.phraseRecord('useful-phrase',deck[0][0],deck[0][1],true,1),requested:R.phraseRecord('phrase-request','unknown phrase','',true,2)};
+ assert.equal(R.savedPhrases(entries).length,2);assert.equal(entries.requested.greekPractice.meaning,'');
+ assert.equal(R.savedPhrases({...entries,saved:R.phraseRecord('useful-phrase',deck[0][0],deck[0][1],false,3)}).length,1);
+});
+test('Missing recognition opens Greek keyboard fallback and comparison does not save speech',()=>{
+ const h=harness(false);
+ h.node('greekSpeak').onclick();
+ assert.equal(h.node('greekManual').hidden,false);
+ h.node('greekManualInput').value='πατάτες';
+ h.node('greekManualCheck').onclick();
+ assert.match(h.node('greekPracticeStatus').textContent,/expected word/);
+ h.node('greekNext').onclick();
+ assert.equal(h.node('greekManualInput').value,'');
+ assert.equal(h.node('greekManual').hidden,true);
+});
+
+test('Slow playback uses the Greek voice, a lower rate and explicit syllable cues',()=>{
+ const h=harness();
+ h.node('greekListen').onclick();const normal=h.spoken();
+ h.node('greekSlow').onclick();const slow=h.spoken();
+ assert.equal(normal.lang,'el-CY');assert.ok(slow.rate<normal.rate);
+ assert.match(slow.text,/πατάτες.*πα, τά, τες/);
+ assert.equal(h.node('greekSyllables').hidden,false);
 });

@@ -568,7 +568,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=recipe-capture-1"><style id="tiny-field-dictation">
+</style><link rel="stylesheet" href="/note-tabs.css?v=clear-flow-1"><style id="tiny-field-dictation">
 .tiny-dictation-controls{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;min-width:0;margin:3px 0 6px}
 .tiny-dictation-controls[hidden],input[hidden]+.tiny-dictation-controls,label[hidden]+.tiny-dictation-controls,.tiny-field-voice-status[hidden]{display:none!important}
 button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width:auto;flex:none;white-space:nowrap}
@@ -592,7 +592,6 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
 <button data-nav-contexts="home" type="button" data-screen="undated-home-tasks">Undated tasks</button>
 <button data-nav-contexts="work" hidden type="button" data-screen="all-work-tasks">Work Tasks</button>
 <button data-nav-contexts="work" hidden type="button" data-screen="undated-work-tasks">Undated tasks</button>
-<button data-nav-contexts="home work" type="button" data-screen="calendar">Calendar</button>
 <button data-nav-contexts="inbox" hidden type="button" data-screen="assistant-review" id="assistantHome">Assistant suggestions</button>
 <button data-nav-contexts="inbox home work" type="button" data-screen="waiting-for">Waiting for</button>
 <button data-nav-contexts="home work inbox notes" type="button" data-screen="focus">Focus &amp; rescue</button>
@@ -688,7 +687,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
     </section>
   </template>
 </section>
-<section class="screen" id="calendar"><h2>Calendar</h2>
+<section class="screen" id="calendar" hidden><h2>Calendar</h2>
 <h3>Next 30 days</h3>
 <p id="calendarMonthRange" class="note"></p>
 <p id="calendarMonthNotice" class="note" role="status" hidden></p>
@@ -704,7 +703,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
 <section class="screen active cabinet-dashboard" id="home" data-home-page>
 <div class="dopamine-only dopamine-hero"><div class="dopamine-text"><div class="dopamine-kicker">PERSONAL</div><div class="dopamine-title" role="heading" aria-level="2"><span id="dopamineGreeting">Good morning,</span><br>Kathy!</div></div><div class="dopamine-art" role="img" aria-label="Kathy’s illustrated portrait"></div></div>
 <section class="panel tiny-guide lifeflow" id="lifeFlow" aria-labelledby="lifeFlowTitle">
-  <div class="life-flow-header"><h3 id="lifeFlowTitle">My day, one step at a time</h3><button type="button" id="lifePause" class="secondary-action">Pause</button></div>
+  <div class="life-flow-header"><h3 id="lifeFlowTitle">My day</h3><button type="button" id="lifePause" class="secondary-action">Pause</button></div>
   <p id="lifeReminder" class="note life-reminder" hidden role="status"></p>
   <p id="lifeProgress" class="note"></p>
   <div id="lifeContent"></div>
@@ -1170,25 +1169,40 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
 <section class="screen" id="greek" data-home-page>
  <h2>Everyday Greek</h2>
  <section class="panel tiny-guide">
-  <div class="tiny-choice-row"><button id="greekWords" type="button" aria-pressed="true">Everyday words</button><button id="greekLetters" type="button" aria-pressed="false">Letters</button></div>
-  <p class="note">Written Greek you’ll see in Cyprus. Listen using your device’s Greek voice; it may be standard Greek rather than Cypriot dialect.</p>
+  <div class="tiny-choice-row"><button id="greekWords" type="button" aria-pressed="true">Words</button><button id="greekLetters" type="button" aria-pressed="false">Letters</button><button id="greekPhrases" type="button" aria-pressed="false">Phrases</button></div>
+  <p class="note">Greek voice may use standard Greek pronunciation.</p>
   <div id="greekCategoryRow" class="stack"><label for="greekCategory">What are you doing today?</label>
    <select id="greekCategory"><option value="">All everyday words</option><option>Shopping</option><option>Cafés and menus</option><option>Property work</option><option>Signs</option><option>Everyday</option></select>
   </div>
   <p id="greekContext" class="note"></p>
   <p id="greekCard" class="tiny-greek-word" lang="el"></p>
-  <p id="greekAnswer" hidden></p>
-  <div class="tiny-choice-row"><button id="greekListen" type="button">Listen</button><button id="greekReveal" type="button">Show meaning</button><button id="greekNext" type="button">Next</button></div>
+  <p id="greekAnswer" hidden></p><p id="greekSyllables" lang="el" class="note" hidden></p>
+  <div class="tiny-choice-row"><button id="greekListen" type="button">Listen</button><button id="greekSlow" type="button">Slowly</button><button id="greekReveal" type="button">Show meaning</button><button id="greekNext" type="button">Next</button></div>
   <div class="tiny-choice-row"><button id="greekRemember" type="button" aria-pressed="false">Practise again later</button><button id="greekReview" type="button" aria-pressed="false">My practice words (0)</button></div>
-  <p id="greekStatus" class="note" role="status"></p>
+  <button type="button" id="greekKeepPhrase">Keep useful phrase</button><p id="greekStatus" class="note" role="status"></p>
   <div class="tiny-choice-row">
    <button id="greekSpeak" type="button">Say it back</button>
    <button id="greekStopSpeaking" type="button" hidden>Stop listening</button>
   </div>
-  <p class="note">Your browser may use an online speech service. Tiny does not save your audio or practice transcript.</p>
+  <button type="button" id="greekManualToggle" class="secondary-action">Use keyboard mic</button>
   <p id="greekPracticeStatus" role="status"></p>
   <p id="greekHeard" lang="el" style="overflow-wrap:anywhere" hidden></p>
+  <div id="greekManual" class="stack" hidden data-no-dictation="true">
+   <label for="greekManualInput">Dictate with your Greek keyboard or type</label><input id="greekManualInput" lang="el" maxlength="240" autocomplete="off">
+   <button type="button" id="greekManualCheck">Check words</button>
+  </div>
+  <small class="note">Device speech may use an online service. No audio or practice transcript is saved.</small>
  </section>
+ <details class="panel" id="greekPhraseBank">
+  <summary>Kathy’s useful phrases</summary>
+  <form id="greekRequestForm" class="stack">
+   <label for="greekRequestInput">What would you like to say?</label>
+   <input id="greekRequestInput" maxlength="160" required placeholder="e.g. Can I pay by card?">
+   <button type="submit">Find phrase</button>
+   <p id="greekRequestStatus" class="note" role="status"></p>
+  </form>
+  <div class="stack" id="greekSavedPhrases"></div>
+ </details>
  <details class="panel" id="greekLookupPanel">
   <summary>Read a word or sign</summary>
   <form id="greekLookupForm" class="stack">
@@ -1198,7 +1212,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
    <p id="greekLookupMeaning" role="status" class="note"></p>
    <button id="greekLookupSave" type="button" disabled>Save to Notes</button>
    <p id="greekLookupStatus" role="status" class="note"></p>
-   <p class="note">Meanings come from Tiny’s current word list. Listening uses your device’s Greek voice, which may use an online speech service.</p>
+   <p class="note">Meanings from Tiny’s word list.</p>
   </form>
  </details>
  <button type="button" id="greekPracticeNote">Make a practice note</button>
@@ -1600,4 +1614,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=inbox-filing-1" defer></script><script src="/inbox.js?v=welcome-agenda-1" defer></script><script src="/calendar.js?v=welcome-agenda-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=4" defer></script><script src="/notes.js?v=voice-gaps-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=client-form-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=unified-entry-1" defer></script><script defer src="/find.js?v=recipes-1"></script><script src="/daily-tools.js?v=voice-gaps-1" defer></script><script src="/lifeflow-rules.js?v=1" defer></script><script src="/lifeflow.js?v=welcome-agenda-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=voice-fields-1" defer></script><script src="/voice-fields.js?v=2" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=welcome-agenda-1" defer></script><script src="/calendar.js?v=welcome-agenda-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=account-links-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-links-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=unified-entry-1" defer></script><script defer src="/find.js?v=no-calendar-tab-1"></script><script src="/daily-tools.js?v=phrases-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=clear-flow-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=account-links-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>

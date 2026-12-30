@@ -50,12 +50,27 @@ const TinyNoteCategories=(()=>{
     }
     return null;
   }
+  function attached(note,groupName,id){
+    const legacy=group(note.category)===groupName&&note.relatedId===id;
+    return legacy||Array.isArray(note.accountLinks)&&note.accountLinks.some(link=>link?.group===groupName&&link.id===id);
+  }
+  function attach(note,groupName,id,crm,now=Date.now()){
+    if(!note||note.deleted||!isNote(note)||!['clients','properties','contractors'].includes(groupName)||!Object.hasOwn(crm[groupName]||{},id))throw Error('Choose an existing note and account.');
+    if(attached(note,groupName,id))return note;
+    return {...note,accountLinks:[...(Array.isArray(note.accountLinks)?note.accountLinks:[]),{group:groupName,id}],edited:now};
+  }
+  function accountHistory(groupName,id,notes,tasks=[]){
+    const byId=new Map(tasks.map(t=>[t.id,t]));
+    return Object.entries(notes).filter(([,n])=>!n.deleted&&isNote(n)&&attached(n,groupName,id))
+      .sort(([,a],[,b])=>(b.edited||0)-(a.edited||0))
+      .map(([key,n])=>({id:key,note:n,task:byId.get('note-task:'+key)}));
+  }
   function history(id,category,notes,tasks=[]){
     const byId=new Map(tasks.map(t=>[t.id,t]));
     return Object.entries(notes).filter(([,n])=>!n.deleted&&isNote(n)&&n.category===category&&n.relatedId===id)
       .sort(([,a],[,b])=>(b.edited||0)-(a.edited||0))
       .map(([key,n])=>({id:key,note:n,task:byId.get('note-task:'+key)}));
   }
-  return Object.freeze({labels,valid,category,isInbox,group,linkedName,isNote,matches,suggest,history});
+  return Object.freeze({labels,valid,category,isInbox,group,linkedName,isNote,matches,suggest,history,attached,attach,accountHistory});
 })();
 if(typeof module!=='undefined')module.exports=TinyNoteCategories;

@@ -45,3 +45,12 @@ test('Default actual timed deadline is respected unless chosen cutoff overrides 
  assert.equal(R.cutoffFor(t('timed','Task',day,0,day+'T15:15:00'),{},day),'15:15');
  assert.equal(R.cutoffFor(t('timed','Task',day,0,day+'T15:15:00'),{cutoff:'13:00'},day),'13:00');
 });
+
+test('Only preselect priorities when there are more than two available tasks',()=>{
+ assert.deepEqual(R.prioritySelection([],null),[]);
+ assert.deepEqual(R.prioritySelection(items.slice(0,1),null),[]);
+ assert.deepEqual(R.prioritySelection(items.slice(0,2),null),[]);
+ assert.deepEqual(R.prioritySelection(items,null),['first','second']);
+ assert.deepEqual(R.prioritySelection(items.slice(0,2),['second','missing']),['second']);
+ assert.deepEqual(R.prioritySelection(items,[]),[]);
+});

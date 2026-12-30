@@ -13,6 +13,7 @@
         (a.due || '9999').localeCompare(b.due || '9999') || a.title.localeCompare(b.title);
     });
   }
+  const prioritySelection=(items,draft)=>draft===null?(items.length>2?items.slice(0,2).map(t=>t.id):[]):draft.filter(id=>items.some(t=>t.id===id));
   function reason(t, day){
     return [t.group, t.due && t.due<day?'Overdue':t.due===day?'Due today':'Scheduled today',
       t.priority>0?'Priority in task list':''].filter(Boolean).join(' · ');
@@ -77,5 +78,5 @@
     }
     return placed;
   }
-  globalThis.TinyLifeRules=Object.freeze({choices,reason,cleanState,agendaVersion,cutoffFor,late,slots});
+  globalThis.TinyLifeRules=Object.freeze({choices,prioritySelection,reason,cleanState,agendaVersion,cutoffFor,late,slots});
 })();

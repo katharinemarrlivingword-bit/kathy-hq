@@ -3,7 +3,7 @@
   const buttons=[...panel.querySelectorAll('[data-simple-file]')];
   const recipeTitle=el('simpleNoteRecipeTitle'),ingredients=el('simpleNoteIngredients');
   const draftKey='kathy_simple_edit_drafts_v1';
-  let active,baseline,taskBaseline,recipeBaseline,returnScreen,choice='draft',bullets=false,relatedGroup='',createdDate,voice,initialFields,dirty=false,pending=false;
+  let active,baseline,taskBaseline,recipeBaseline,returnScreen,accountLink,choice='draft',bullets=false,relatedGroup='',createdDate,voice,initialFields,dirty=false,pending=false;
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const current=()=>notesFoodActions.read('notes')[active];
   const taskFor=()=>readCapturedInbox().find(t=>t.id==='note-task:'+active);
@@ -73,7 +73,7 @@
     if(!notesFoodActions.prepareSimpleCapture(options.keepView))return false;
     const n=id&&notesFoodActions.read('notes')[id];
     if(id&&(!n?.simpleCapture||n.deleted||(n.filed&&!TinySimpleNote.taskDestination(n.simpleCapture.destination)&&!['recipe','groceries'].includes(n.simpleCapture.destination))))return false;
-    active=id||'personal-note:'+crypto.randomUUID();returnScreen=options.returnScreen;baseline=n||undefined;taskBaseline=taskFor();recipeBaseline=recipeFor();createdDate=n?.simpleCapture.createdDate||todayKey();
+    active=id||'personal-note:'+crypto.randomUUID();returnScreen=options.returnScreen;accountLink=options.accountLink;baseline=n||undefined;taskBaseline=taskFor();recipeBaseline=recipeFor();createdDate=n?.simpleCapture.createdDate||todayKey();
     dirty=false;pending=false;status.textContent='';el('simpleNoteMore').open=false;
     restore(n?savedFields(n):{body:typeof options.initialText==='string'?options.initialText.slice(0,20000):'',destination:buttons.some(b=>b.dataset.simpleFile===destination)?destination:'draft',bullets:false,scope:options.scope??'personal',relatedId:options.relatedId||''});
     if(n&&TinySimpleNote.taskDestination(choice)&&taskBaseline)date.value=taskDateKey(taskBaseline.dueDate)||'';
@@ -100,7 +100,8 @@
     if(baseline&&baseline.simpleCapture.destination!=='draft')return protectEdit();
     if(!equal(current(),baseline)){status.textContent='A newer saved note exists. Copy your text before leaving.';return false;}
     try{
-      const n=TinySimpleNote.record(baseline,{...fields(),draftDestination:choice,destination:'draft'}, {},Date.now(),createdDate);
+      let n=TinySimpleNote.record(baseline,{...fields(),draftDestination:choice,destination:'draft'}, {},Date.now(),createdDate);
+      if(accountLink)n=TinyNoteCategories.attach(n,accountLink.group,accountLink.id,notesFoodActions.read('crm'));
       if(!notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[active]:n},status,'Saved in Inbox and Notes.'))return false;
       baseline=n;dirty=false;notesFoodActions.redrawSimpleNotes();return true;
     }catch(e){status.textContent=e.message;return false;}
@@ -120,6 +121,7 @@
 
     try{
       next=TinySimpleNote.record(baseline,f,notesFoodActions.read('crm'),Date.now(),createdDate);
+      if(accountLink)next=TinyNoteCategories.attach(next,accountLink.group,accountLink.id,notesFoodActions.read('crm'));
       if(isRecipe){
         const previous=recipeFor();
         if(!equal(previous,recipeBaseline))throw Error('The saved recipe changed elsewhere. Your text is still open.');
