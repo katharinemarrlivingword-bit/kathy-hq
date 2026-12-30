@@ -233,6 +233,12 @@
   }
   finish.onclick=()=>{
     const target=returnScreen;clearAutosave();stopVoice();
+    // A prefilled heading alone is not a new note. Do not create an empty
+    // practice or reading record just because its editor was opened.
+    if(active&&!baseline&&!dirty&&equal(fields(),initialFields)){
+      if(close()&&target&&target!=='wishlist')show(target);
+      return;
+    }
     if(active&&hasContent()){
       if(baseline&&baseline.simpleCapture.destination!=='draft'){
         if(dirty&&!file())return;
