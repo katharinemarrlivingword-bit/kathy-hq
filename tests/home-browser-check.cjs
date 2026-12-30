@@ -1392,6 +1392,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await page.evaluate(()=>TinyCRMNumbers.plan('clients',notesFoodActions.read('crm').clients).changes[0].to),'C101');
  passed('New client gets the next unique sequential number even before old-number review; existing numbers and keys are untouched');
  // Client form simplification preserves exact stored optional values and relationship keys.
+ await page.locator('[data-nav-root=work]').click();
  await page.evaluate(()=>{
    const crm=notesFoodActions.read('crm');
    notesFoodActions.update('crm',{...crm,clients:{
