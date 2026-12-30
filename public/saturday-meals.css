@@ -37,3 +37,5 @@ html.tiny-dopamine body .app.app.app #shopping .shop-section>h3{background:var(-
 #greekPhotoPreview{max-height:240px;max-width:100%;object-fit:contain;border-radius:12px}
 #greekPhotoPreview[hidden],#greekPhotoRemove[hidden]{display:none!important}
 #greekPhotoStatus:empty{display:none}
+
+.saturday-cook-view{flex:1 1 100%;min-width:0;padding:12px;border:1px solid #eed5c8;border-radius:12px;background:#fff8ed;color:#39252b;overflow-wrap:anywhere}.saturday-cook-view img{display:block;width:min(100%,260px);max-height:200px;object-fit:cover;border-radius:10px}.saturday-cook-view h4{margin:10px 0 4px}.saturday-cook-view ul{padding-left:22px;margin:4px 0 10px}.saturday-cook-view .saturday-instructions{white-space:pre-wrap}

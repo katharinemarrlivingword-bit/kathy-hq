@@ -20,3 +20,15 @@ test('Saturday meals, favourites and Work list survive the existing sync format'
  const records=packSyncData(state,[]);assert.ok(validSyncRecords(records));
  const restored=unpackSyncData(records,{}).food;assert.deepEqual(restored.weeks[week].saturdayMeals,[meal]);assert.deepEqual(restored.recipes,[recipe]);assert.deepEqual(restored.shopping,state.shopping);
 });
+
+test('Broader Saturday collection keeps existing IDs stable and finds a range of cuisines',()=>{
+ assert.equal(R.starters[0].id,'tiny-saturday-1');assert.equal(R.starters[15].id,'tiny-saturday-16');
+ assert.equal(new Set(R.starters.map(r=>r.id)).size,R.starters.length);
+ assert.ok(R.starters.length>=32);
+ for(const query of ['Thai coconut chicken','Spanish chorizo','Turkish aubergine','French mustard chicken','Lebanese couscous','broccoli potato cheese']){
+  const list=R.rank(query,[]);assert.equal(list.length,6);assert.ok(list[0].hits>=2,query);
+ }
+ const saved={id:'my-recipe',title:'Japanese sesame tofu',ingredients:'200 g tofu\n1 tsp sesame oil',method:'Cook thoroughly.',favourite:true};
+ assert.equal(R.rank('Japanese tofu',[saved])[0].recipe.id,saved.id);
+ assert.equal(R.rank('',[saved],true)[0].recipe.id,saved.id);
+});

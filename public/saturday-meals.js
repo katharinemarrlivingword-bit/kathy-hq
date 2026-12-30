@@ -46,10 +46,18 @@
   const chosen=q('saturdayChosen');chosen.replaceChildren();
   if(entries().length){chosen.append(el('h3','Cooking on Saturday'));
    for(const meal of entries()){
-    const row=el('div','','saturday-chosen-row');row.append(el('strong',meal.title),button('Shopping',()=>show('shopping')),button('Remove',()=>{
+    const row=el('div','','saturday-chosen-row');
+    const detail=el('section','','saturday-cook-view');detail.hidden=true;
+    const recipe=recipeList().find(item=>item.id===meal.recipeId);
+    const image=photoURL(recipe?.photo);if(image){const img=el('img');img.src=image;img.alt=meal.title;img.loading='lazy';detail.append(img)}
+    detail.append(el('h4','Ingredients'));
+    const list=el('ul');for(const ingredient of meal.ingredients||[])list.append(el('li',ingredient.line));detail.append(list);
+    detail.append(el('h4','Instructions'),el('p',recipe?.method||'No instructions saved.','saturday-instructions'));
+    const cook=button('Cook',()=>{detail.hidden=!detail.hidden;cook.textContent=detail.hidden?'Cook':'Close recipe';cook.setAttribute('aria-expanded',String(!detail.hidden));});cook.setAttribute('aria-expanded','false');
+    row.append(el('strong',meal.title),cook,button('Shopping',()=>show('shopping')),button('Remove',()=>{
       if(!window.confirm('Remove this meal from Saturday and its ingredients from Kathy’s meal? Your saved recipe will stay.'))return;
       if(changeEntries(entries().filter(x=>x.recipeId!==meal.recipeId),status))render();
-    }));chosen.append(row);
+    }),detail);chosen.append(row);
    }
   }
   renderShopping();

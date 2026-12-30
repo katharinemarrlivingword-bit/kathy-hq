@@ -1324,6 +1324,10 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#saturdayOwnForm').getByRole('button',{name:'Add to Shopping',exact:true}).click();
  const ownMeal=await page.evaluate(()=>notesFoodActions.read('recipes').find(r=>r.title==='Synthetic Saturday fish'));
  assert.equal(ownMeal.ingredients,'2 fish fillets\n1 lemon');assert.ok(ownMeal.photo.startsWith('data:image/jpeg;base64,'));
+ const cookCard=page.locator('#saturdayChosen .saturday-chosen-row').filter({hasText:'Synthetic Saturday fish'});
+ await cookCard.getByRole('button',{name:'Cook',exact:true}).click();
+ assert.ok(await cookCard.getByText('Cook the fish thoroughly and serve.',{exact:true}).isVisible());
+ await cookCard.getByRole('button',{name:'Close recipe',exact:true}).click();
  await goTab('[data-screen=shopping]');
  assert.ok(await page.locator('#saturdayShopping').getByText('Synthetic Saturday fish',{exact:true}).isVisible());
  passed('A personal Saturday recipe stores a local photo, ingredients, instructions and the selected pantry state');
