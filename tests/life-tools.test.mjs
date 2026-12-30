@@ -17,7 +17,7 @@ test('New Home start and all five requested workflows have local navigation',()=
   }
   for(const id of ['fitness','literary','greek'])assert.match(markup,new RegExp('data-screen="'+id+'"'));
   assert.doesNotMatch(markup,/id="mealGuide"|id="groceryHorizon"/);
-  assert.match(markup,/food.js\?v=saturday-2/);
+  assert.match(markup,/food.js\?v=rolling-shopping-1/);
   assert.match(markup,/data-screen="recipes"/);
 });
 test('Brain dump splits into independent nonempty lines without rewriting words',()=>{

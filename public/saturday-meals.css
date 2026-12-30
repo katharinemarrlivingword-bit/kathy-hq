@@ -26,3 +26,14 @@ html.tiny-dopamine body .app.app.app #shopping .shop-section>h3{background:var(-
 .saturday-shop-row button{font-size:12px!important;padding:5px 6px!important}
 .saturday-complete{text-decoration:line-through;opacity:.7}
 #legacyMealArchive:not([open])>:not(summary),#shoppingArchive:not([open])>:not(summary){display:none!important}
+
+#shoppingQuickForm{display:flex;gap:8px;min-width:0;margin-bottom:8px}
+#shoppingQuickForm input{flex:1;min-width:0}
+#shoppingQuickStatus:empty{display:none}
+.greek-photo-tools{margin:10px 0}
+.greek-photo-button{position:relative;display:grid;place-items:center;min-height:48px;border:2px solid #087f72;background:#d5f4ee;color:#16483d;border-radius:13px;font-weight:750;cursor:pointer}
+.greek-photo-button input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.greek-photo-button:focus-within{outline:3px solid #1d6cab;outline-offset:3px}
+#greekPhotoPreview{max-height:240px;max-width:100%;object-fit:contain;border-radius:12px}
+#greekPhotoPreview[hidden],#greekPhotoRemove[hidden]{display:none!important}
+#greekPhotoStatus:empty{display:none}

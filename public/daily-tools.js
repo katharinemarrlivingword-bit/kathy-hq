@@ -520,6 +520,35 @@
   }
   lookupInput.oninput=()=>{lookupResult=undefined;lookupMeaning.textContent=lookupStatus.textContent='';lookupSave.disabled=true;};
   q('greekLookupForm').onsubmit=event=>{event.preventDefault();lookUp();};
+  // Photo remains in memory. Use on-device text detection where it exists.
+  const greekPhoto=q('greekPhotoInput'),greekPreview=q('greekPhotoPreview'),greekPhotoStatus=q('greekPhotoStatus'),greekPhotoRemove=q('greekPhotoRemove');
+  let greekPhotoURL,greekPhotoJob=0;
+  function clearGreekPhoto(){
+    ++greekPhotoJob;if(greekPhotoURL){URL.revokeObjectURL(greekPhotoURL);greekPhotoURL=undefined;}
+    greekPreview.hidden=true;greekPreview.removeAttribute?.('src');greekPhotoRemove.hidden=true;greekPhoto.value='';greekPhotoStatus.textContent='';
+  }
+  greekPhotoRemove.onclick=clearGreekPhoto;
+  greekPhoto.onchange=async()=>{
+    const file=greekPhoto.files?.[0];if(!file)return;
+    clearGreekPhoto();const token=greekPhotoJob;
+    if(!file.type.startsWith('image/')||file.size>20000000){greekPhotoStatus.textContent='Choose a photo under 20 MB.';return;}
+    try{
+      greekPhotoURL=URL.createObjectURL(file);greekPreview.src=greekPhotoURL;greekPreview.hidden=false;greekPhotoRemove.hidden=false;
+      const Detector=window.TextDetector;
+      if(!Detector){greekPhotoStatus.textContent='Type or copy the Greek text from your photo below.';return;}
+      greekPhotoStatus.textContent='Reading your photo…';
+      const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=greekPhotoURL;});
+      if(token!==greekPhotoJob)return;
+      const results=await new Detector().detect(img);
+      if(token!==greekPhotoJob)return;
+      const greek=results.map(r=>String(r.rawValue||'')).filter(t=>/[\u0370-\u03ff\u1f00-\u1fff]/i.test(t)).join(' ').trim().slice(0,160);
+      if(!greek){greekPhotoStatus.textContent='No Greek text found. Type it below.';return;}
+      lookupInput.value=greek;lookupInput.oninput();lookUp();greekPhotoStatus.textContent='Check the text against your photo.';
+    }catch{if(token===greekPhotoJob)greekPhotoStatus.textContent='Could not read this photo. Type or copy the text below.';}
+  };
+  document.addEventListener('screen-shown',e=>{if(e.target.id!=='greek')clearGreekPhoto()},true);
+  window.addEventListener?.('pagehide',clearGreekPhoto);
+
   q('greekLookupListen').onclick=()=>{
     const result=lookupResult||lookUp();
     if(result)speakGreek(result.text,lookupStatus);

@@ -1125,9 +1125,10 @@ const addInboxItemToOtherShopping = (() => {
   }
 
   function renderShoppingArchive() {
-    const names = { monday: 'Monday Groceries', thursday: 'Thursday Groceries' };
+    const names = { monday: 'Monday Groceries', thursday: 'Thursday Groceries', other:'House', work:'Work' };
+    const current=dateKey(startOfWeek(new Date()));
     const notes = Object.entries(state.shopping).filter(([key, items]) =>
-      Object.hasOwn(names, key.split('/')[1]) && items?.trim()).sort(([a], [b]) => b.localeCompare(a));
+      Object.hasOwn(names, key.split('/')[1]) && items?.trim() && (!['other','work'].includes(key.split('/')[1])||key.split('/')[0]<current)).sort(([a], [b]) => b.localeCompare(a));
     element('shoppingArchive').hidden = false;
     element('shoppingArchiveItems').replaceChildren(...notes.map(([key, items]) => {
       const [week, list] = key.split('/');
@@ -1142,14 +1143,14 @@ const addInboxItemToOtherShopping = (() => {
     }));
   }
 
-  const otherShoppingKey = () => selectedWeek + '/other';
+  const otherShoppingKey = () => dateKey(startOfWeek(new Date())) + '/other';
   const otherShoppingItems = element('otherShoppingItems');
 
 
   element('shopPrev').onclick=()=>element('otherShoppingPrev').click();
   element('shopNext').onclick=()=>element('otherShoppingNext').click();
   function shopPanel(day) {
-    const week=selectedWeek, key=week+'/'+day;
+    const rolling=['other','work'].includes(day), week=rolling?dateKey(startOfWeek(new Date())):selectedWeek, key=week+'/'+day;
     const panel=document.createElement('section');
     panel.className='shop';
     const title=document.createElement('h3');
@@ -1164,19 +1165,26 @@ const addInboxItemToOtherShopping = (() => {
     panel.dataset.week=week;
     if(old?.dataset.week===week)input.value=old.querySelector('form input').value;
     panel.append(title);
-    const lines=(state.shopping[key]||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-    const seen=new Map();
-    const count=()=>title.textContent=(day==='other'?'House items':day==='work'?'Work items':day==='monday'?'Monday':'Thursday')+' · '+panel.querySelectorAll('input:checked').length+' of '+lines.length;
-    for(const line of lines){
-      const index=seen.get(line)||0;seen.set(line,index+1);
-      const item='tiny-'+JSON.stringify([day,line,index]);
+    const buckets=rolling?Object.keys(state.shopping).filter(k=>k.endsWith('/'+day)&&k.split('/')[0]<=week).sort():[key];
+    if(!buckets.includes(key))buckets.push(key);
+    const rows=[];
+    for(const bucket of buckets){
+      const sourceWeek=bucket.split('/')[0],seen=new Map();
+      for(const line of (state.shopping[bucket]||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
+        const index=seen.get(line)||0;seen.set(line,index+1);
+        const item='tiny-'+JSON.stringify([day,line,index]),bought=!!state.groceryChecks?.[sourceWeek]?.[item];
+        if(rolling&&sourceWeek<week&&bought)continue;
+        rows.push({line,sourceWeek,item,bought});
+      }
+    }
+    const count=()=>title.textContent=(rolling?'':day==='monday'?'Monday · ':'Thursday · ')+panel.querySelectorAll('input:checked').length+' of '+rows.length;
+    for(const {line,sourceWeek,item,bought} of rows){
       const row=document.createElement('label');row.className='row';
-      const box=document.createElement('input');box.type='checkbox';
-      box.checked=!!state.groceryChecks?.[week]?.[item];
+      const box=document.createElement('input');box.type='checkbox';box.checked=bought;
       box.onchange=()=>{
-        const checks={...state.groceryChecks?.[week]};
+        const checks={...state.groceryChecks?.[sourceWeek]};
         if(box.checked)checks[item]=1;else delete checks[item];
-        if(!save('',status,{...state,groceryChecks:{...state.groceryChecks,[week]:checks}}))box.checked=!box.checked;
+        if(!save('',status,{...state,groceryChecks:{...state.groceryChecks,[sourceWeek]:checks}}))box.checked=!box.checked;
         count();
       };
       const label=document.createElement('span');label.textContent=line;
@@ -1237,7 +1245,7 @@ const addInboxItemToOtherShopping = (() => {
       throw new Error('Could not save House shopping.');
     }
     otherShoppingItems.value = wasEdited ? append(draft) : shopping[listKey];
-    return weekLabel(selectedWeek);
+    return weekLabel(listKey.split('/')[0]);
   }
 
   notesFoodActions.addOtherShopping = title => {
@@ -1253,7 +1261,7 @@ const addInboxItemToOtherShopping = (() => {
       const shopping = { ...state.shopping, [key]: append(existing) };
       if (!save('', 'otherShoppingStatus', { ...state, shopping })) throw new Error('Could not save House shopping.');
     }
-    if (selectedWeek === week && !containsItem(otherShoppingItems.value)) {
+    if (!containsItem(otherShoppingItems.value)) {
       otherShoppingItems.value = append(otherShoppingItems.value);
     }
     return { week, label: weekLabel(week), alreadyPresent };
@@ -1265,7 +1273,6 @@ const addInboxItemToOtherShopping = (() => {
       element('otherShoppingStatus').textContent = 'Save this draft before switching to ' + weekLabel(week) + '.';
       return;
     }
-    if (selectedWeek !== week) selectWeek(week);
     show('other-shopping');
   };
 
@@ -1327,7 +1334,7 @@ const addInboxItemToOtherShopping = (() => {
   element('groceriesNewNote').onclick=()=>notesFoodActions.openSimpleCapture?.(undefined,'groceries');
   document.addEventListener('ticktick-groceries', renderGroceries);
   element('shopping').addEventListener('screen-shown', () => {
-    renderGroceries();
+    drawShops();renderShoppingArchive();renderGroceries();
     loadTickTick();
   });
 

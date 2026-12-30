@@ -54,8 +54,21 @@
   }
   renderShopping();
  }
+ function renderPrevious(){
+  const root=q('saturdayPrevious');root.replaceChildren();
+  for(const [date,plan] of Object.entries(notesFoodActions.read('weeks')).sort(([a],[b])=>b.localeCompare(a))){
+   if(date>=week()||!Array.isArray(plan.saturdayMeals)||!plan.saturdayMeals.length)continue;
+   const sat=new Date(date+'T12:00:00');sat.setDate(sat.getDate()+5);
+   const group=el('section');group.append(el('h4',new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(sat)));
+   for(const meal of plan.saturdayMeals){
+    group.append(el('strong',meal.title));
+    for(const ingredient of meal.ingredients||[])group.append(el('p',ingredient.line+(ingredient.inKitchen?' · In kitchen':ingredient.bought?' · Bought':''),'note'));
+   }
+   root.append(group);
+  }
+ }
  function renderShopping(){
-  const list=q('saturdayShopping');list.replaceChildren();
+  renderPrevious();const list=q('saturdayShopping');list.replaceChildren();
   const chosen=entries();
   if(!chosen.length){list.append(button('Choose a Saturday meal',()=>show('food')));return}
   for(const meal of chosen){
@@ -74,6 +87,10 @@
   }
   list.append(shoppingFeedback)
  }
+ q('shoppingQuickForm').onsubmit=e=>{
+  e.preventDefault();const input=q('shoppingQuickItem'),text=input.value.trim(),feedback=q('shoppingQuickStatus');if(!text)return;
+  try{const id=crypto.randomUUID(),note=TinySimpleNote.record(undefined,{body:text,destination:'groceries'},notesFoodActions.read('crm'),Date.now(),dateKey(new Date()));if(notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[id]:note},feedback,'Added.')){input.value='';notesFoodActions.refreshGroceries();input.focus()}}catch(error){feedback.textContent=error.message}
+ };
  const shoppingFeedback=el('p','','note');shoppingFeedback.setAttribute('role','status');
  q('saturdaySearchForm').onsubmit=e=>{e.preventDefault();searchText=q('saturdaySearch').value.trim();render()};
  q('saturdaySearch').oninput=()=>{if(!q('saturdaySearch').value.trim()){searchText='';render()}};

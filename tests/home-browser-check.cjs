@@ -649,6 +649,17 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  // Typed Greek is a local lookup, independent of the microphone.
  await goTab('[data-screen=greek]');
  await page.locator('#greekLookupPanel > summary').click();
+ await page.evaluate(()=>{window.TextDetector=class {async detect(){return [{rawValue:'πατάτες'}]}}});
+ await page.locator('#greekPhotoInput').setInputFiles({name:'synthetic-sign.png',mimeType:'image/png',buffer:photo});
+ await page.waitForFunction(()=>document.getElementById('greekLookupMeaning').textContent==='Potatoes');
+ assert.ok(await page.locator('#greekPhotoPreview').isVisible());
+ await page.locator('#greekPhotoRemove').click();
+ assert.ok(!(await page.locator('#greekPhotoPreview').isVisible()));
+ await page.evaluate(()=>{delete window.TextDetector});
+ await page.locator('#greekPhotoInput').setInputFiles({name:'synthetic-sign.png',mimeType:'image/png',buffer:photo});
+ assert.match(await page.locator('#greekPhotoStatus').textContent(),/Type or copy/);
+ await page.locator('#greekPhotoRemove').click();
+ passed('Greek photo lookup uses supported on-device recognition or offers manual entry, with private preview removal');
  await page.locator('#greekLookupInput').fill('ΠΑΤΑΤΕΣ');
  await page.locator('#greekLookupForm button[type=submit]').click();
  assert.equal(await page.locator('#greekLookupMeaning').innerText(),'Potatoes');
@@ -1282,6 +1293,26 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await page.locator('#workList').getByText('Synthetic work gloves',{exact:true}).isVisible());
  assert.equal(await page.locator('.tiny-tab-bar [data-screen=other-shopping]').count(),0);
  passed('Saturday search, favourite, ingredient pantry choice and unified colour-coded Shopping work');
+ const previousShoppingWeek=await page.evaluate(()=>{
+   const week=dateKey(startOfWeek(new Date())),date=new Date(week+'T12:00:00');date.setDate(date.getDate()-7);
+   const prior=dateKey(date),shopping=notesFoodActions.read('shopping');
+   if(!notesFoodActions.update('shopping',{...shopping,[prior+'/work']:'Synthetic carry-forward work',[prior+'/other']:'Synthetic carry-forward house'},document.createElement('p'),'Synthetic shopping'))throw Error('Test shopping could not be saved');
+   return prior;
+ });
+ await goTab('[data-screen=home]');await goTab('[data-screen=shopping]');
+ const carriedWork=page.locator('#workList label').filter({hasText:'Synthetic carry-forward work'});
+ assert.ok(await carriedWork.isVisible());
+ assert.ok(await page.locator('#shopHouse').getByText('Synthetic carry-forward house',{exact:true}).first().isVisible());
+ await carriedWork.locator('input').check();
+ assert.equal(await page.evaluate(week=>notesFoodActions.read('groceryChecks')[week]['tiny-'+JSON.stringify(['work','Synthetic carry-forward work',0])],previousShoppingWeek),1);
+ await goTab('[data-screen=home]');await goTab('[data-screen=shopping]');
+ assert.equal(await carriedWork.count(),0);
+ assert.equal(await page.evaluate(week=>notesFoodActions.read('shopping')[week+'/work'],previousShoppingWeek),'Synthetic carry-forward work');
+ await page.locator('#shoppingQuickItem').fill('2 apples');
+ await page.locator('#shoppingQuickForm button').click();
+ assert.equal(await page.locator('#groceriesItems li[data-grocery-key="amount::apple"] .grocery-name').textContent(),'2 apples');
+ passed('Unbought House and Work items roll forward; checked historical data stays intact; grocery quick add merges into Shopping');
+
  // New capture, task shortcut and Inbox review all share one composer.
  await goTab('[data-note-view=all]');
  assert.equal(await page.locator('#noteCaptureActions button:visible').count(),2);
