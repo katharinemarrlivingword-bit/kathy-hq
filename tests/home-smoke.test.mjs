@@ -17,7 +17,7 @@ test('Home has the agenda; tasks and admin have one separate launcher each',()=>
   assert.match(markup,/id="toolbarTasks"[^>]*data-go="all-tasks"/);
   assert.match(markup,/id="welcomePicture"[^>]*data-go="home"/);
   assert.match(markup,/id="adminPicture"[^>]*data-go="admin"/);
-  for(const id of ['food','shopping','other-shopping','fitness','greek','focus','assistant-review','wardrobe'])assert.match(markup,new RegExp('data-screen="'+id+'"'));
+  for(const id of ['food','shopping','fitness','greek','focus','assistant-review','wardrobe'])assert.match(markup,new RegExp('data-screen="'+id+'"'));
   for(const id of ['all-home-tasks','all-work-tasks','undated-home-tasks','undated-work-tasks','calendar'])assert.doesNotMatch(markup,new RegExp('data-screen="'+id+'"'));
   for(const id of ['all','personal','brain-dump','writing','work-reference','client','supplier','bank'])assert.match(markup,new RegExp('data-note-view="'+id+'"'));
 });

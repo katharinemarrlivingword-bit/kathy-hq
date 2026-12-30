@@ -575,7 +575,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
 .tiny-field-voice-status{font-size:.82rem;min-width:0;overflow-wrap:anywhere}
 .cabinet-search .tiny-dictation-controls{margin:0}
 .crm-optional-details>summary{cursor:pointer;font-weight:650;padding:8px 0}.crm-optional-details>.stack{margin-top:8px}.crm-linked-properties{overflow-wrap:anywhere}
-</style></head><body><div class="app">
+</style><link rel="stylesheet" href="/saturday-meals.css?v=1"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
@@ -601,10 +601,9 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
 <button data-nav-contexts="home" type="button" data-screen="literary">Reading</button>
 <button data-nav-contexts="home" type="button" data-screen="greek">Greek</button>
 <button data-nav-contexts="home" type="button" data-screen="wardrobe">Outfits</button>
-<button data-nav-contexts="home" type="button" data-screen="food">Meal Plans</button>
+<button data-nav-contexts="home" type="button" data-screen="food">Meals</button>
 <button data-nav-contexts="home" type="button" data-screen="recipes">Recipes</button>
-<button data-nav-contexts="home" type="button" data-screen="shopping">Groceries</button>
-<button data-nav-contexts="home" type="button" data-screen="other-shopping">Other Shopping</button>
+<button data-nav-contexts="home" type="button" data-screen="shopping">Shopping</button>
 <button data-nav-contexts="work" hidden type="button" data-screen="clients">Clients</button>
 <button data-nav-contexts="work" hidden type="button" data-screen="contractors">Suppliers / contractors</button>
 <button data-nav-contexts="work" hidden type="button" data-screen="properties">Properties</button>
@@ -747,7 +746,25 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   </section>
 </section>
 <section class="screen plan" id="food" data-home-page>
-  <header class="meal-plan-cover"><h2>Meal Plans</h2></header>
+  <header class="meal-plan-cover"><h2>Saturday meals</h2></header>
+  <section class="saturday-meals panel" id="saturdayMeals">
+    <h3 id="saturdayDate"></h3>
+    <div class="tiny-choice-row"><button type="button" id="saturdayOwn">+ My meal</button><button type="button" id="saturdayFavourites" aria-pressed="false">Favourites ♡</button><button type="button" data-go="shopping">Shopping</button></div>
+    <form id="saturdayOwnForm" class="stack" hidden>
+      <label>Meal name<input id="saturdayTitle" required maxlength="240"></label>
+      <label>Photo<input type="file" id="saturdayPhoto" accept="image/*"></label>
+      <img id="saturdayPhotoPreview" hidden alt="Meal photo preview">
+      <label>Ingredients<textarea id="saturdayIngredients" rows="5" required placeholder="One ingredient per line" maxlength="12000"></textarea></label>
+      <label>Instructions<textarea id="saturdayMethod" rows="5" maxlength="20000"></textarea></label>
+      <button type="submit" id="saturdaySaveOwn">Add meal</button><button type="button" id="saturdayCancelOwn">Cancel</button>
+      <p id="saturdayOwnStatus" role="status"></p>
+    </form>
+    <form id="saturdaySearchForm" class="row"><input type="search" id="saturdaySearch" aria-label="Search meals" placeholder="Ingredients, cuisine, what you fancy…" autocomplete="off"><button type="submit">Search</button></form>
+    <p id="saturdayStatus" role="status"></p>
+    <div id="saturdayResults" class="saturday-results"></div>
+    <section id="saturdayChosen"></section>
+  </section>
+  <details id="legacyMealArchive" class="panel"><summary>Previous meals &amp; recipes</summary>
   <div class="week-controls">
     <button id="foodPrev" type="button" aria-label="Previous meal plan week">Previous week</button>
     <strong id="foodWeekTitle"></strong>
@@ -794,6 +811,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
     <p id="foodArchiveEmpty" class="note">No past meal plans saved yet.</p>
     <div id="foodArchive" class="stack"></div>
   </details>
+  </details>
 </section>
 
 <section class="screen cabinet-dashboard compact-tasks task-overview" id="all-tasks">
@@ -809,9 +827,11 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   <section id="undated-home-tasks"><h4>Undated</h4><div class="tasklist" id="homeTaskList"></div></section>
  </section>
 </section>
-<section class="screen plan" id="shopping" data-home-page>
-  <header class="cabinet-title"><h2>Groceries</h2><button data-go="food">Meal Plans</button></header><div class="week-controls"><button id="shopPrev">Previous week</button><strong id="shopWeek"></strong><button id="shopNext">Next week</button></div><div id="shops"></div><h3>Shopping list</h3><button type="button" class="action-button" id="groceriesNewNote">Add groceries</button>
-  <p id="groceriesStatus" class="note" role="status"></p>
+<section class="screen plan tiny-shopping" id="shopping" data-home-page>
+  <header class="cabinet-title"><h2>Shopping</h2><button data-go="food">Meals</button></header>
+  <section class="panel shop-section shop-green" id="shopGroceries">
+   <h3>Groceries</h3><button type="button" class="action-button" id="groceriesNewNote">+ Add groceries</button>
+   <p id="groceriesStatus" class="note" role="status"></p>
   <p id="groceriesProgress" class="note" role="status"></p>
   <p id="groceriesCheckStatus" class="note task-action-message" role="status"></p>
   <ul id="groceriesItems" class="groceries-items"></ul>
@@ -821,23 +841,23 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
     <summary>Grocery task details &amp; dates</summary>
     <div class="tasklist" id="groceryTaskList"></div>
   </details>
-  <details id="shoppingArchive" class="panel" hidden>
-    <summary>Previously saved shopping notes</summary>
-    <div id="shoppingArchiveItems" class="stack"></div>
-  </details>
-</section>
-<section class="screen plan" id="other-shopping" data-home-page>
-  <header class="cabinet-title"><h2>Other Shopping</h2><button data-go="shopping">Groceries</button></header>
-  <div class="week-controls">
-    <button id="otherShoppingPrev" type="button" aria-label="Previous shopping week">Previous week</button>
-    <strong id="otherShoppingWeek"></strong>
-    <button id="otherShoppingNext" type="button" aria-label="Next shopping week">Next week</button>
-  </div>
-  <div id="otherList"></div><details><summary>Edit full list</summary><form id="otherShoppingForm" class="stack">
-    <label>Extra items for Other Shopping <textarea id="otherShoppingItems" rows="8" placeholder="One item per line"></textarea></label>
+  
+  </section>
+  <section class="panel shop-section shop-cerise" id="shopKathyMeal"><h3>Kathy’s meal</h3><div id="saturdayShopping"></div></section>
+  <section class="panel shop-section shop-blue" id="shopHouse"><h3>House</h3><div id="otherList"></div><details><summary>Edit full list</summary><form id="otherShoppingForm" class="stack">
+    <label>House items <textarea id="otherShoppingItems" rows="8" placeholder="One item per line"></textarea></label>
     <button type="submit">Save shopping list</button>
     <p id="otherShoppingStatus" class="note" role="status"></p>
   </form></details>
+</section>
+  <section class="panel shop-section shop-army" id="shopWork"><h3>Work</h3><div id="workList"></div></section>
+  <details id="shoppingArchive" class="panel"><summary>Earlier shopping lists</summary>
+   <div class="week-controls"><button id="shopPrev">Previous week</button><strong id="shopWeek"></strong><button id="shopNext">Next week</button></div>
+   <div id="shops"></div><div id="shoppingArchiveItems" class="stack"></div>
+  </details>
+</section>
+<section class="screen plan" id="other-shopping" data-home-page hidden>
+  <div class="week-controls"><button id="otherShoppingPrev" type="button">Previous week</button><strong id="otherShoppingWeek"></strong><button id="otherShoppingNext" type="button">Next week</button></div>
 </section><section class="screen cabinet-dashboard" id="wishlist">
   <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Inbox</span></h2></header>
   <div class="notes-actions" id="noteCaptureActions"><button type="button" id="simpleNewNote" class="action-button">New note</button><button type="button" id="newVoiceNote" class="action-button secondary-action">New voice note</button></div>
@@ -1395,6 +1415,7 @@ function refreshTinyTabs() {
 }
 function show(id) {
   if(id==='today'||id==='this-week')id='home';
+  if(id==='other-shopping'){id='shopping';if(currentScreen==='shopping'){document.getElementById('shopHouse').scrollIntoView({block:'start'});return;}}
   const sectionTarget=['all-work-tasks','undated-work-tasks','all-home-tasks','undated-home-tasks','sync','backup'].includes(id)?document.getElementById(id):null;
   if(sectionTarget){
     id=['sync','backup'].includes(id)?'admin':'all-tasks';
@@ -1616,4 +1637,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=task-search-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=admin-tasks-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=autosave-notes-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=search-fitness-1" defer></script><script defer src="/find.js?v=task-search-1"></script><script src="/daily-tools.js?v=search-fitness-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=task-search-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=autosave-notes-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=admin-tasks-1" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=task-search-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=saturday-1" defer></script><script src="/saturday-meals-rules.js?v=1" defer></script><script src="/saturday-meals.js?v=1" defer></script><script src="/backup.js?v=saturday-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=autosave-notes-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=search-fitness-1" defer></script><script defer src="/find.js?v=saturday-1"></script><script src="/daily-tools.js?v=search-fitness-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=task-search-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=autosave-notes-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=saturday-1" type="module"></script></body></html>

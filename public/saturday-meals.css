@@ -1,0 +1,28 @@
+#saturdayMeals [hidden]{display:none!important}
+#saturdayDate{white-space:nowrap;color:#713052}
+#saturdaySearchForm{display:flex;gap:8px;flex-wrap:nowrap;margin:12px 0;min-width:0}
+#saturdaySearchForm input{flex:1;min-width:0}
+.saturday-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px}
+.saturday-results>p{grid-column:1/-1}
+.saturday-card{border:2px solid #eab2c9;border-radius:14px;background:#fffaf1;padding:10px;min-width:0;display:grid;gap:8px;align-content:start}
+.saturday-card h4{margin:0;color:#153d33;overflow-wrap:anywhere}
+.saturday-card img,#saturdayPhotoPreview{width:100%;max-height:180px;object-fit:cover;border-radius:12px}
+#saturdayPhotoPreview{max-width:240px}
+.saturday-card button,.saturday-ingredient-review button,.saturday-chosen-row button,.saturday-shop-row button{min-height:44px!important}
+.saturday-card [aria-pressed=true],.saturday-shop-row [aria-pressed=true],#saturdayFavourites[aria-pressed=true]{background:#d91673!important;color:white!important}
+.saturday-ingredient-review{grid-column:1/-1;display:grid;gap:8px}
+.saturday-check{display:flex;align-items:center;gap:9px;min-height:36px;text-align:left}
+.saturday-check input{flex:none}
+.saturday-instructions{white-space:pre-line;overflow-wrap:anywhere}
+.saturday-chosen-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid #eed5c8;padding:8px 0}
+.saturday-chosen-row strong{flex:1 1 100%}
+html.tiny-dopamine body .app.app.app #shopping .shop-section{border:2px solid var(--shop-colour)!important;border-left-width:8px!important;border-radius:14px;margin:10px 0;min-width:0;padding:11px}
+html.tiny-dopamine body .app.app.app #shopping .shop-section>h3{background:var(--shop-colour)!important;color:white!important;border-radius:10px!important;margin:0 0 10px!important;padding:9px 12px!important}
+.shop-green{--shop-colour:#087d55}.shop-cerise{--shop-colour:#d3006d}.shop-blue{--shop-colour:#1766ac}.shop-army{--shop-colour:#536238}
+#shopping .shop-section .shop{margin:0;padding:6px 0;box-shadow:none;border:0;background:transparent}
+.saturday-shopping-meal h4{color:#8c1e58;margin:9px 0 4px}
+.saturday-shop-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center;border-bottom:1px solid #efd8dc;padding:5px 0}
+.saturday-shop-row span{overflow-wrap:anywhere}
+.saturday-shop-row button{font-size:12px!important;padding:5px 6px!important}
+.saturday-complete{text-decoration:line-through;opacity:.7}
+#legacyMealArchive:not([open])>:not(summary),#shoppingArchive:not([open])>:not(summary){display:none!important}

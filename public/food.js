@@ -95,7 +95,7 @@ const addInboxItemToOtherShopping = (() => {
   async function checkSavedCopy(){
     if(localStorage.getItem(key)===savedData){clearWarning();return;}
     try {
-      const {packSyncData}=await import('./sync-data.js?v=notes');
+      const {packSyncData}=await import('./sync-data.js?v=saturday-1');
       const raw=localStorage.getItem(key);
       if(raw===savedData){clearWarning();return;}
       if(!raw||storageReadFailed)throw Error();
@@ -129,6 +129,7 @@ const addInboxItemToOtherShopping = (() => {
   document.addEventListener('kathy-sync-apply', event => {
     if (!event.detail.food) return;
     if (savingPlan || recipeRequest || originalPlan!==planValues() ||
+        !element('saturdayOwnForm').hidden || document.querySelector('#saturdayResults .saturday-ingredient-review') ||
         [...document.querySelectorAll('.shop form input, #monthEndQueryInput')].some(input=>input.value.trim()) ||
         document.querySelector('.crm-directory form:not([hidden])') ||
  document.querySelector('#food .meal-fields:not([hidden]), #foodRecipeForm:not([hidden])') ||
@@ -770,6 +771,7 @@ const addInboxItemToOtherShopping = (() => {
   };
 
   function openSavedRecipe(recipe) {
+    element('legacyMealArchive').open=true;
     if(!element('foodRecipeForm').hidden){
       show('food');element('foodRecipeForm').closest('details').open=true;
       element('recipeStatus').textContent='Finish or cancel the open recipe first.';
@@ -865,7 +867,7 @@ const addInboxItemToOtherShopping = (() => {
     const index = state.recipes.findIndex(item => item.id === recipe.id);
     const recipes = [...state.recipes];
     if (index < 0) recipes.push(recipe);
-    else recipes[index] = recipe;
+    else recipes[index] = {...recipes[index],...recipe};
     const note = state.notes?.[recipeNoteId];
     const notes = note ? { ...state.notes, [recipeNoteId]: { ...note, filed: true } } : state.notes;
     if (!save('Recipe saved.', 'recipeStatus', { ...state, recipes, notes })) return;
@@ -1041,24 +1043,6 @@ const addInboxItemToOtherShopping = (() => {
 
   function renderGroceries() {
     const lines = tickTickGroceries.items.map(line => ({ line, source: 'ticktick' }));
-    const missing = new Set();
-    const currentDay = todayKey();
-    for (const [week, plan] of Object.entries(state.weeks)) {
-      for (const [day, slots] of Object.entries(plan.days || {})) {
-        const date = dateKey(byDate(localDate(week), Number(day)));
-        if (!date || date < currentDay) continue;
-        for (const meal of meals) {
-          const entry = slots?.[meal.id];
-          if (!entry?.name || entry.where === 'out' || entry.name.trim().toLowerCase() === 'none') continue;
-          const ingredients = recipeFor(entry)?.ingredients;
-          const parts = (Array.isArray(ingredients) ? ingredients : (ingredients || '').split(/\r?\n/))
-            .filter(line => line.trim());
-          if (parts.length) lines.push(...parts.map(line => ({ line, source: 'meal' })));
-          else missing.add(entry.name);
-        }
-      }
-    }
-
     const week = dateKey(startOfWeek(new Date()));
     const checks = state.groceryChecks?.[week] || {};
     lines.push(...mergeGroceries.noteLines(state.notes,state.groceryChecks,week));
@@ -1073,9 +1057,7 @@ const addInboxItemToOtherShopping = (() => {
     const left = groceries.filter(item => !item.bought).length;
     element('groceriesProgress').textContent = groceries.length ? (left ? left + ' left to buy' : 'All items checked off.') : '';
     element('groceriesEmpty').hidden = groceries.length > 0;
-    element('mealGroceriesNote').textContent = missing.size
-      ? 'Recipe ingredients needed for ' + Array.from(missing).join(', ') + '.'
-      : '';
+    element('mealGroceriesNote').textContent = '';
     element('groceriesStatus').textContent = {
       loading: 'Loading TickTick Groceries…',
       disconnected: 'Connect TickTick under Admin → Sync devices to see its Groceries items here.',
@@ -1146,7 +1128,7 @@ const addInboxItemToOtherShopping = (() => {
     const names = { monday: 'Monday Groceries', thursday: 'Thursday Groceries' };
     const notes = Object.entries(state.shopping).filter(([key, items]) =>
       Object.hasOwn(names, key.split('/')[1]) && items?.trim()).sort(([a], [b]) => b.localeCompare(a));
-    element('shoppingArchive').hidden = !notes.length;
+    element('shoppingArchive').hidden = false;
     element('shoppingArchiveItems').replaceChildren(...notes.map(([key, items]) => {
       const [week, list] = key.split('/');
       const note = document.createElement('section');
@@ -1184,7 +1166,7 @@ const addInboxItemToOtherShopping = (() => {
     panel.append(title);
     const lines=(state.shopping[key]||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     const seen=new Map();
-    const count=()=>title.textContent=(day==='other'?'Other Shopping':day==='monday'?'Monday':'Thursday')+' · '+panel.querySelectorAll('input:checked').length+' of '+lines.length;
+    const count=()=>title.textContent=(day==='other'?'House items':day==='work'?'Work items':day==='monday'?'Monday':'Thursday')+' · '+panel.querySelectorAll('input:checked').length+' of '+lines.length;
     for(const line of lines){
       const index=seen.get(line)||0;seen.set(line,index+1);
       const item='tiny-'+JSON.stringify([day,line,index]);
@@ -1221,6 +1203,7 @@ const addInboxItemToOtherShopping = (() => {
     element('shopWeek').textContent=weekLabel(selectedWeek);
     element('shops').replaceChildren(shopPanel('monday'),shopPanel('thursday'));
     element('otherList').replaceChildren(shopPanel('other'));
+    element('workList').replaceChildren(shopPanel('work'));
   }
   element('other-shopping').addEventListener('screen-shown',drawShops);
   function renderOtherShopping() {
@@ -1293,11 +1276,36 @@ const addInboxItemToOtherShopping = (() => {
       }
       selectWeek(week);
     }
+    if(page==='food')element('legacyMealArchive').open=true;
+    if(page==='shopping'&&element('shoppingArchive'))element('shoppingArchive').open=true;
     show(page);
+  };
+  // Save recipe + Saturday grocery snapshot as one guarded write.
+  notesFoodActions.saveSaturdayMeal=(week,recipe,entry,status)=>{
+    const prior=state.weeks[week]||{days:{},portions:3};
+    const entries=Array.isArray(prior.saturdayMeals)?prior.saturdayMeals:[];
+    if(entries.some(item=>item.recipeId===recipe.id)){
+      status.textContent='Already on Saturday’s list.';return false;
+    }
+    const existing=state.recipes.find(item=>item.id===recipe.id);
+    if(existing&&JSON.stringify(existing)!==JSON.stringify(recipe)){status.textContent='The saved meal changed. Search again.';return false;}
+    const recipes=existing?state.recipes:[...state.recipes,recipe];
+    const weeks={...state.weeks,[week]:{...prior,saturdayMeals:[...entries,entry]}};
+    if(!save('Added to Kathy’s meal in Shopping.',status,{...state,recipes,weeks}))return false;
+    renderRecipes();return true;
+  };
+  notesFoodActions.toggleSaturdayFavourite=(recipe,status)=>{
+    const index=state.recipes.findIndex(item=>item.id===recipe.id);
+    const recipes=[...state.recipes];
+    if(index>=0){recipes[index]={...recipes[index],favourite:!recipes[index].favourite};}
+    else recipes.push({...recipe,favourite:true});
+    if(!save('Favourites updated.',status,{...state,recipes}))return false;
+    renderRecipes();return true;
   };
   notesFoodActions.read = field => state[field] || {};
   notesFoodActions.update = (field, value, status, message) => save(message, status, { ...state, [field]: value });
   notesFoodActions.recipe = (note, noteId) => {
+    element('legacyMealArchive').open=true;
     show('food');
     const form = element('foodRecipeForm');
     form.closest('details').open = true;

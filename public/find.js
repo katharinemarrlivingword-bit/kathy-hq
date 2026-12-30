@@ -119,8 +119,8 @@
   for(const [key,value] of Object.entries(read('shopping'))){
    const [week,day]=key.split('/'),other=day==='other';
    for(const line of value.split('\n').filter(Boolean)){
-    add(other?'Other Shopping':'Groceries',line+' · '+(other?'':day+' ')+week,'',()=>{
-     notesFoodActions.openFoundWeek(other?'other-shopping':'shopping',week);
+    add(other?'House':day==='work'?'Work shopping':'Groceries',line+' · '+(other?'':day+' ')+week,'',()=>{
+     notesFoodActions.openFoundWeek('shopping',week);
      point([...document.querySelectorAll('#list-'+day+' label')].find(x=>x.textContent.trim()===line.trim()));
     });
    }
@@ -128,7 +128,7 @@
   for(const line of String(read('cupboard')||'').split('\n').filter(x=>x&&x!=='[object Object]')){
    add('Cupboard',line,'',()=>{show('food');point(byId('cupboardItems'))});
   }
-  const pages={home:'Personal',work:'Work',wishlist:'Inbox','all-tasks':'Tasks',food:'Meal Plans',shopping:'Groceries',fitness:'Fitness',literary:'Reading & writing',greek:'Everyday Greek','assistant-review':'Assistant suggestions',wardrobe:'Outfits','other-shopping':'Other Shopping',clients:'Clients',properties:'Properties',contractors:'Contractors',inspections:'Inspections',changeovers:'Changeovers',done:'Done'};
+  const pages={home:'Personal',work:'Work',wishlist:'Inbox','all-tasks':'Tasks',food:'Meals',shopping:'Shopping',fitness:'Fitness',literary:'Reading & writing',greek:'Everyday Greek','assistant-review':'Assistant suggestions',wardrobe:'Outfits',clients:'Clients',properties:'Properties',contractors:'Contractors',inspections:'Inspections',changeovers:'Changeovers',done:'Done'};
   for(const [id,name] of Object.entries(pages))add('Page',name,'',()=>id==='wishlist'?document.querySelector('[data-screen=wishlist]').click():id==='all-tasks'?openAllTasks():show(id));
   for(const button of document.querySelectorAll('.tiny-tab-bar [data-note-view]'))add('Page',button.textContent,'',()=>button.click());
   add('Page','Focus & rescue','',()=>show('focus'));

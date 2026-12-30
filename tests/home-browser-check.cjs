@@ -756,7 +756,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Fitness suggests different logged-history activities and a gentle choice without starting or saving a session');
  // Test major section entry points and every contextual destination at phone and desktop sizes.
  const groupTabs={
-   home:['waiting-for','focus','fitness','literary','greek','wardrobe','food','recipes','shopping','other-shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
+   home:['waiting-for','focus','fitness','literary','greek','wardrobe','food','recipes','shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
    work:['waiting-for','focus','clients','contractors','properties','inspections','changeovers','month-end','done','note:work-reference','note:client','note:supplier'],
    inbox:['assistant-review','waiting-for','focus','note:brain-dump'],
    notes:['focus','note:personal','note:brain-dump','note:writing','note:work-reference','note:client','note:supplier','note:bank']
@@ -1253,6 +1253,27 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.deepEqual(await page.evaluate(()=>tickTickGroceries.items),['2 onions','1 litre milk','2 eggs']);
  assert.deepEqual(await page.evaluate(()=>({weeks:notesFoodActions.read('weeks'),shopping:notesFoodActions.read('shopping'),recipes:notesFoodActions.read('recipes')})),groceryBefore);
  passed('Groceries file immediately, merge singular and plural quantities, edit the original note without duplicates, retain check/undo and leave the remote list and meal plans untouched');
+ await goTab('[data-screen=home]');await goTab('[data-screen=food]');
+ assert.ok(await page.locator('#saturdayMeals').isVisible());
+ assert.match(await page.locator('#saturdayDate').innerText(),/Saturday/);
+ await page.locator('#saturdaySearch').fill('chicken Greek');
+ await page.locator('#saturdaySearchForm button').click();
+ assert.equal(await page.locator('#saturdayResults .saturday-card').count(),6);
+ const card=page.locator('#saturdayResults .saturday-card').first();
+ await card.getByRole('button',{name:'♡ Favourite',exact:true}).click();
+ assert.equal(await page.locator('#saturdayResults .saturday-card').first().getByRole('button',{name:'♥ Favourite',exact:true}).getAttribute('aria-pressed'),'true');
+ await page.locator('#saturdayResults .saturday-card').first().getByRole('button',{name:'Choose meal',exact:true}).click();
+ await page.locator('#saturdayResults .saturday-ingredient-review input').first().check();
+ await page.locator('#saturdayResults .saturday-ingredient-review button[type=submit]').click();
+ assert.ok(await page.locator('#saturdayChosen .saturday-chosen-row').isVisible());
+ await goTab('[data-screen=shopping]');
+ for(const id of ['shopGroceries','shopKathyMeal','shopHouse','shopWork'])assert.ok(await page.locator('#'+id).isVisible());
+ assert.equal(await page.locator('#saturdayShopping .saturday-shop-row button[aria-pressed=true]').count(),1);
+ await page.locator('#workList form input').fill('Synthetic work gloves');
+ await page.locator('#workList form button').click();
+ assert.ok(await page.locator('#workList').getByText('Synthetic work gloves',{exact:true}).isVisible());
+ assert.equal(await page.locator('.tiny-tab-bar [data-screen=other-shopping]').count(),0);
+ passed('Saturday search, favourite, ingredient pantry choice and unified colour-coded Shopping work');
  // New capture, task shortcut and Inbox review all share one composer.
  await goTab('[data-note-view=all]');
  assert.equal(await page.locator('#noteCaptureActions button:visible').count(),2);

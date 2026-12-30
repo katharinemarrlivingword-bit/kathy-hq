@@ -3,7 +3,7 @@
   const inboxKey = 'kathy_local_inbox';
   const format = 'kathy-hq-backup';
   const fields = ['weeks', 'recipes', 'cupboard', 'shopping', 'shoppingInboxMoves', 'groceryChecks', 'notes', 'crm'];
-  const listKeys = /^\d{4}-\d{2}-\d{2}\/(?:monday|thursday|other)$/;
+  const listKeys = /^\d{4}-\d{2}-\d{2}\/(?:monday|thursday|other|work)$/;
   const weekKey = /^\d{4}-\d{2}-\d{2}$/;
   const validWeek = value => weekKey.test(value) && dateKey(value + 'T12:00:00') === value;
   const element = id => document.getElementById(id);
@@ -117,7 +117,8 @@
             counts['Meal slots']++;
           }
         }
-        food.weeks[week] = { ...plan, ...existing, days };
+        const saturdayMeals=mergeUnique(existing?.saturdayMeals||[],plan.saturdayMeals||[],meal=>meal.recipeId);
+        food.weeks[week] = { ...plan, ...existing, days, ...(saturdayMeals.length?{saturdayMeals}:{}) };
       }
     }
     if (Object.keys(incoming.shopping || {}).length) {

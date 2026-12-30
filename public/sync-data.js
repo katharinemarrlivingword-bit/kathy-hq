@@ -13,7 +13,7 @@ const crmValue = value => object(value) && text(value.name) && value.name.length
   Object.values(value.fields).every(field => text(field) || typeof field === 'boolean' || Number.isFinite(field));
 const date = value => text(value) && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
-const noteKey = value => text(value) && /^\d{4}-\d{2}-\d{2}\/(?:monday|thursday|other)$/.test(value) && date(value.split('/')[0]);
+const noteKey = value => text(value) && /^\d{4}-\d{2}-\d{2}\/(?:monday|thursday|other|work)$/.test(value) && date(value.split('/')[0]);
 const map = (value, label) => {
   if (!object(value)) throw new Error('Could not read the saved ' + label + ' on this device.');
   return value;
