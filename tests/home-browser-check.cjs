@@ -415,7 +415,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#noteRecordFilter').selectOption('__unlinked__');
  assert.equal(await page.locator('#personalNotesList').getByText('Client note',{exact:true}).count(),0);
  await goTab('[data-screen=clients]');
- await page.locator('#clients details[data-record="client-sample"] summary').click();
+ await page.locator('#clients details[data-record="client-sample"] > summary').click();
  assert.ok(await page.locator('#clients').getByText('Client note',{exact:true}).isVisible());
  await page.locator('#clients').getByText('Client note',{exact:true}).click();
  assert.equal(await page.locator('#noteLinkedRecord').inputValue(),'client-sample');
@@ -983,7 +983,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  const openAccount=async(group,id)=>{
    await goTab('[data-screen='+group+']');
    const card=page.locator('#'+group+' .crm-card[data-record="'+id+'"]');
-   if(!(await card.evaluate(node=>node.open)))await card.locator('summary').click();
+   if(!(await card.evaluate(node=>node.open)))await card.locator(':scope > summary').click();
    await card.locator('.crm-edit-account').click();
    assert.ok(await formFor(group).isVisible());
    return formFor(group);
@@ -1076,7 +1076,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
    const snap=JSON.parse(readFileSync(await download.path(),'utf8'));
    assert.equal(snap.food.crm[group][info.randomKey].fields[info.field],info.randomKey);
    assert.equal(await page.evaluate(({group,info})=>notesFoodActions.read('crm')[group][info.randomKey].fields[info.field],{group,info}),info.corrected);
-   assert.ok(await section.locator('.crm-card[data-record="'+info.randomKey+'"] summary').getByText(info.corrected,{exact:false}).isVisible());
+   assert.ok(await section.locator('.crm-card[data-record="'+info.randomKey+'"] > summary').getByText(info.corrected,{exact:false}).isVisible());
    assert.equal(await preview.isVisible(),false);
    const singular={clients:'Client',properties:'Property',contractors:'Contractor'}[group];
    await section.getByRole('button',{name:'+ '+singular,exact:true}).click();
@@ -1095,7 +1095,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('kathy_crm_number_safety_v1')).length),3);
  await goTab('[data-screen=clients]');
  const correctedCard=page.locator('#clients .crm-card[data-record="CLIab12cd34"]');
- if(!(await correctedCard.evaluate(node=>node.open)))await correctedCard.locator('summary').click();
+ if(!(await correctedCard.evaluate(node=>node.open)))await correctedCard.locator(':scope > summary').click();
  assert.ok(await correctedCard.getByText('Synthetic account history',{exact:true}).isVisible());
  assert.ok(await correctedCard.getByRole('button',{name:'Open Synthetic random properties',exact:true}).isVisible());
  passed('Number previews and safety backup downloads repair all three legacy formats, assign the next sequential public number and preserve permanent keys, linked notes and properties');
