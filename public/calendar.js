@@ -321,7 +321,7 @@ const loadTaskDiary = (() => {
       if (endsAt < nextRefresh) nextRefresh = endsAt;
       return true;
     });
-    renderEvents(diary, eventsBetween(agendaEvents, today, midnight), 'No personal appointments today.');
+    renderEvents(diary, eventsBetween(agendaEvents, today, midnight), 'No appointments today.');
     setCabinetCounts({ todayAppointments: eventsBetween(agendaEvents, today, midnight).length });
     agendaRefreshTimer = setTimeout(refreshAgenda, Math.max(1000, Math.min(nextRefresh - Date.now(), calendarRefreshMs)));
   }
@@ -383,7 +383,8 @@ const loadTaskDiary = (() => {
       button.textContent = loaded.length ? 'Add another calendar' : 'Connect Google Calendar';
 
       if (connected) {
-        agendaEvents = events.filter(e=>!wanted.has(key(e.calendarName)));
+        // Welcome shows all available events once; focusDiary remains Work-only.
+        agendaEvents = events;
         renderEvents(list, eventsBetween(events, today, monthEnd), 'No events in the next 30 days.', true);
         renderWeekDiary(today, events, 'No diary events.');
         setCabinetCounts({ weekAppointments: eventsBetween(events, today, thisWeekEnd(today)).length });

@@ -30,10 +30,6 @@
   const brainDump=()=>{show('focus');q('focus').querySelector('[data-brain-dump]').click()};
   const reviewInbox=()=>{show('focus');q('focus').querySelector('[data-review-inbox]').click()};
   const fmt=t=>new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(t));
-  function displayEvent(e){
-    const start=Date.parse(e.start),end=Date.parse(e.end);
-    return (e.allDay?'All day':Number.isFinite(start)&&Number.isFinite(end)?fmt(start)+'–'+fmt(end):'Check time')+' · '+e.title+(e.source?' ('+e.source+')':'');
-  }
   function list(texts,target=content){
     if(!texts.length)return;
     const ul=el('ul');for(const text of texts)ul.append(el('li',text));target.append(ul);
@@ -44,9 +40,7 @@
     if(a.status==='unavailable'){note('Calendar unavailable. The diary may not be complete.');return}
     if(a.status==='partial'||a.missing.length)note('Some calendars are unavailable. Check your other commitments before planning.'+(a.missing.length?' Missing: '+a.missing.join(', ')+'.':''));
     if(!a.events.length){note('No appointments in the calendars Tiny could load.');return}
-    note(a.events.length+' appointment'+(a.events.length===1?'':'s')+' across available calendars');
-    list(a.events.slice(0,3).map(displayEvent));
-    if(a.events.length>3){const more=el('details');more.append(el('summary','See the rest of today’s appointments'));list(a.events.slice(3).map(displayEvent),more);content.append(more)}
+    note(a.events.length+' appointment'+(a.events.length===1?'':'s')+' in the complete agenda below.');
   }
   function headings(title,description){content.append(el('h4',title),el('p',description,'note'))}
   function selection(items){
@@ -134,9 +128,9 @@
     if(state.paused){note('Take your time. Nothing has been marked done.');return}
     switch(state.step){
       case 0:
-        headings('Let’s get your bearings, Kathy.','Here is today from the calendars and tasks Tiny can see.');
+        headings('Let’s get your bearings, Kathy.','Check today’s appointments and tasks just below. Then we can choose what matters most.');
         agendaView();
-        note(tasks().length+' open tasks due or scheduled today (including overdue). Only available tasks are counted.');
+        note(tasks().length+' open task'+(tasks().length===1?'':'s')+' due or scheduled today (including overdue). Only available tasks are counted.');
         break;
       case 1: priorityStep();break;
       case 2:

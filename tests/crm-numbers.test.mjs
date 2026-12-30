@@ -19,7 +19,13 @@ test('Existing validated sequences produce deterministic previews, preserve zero
  assert.equal(r.plan('properties',fixture.properties).changes[0].to,'P-100');
  assert.equal(r.plan('contractors',fixture.contractors).changes[0].to,'T10');
  assert.deepEqual(fixture,original);
- assert.throws(()=>r.allocateForCreate('clients',fixture.clients),/Review/);
+ assert.equal(r.allocateForCreate('clients',fixture.clients),'C010');
+ assert.equal(c.createNext,'C010');
+ const created={...fixture.clients,'crm-new':account('Client ID','C010','New client')};
+ assert.equal(r.allocateForCreate('clients',created),'C011');
+ assert.equal(r.plan('clients',created).changes[0].to,'C011');
+ assert.equal(created.CLIab12cd34.fields['Client ID'],'CLIab12cd34');
+ assert.throws(()=>r.apply('clients',created,c.changes),/changed/);
  const notes={client:{title:'Linked history',lines:[{text:'Keep me',style:'text',checked:false}],pinned:false,edited:1,category:'client',relatedId:'CLIab12cd34'}};
  const crm={...fixture,clients:json(r.apply('clients',fixture.clients,c.changes))};
  assert.equal(crm.clients.C009.fields['Client ID'],'C009');

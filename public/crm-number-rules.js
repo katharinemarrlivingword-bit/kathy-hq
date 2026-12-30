@@ -21,7 +21,7 @@ const TinyCRMNumbers=(()=>{
     return usable(value)&&!candidates(group,records,value).some(key=>key!==ignoreKey);
   }
   function plan(group,records={}){
-    const result={changes:[],next:null,issue:'',duplicates:false,problemKeys:[]};
+    const result={changes:[],next:null,createNext:null,issue:'',duplicates:false,problemKeys:[]};
     const entries=Object.entries(records);
     const byNumber=new Map(),keyLookup=new Map(entries.map(([key])=>[fold(key),key]));
     const reserved=new Set(keyLookup.keys()),anchors=[],random=[];
@@ -66,7 +66,10 @@ const TinyCRMNumbers=(()=>{
       // key order makes the preview deterministic; Kathy reviews the mapping.
       for(const row of random.sort((a,b)=>a.key.localeCompare(b.key)))result.changes.push({...row,to:allocate()});
       result.next=allocate();
-    }catch(error){result.changes=[];result.next=null;result.issue=error.message;}
+      // A new account need not wait for optional corrections. Use the first
+      // free sequential number now; any later correction is recalculated.
+      result.createNext=result.changes[0]?.to||result.next;
+    }catch(error){result.changes=[];result.next=result.createNext=null;result.issue=error.message;}
     return result;
   }
   function apply(group,records,proposal){
@@ -93,8 +96,7 @@ const TinyCRMNumbers=(()=>{
   function allocateForCreate(group,records,manual=''){
     const proposal=plan(group,records);
     if(proposal.duplicates)throw Error(proposal.issue);
-    if(proposal.changes.length)throw Error('Review and correct the old account numbers first.');
-    if(proposal.next)return proposal.next;
+    if(proposal.createNext)return proposal.createNext;
     if(!uniqueNumber(group,records,manual))throw Error('Enter a unique account number using your existing format. '+proposal.issue);
     return manual;
   }

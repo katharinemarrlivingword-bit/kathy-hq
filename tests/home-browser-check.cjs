@@ -778,8 +778,10 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
    publishTinyLifeAgenda(today,'connected',[{title:'Synthetic home appointment',source:'Home',start:today+'T09:00:00',end:today+'T10:00:00',allDay:false},{title:'Synthetic Mick appointment',source:"Mick's Work",start:today+'T11:00:00',end:today+'T11:30:00',allDay:false}]);
    return {local:localStorage.getItem('kathy_local_inbox'),food:localStorage.getItem('kathy_food_planning_v1')};
  });
- assert.match(await page.locator('#lifeContent').innerText(),/Synthetic home appointment/);
- assert.match(await page.locator('#lifeContent').innerText(),/Synthetic Mick appointment/);
+ assert.match(await page.locator('#lifeContent').innerText(),/complete agenda below/);
+ assert.doesNotMatch(await page.locator('#lifeContent').innerText(),/Synthetic home appointment|Synthetic Mick appointment/);
+ assert.ok(await page.locator('#cabinetHomeToday').getByText('Synthetic shopping',{exact:true}).isVisible());
+ assert.ok(await page.locator('#cabinetHomeToday').getByText('Synthetic work call',{exact:true}).isVisible());
  await page.locator('#lifeNext').click();
  assert.equal(await page.locator('#lifeContent input:checked').count(),2);
  const priority=page.locator('#lifeContent .life-priority').filter({hasText:'Synthetic shopping'});
@@ -814,7 +816,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  const lifeSavedAfter=await page.evaluate(()=>({local:localStorage.getItem('kathy_local_inbox'),food:localStorage.getItem('kathy_food_planning_v1')}));
  assert.deepEqual(lifeSavedAfter,lifeSavedBefore);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
- passed('LifeFlow combines available calendars, confirms only two priorities, checks missed cutoffs, passes, replans, resumes after reload and winds down without changing records');
+ passed('Welcome task agenda includes work and personal once; LifeFlow avoids a second appointment list, confirms two priorities and guides without changing records');
  // The visible Personal rename leaves existing storage and calendar source names intact.
  await page.locator('[data-nav-root="home"]').click();
  assert.equal(await page.locator('[data-nav-root="home"]').innerText(),'Personal');
@@ -1344,6 +1346,51 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await page.locator('#noteLines textarea').inputValue(),'Typed before spoken after');
  await page.locator('#saveClose').click();
  passed('Older structured notes support dictation, stop immediately on reclassification as Writing and keep existing text');
+ // Exercise the real calendar renderer with loopback-only synthetic calendars.
+ const fakeCalendarNames={'home-test':'Personal Home','work-test':"Mick's Work",'kathy-test':'Kathy Work','bookings-test':'SAP Bookings','provisional-test':'SAP Provisional bookings'};
+ await page.route('**/api/google-calendar/**',route=>{
+   const url=new URL(route.request().url());
+   if(route.request().method()!=='GET')return route.continue();
+   if(url.pathname.endsWith('/feed'))return route.fulfill({json:{calendars:Object.entries(fakeCalendarNames).map(([id,name])=>({id,name}))}});
+   if(url.pathname.endsWith('/events')){
+     const id=url.searchParams.get('id'),day=url.searchParams.get('first');
+     const summary=id==='home-test'?'Welcome personal appointment':id==='work-test'?'Welcome Mick appointment':null;
+     return route.fulfill({json:{name:fakeCalendarNames[id],events:summary?[{summary,start:{dateTime:day+'T09:00:00'},end:{dateTime:day+'T10:00:00'}}]:[]}});
+   }
+   return route.continue();
+ });
+ await page.evaluate(()=>localStorage.removeItem('tiny_lifeflow_day_v1'));
+ await page.reload();await page.waitForSelector('html.tiny-dopamine');
+ await page.locator('#diaryEvents').getByText('Welcome personal appointment',{exact:true}).waitFor();
+ await page.locator('#diaryEvents').getByText('Welcome Mick appointment',{exact:true}).waitFor();
+ for(const title of ['Welcome personal appointment','Welcome Mick appointment']){
+   assert.equal(await page.locator('#home').getByText(title,{exact:true}).count(),1);
+   assert.equal(await page.locator('#lifeContent').getByText(title,{exact:true}).count(),0);
+ }
+ await page.locator('[data-nav-root="work"]').click();
+ assert.ok(await page.locator('#focusDiary').getByText('Welcome Mick appointment',{exact:true}).isVisible());
+ assert.equal(await page.locator('#focusDiary').getByText('Welcome personal appointment',{exact:true}).count(),0);
+ await page.unroute('**/api/google-calendar/**');
+ passed('One complete welcome appointment list includes both personal and Mick calendars; Work keeps the separate work-only agenda');
+ // Adding an account no longer depends on correcting historical IDs.
+ await page.evaluate(()=>{
+   const crm=notesFoodActions.read('crm');
+   notesFoodActions.update('crm',{...crm,clients:{
+     'C099':{name:'Synthetic original anchor',fields:{'Client ID':'C099','Owner Name':'Synthetic original anchor'}},
+     'CLIab12cd34':{name:'Synthetic uncorrected account',fields:{'Client ID':'CLIab12cd34','Owner Name':'Synthetic uncorrected account'}}
+   }},document.createElement('p'),'synthetic number gap fixture');
+ });
+ await goTab('[data-screen=clients]');
+ await page.locator('#clients').getByRole('button',{name:'+ Client',exact:true}).click();
+ const safeNew=page.locator('#clients .crm-account-form');
+ assert.equal(await safeNew.locator('[name="Client ID"]').inputValue(),'C100');
+ await safeNew.locator('[name="Owner Name"]').fill('Synthetic new before corrections');
+ await safeNew.getByRole('button',{name:'Save account',exact:true}).click();
+ const safeNumbers=await page.evaluate(()=>notesFoodActions.read('crm').clients);
+ assert.equal(safeNumbers.CLIab12cd34.fields['Client ID'],'CLIab12cd34');
+ assert.equal(Object.values(safeNumbers).find(r=>r.name==='Synthetic new before corrections').fields['Client ID'],'C100');
+ assert.equal(await page.evaluate(()=>TinyCRMNumbers.plan('clients',notesFoodActions.read('crm').clients).changes[0].to),'C101');
+ passed('New client gets the next unique sequential number even before old-number review; existing numbers and keys are untouched');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

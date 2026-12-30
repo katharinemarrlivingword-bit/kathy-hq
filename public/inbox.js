@@ -567,7 +567,8 @@ function renderTaskOverview(tasks = currentTasks) {
   renderTasks('focusTasks',focus.filter(t=>myDay.includes(t)),'No work tasks today.');
   const allWeek = [...weekTasks.values()].flatMap(dates => [...dates.keys()]);
   renderTasks('cabinetWeekFocus', allWeek.filter(priority), 'No priority tasks this week.');
-  renderTasks('cabinetHomeToday', myDay.filter(task=>!focus.includes(task)), 'No personal tasks due today.');
+  // One combined welcome agenda; the Work tab remains work-only.
+  renderTasks('cabinetHomeToday', myDay, 'No tasks due or scheduled today.');
 
   cabinetWeekEnd = endOfWeek;
   cabinetTaskGroups = [

@@ -206,7 +206,7 @@
       const records=notesFoodActions.read('crm')[group]||{},proposal=TinyCRMNumbers.plan(group,records);
       review.hidden=!proposal.changes.length&&!proposal.issue;
       numberWarning.hidden=review.hidden;
-      numberWarning.textContent=proposal.changes.length?proposal.changes.length+' account number'+(proposal.changes.length===1?' needs':'s need')+' correction. Review before adding accounts.':proposal.issue;
+      numberWarning.textContent=proposal.changes.length?proposal.changes.length+' account number'+(proposal.changes.length===1?' needs':'s need')+' correction. Review whenever convenient; new accounts can use the next safe number.':proposal.issue;
       if(!numberPanel.hidden&&JSON.stringify(records)!==numberBaseline){closeNumbers();numberWarning.textContent='Accounts changed since the review. Open the review again.';numberWarning.hidden=false;}
     }
     review.onclick=()=>{
@@ -275,8 +275,8 @@
         if(ownId){
           input=document.createElement('input');input.maxLength=100;
           const proposal=TinyCRMNumbers.plan(group,records);
-          input.readOnly=!!record||!!proposal.next||proposal.duplicates;
-          input.value=record?TinyCRMNumbers.numberOf(group,id,record):proposal.changes.length?'Review old numbers first':proposal.next||'';
+          input.readOnly=!!record||!!proposal.createNext||proposal.duplicates;
+          input.value=record?TinyCRMNumbers.numberOf(group,id,record):proposal.createNext||'';
           if(!input.readOnly){input.required=true;input.placeholder='Enter account number';}
           input.setAttribute('aria-label',def.id);
         }else if(relation){
