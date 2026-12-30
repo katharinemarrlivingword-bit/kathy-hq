@@ -1,9 +1,10 @@
 (()=>{
-  const el=id=>document.getElementById(id),panel=el('simpleNoteComposer'),body=el('simpleNoteText'),status=el('simpleNoteStatus'),date=el('simpleNoteDate'),scope=el('simpleNoteScope'),link=el('simpleNoteLink'),save=el('simpleNoteSave');
+  const el=id=>document.getElementById(id),panel=el('simpleNoteComposer'),body=el('simpleNoteText'),status=el('simpleNoteStatus'),date=el('simpleNoteDate'),scope=el('simpleNoteScope'),link=el('simpleNoteLink');
+  const finish=el('simpleNoteClose');
   const buttons=[...panel.querySelectorAll('[data-simple-file]')];
   const recipeTitle=el('simpleNoteRecipeTitle'),ingredients=el('simpleNoteIngredients');
   const draftKey='kathy_simple_edit_drafts_v1';
-  let active,baseline,taskBaseline,recipeBaseline,returnScreen,accountLink,choice='draft',bullets=false,relatedGroup='',createdDate,voice,initialFields,dirty=false,pending=false;
+  let active,baseline,taskBaseline,recipeBaseline,returnScreen,accountLink,autosaveTimer,choice='draft',bullets=false,relatedGroup='',createdDate,voice,initialFields,dirty=false,pending=false;
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const current=()=>notesFoodActions.read('notes')[active];
   const taskFor=()=>readCapturedInbox().find(t=>t.id==='note-task:'+active);
@@ -28,9 +29,20 @@
     const session=voice;voice=undefined;el('simpleNoteDictate').textContent='Dictate';
     if(session){session.onresult=session.onstart=session.onend=session.onerror=null;try{session.abort()}catch{}}
   }
+  function clearAutosave(){clearTimeout(autosaveTimer);autosaveTimer=undefined;}
+  function scheduleAutosave(){
+    clearAutosave();
+    if(active&&dirty&&baseline?.simpleCapture.destination!=='draft'&&baseline){
+      autosaveTimer=setTimeout(()=>{autosaveTimer=undefined;if(active&&dirty)file(true);},900);
+    }
+  }
   function close(){
-    stopVoice();
-    if(active&&dirty){if(baseline?.simpleCapture.destination==='draft'||!baseline){if(!persistDraft())return false;}else if(!protectEdit())return false;}
+    clearAutosave();stopVoice();
+    if(active&&dirty){
+      if(baseline?.simpleCapture.destination==='draft'||!baseline){if(!persistDraft())return false;}
+      else if(!file(true)&&!protectEdit())return false;
+    }
+    // A conflict may leave a protected draft, but navigating never discards it.
     active=returnScreen=undefined;panel.hidden=true;return true;
   }
   notesFoodActions.closeSimpleCapture=close;
@@ -55,8 +67,7 @@
     el('simpleNoteBodyLabel').classList.toggle('cabinet-sr',!recipeMode);
     el('simpleNoteBodyLabel').textContent=recipeMode?'Instructions':'Note text';
     body.placeholder=recipeMode?'Write the instructions…':choice==='groceries'?'One grocery item per line…':'Write whatever is on your mind…';
-    save.textContent=recipeMode&&!filed?'Save recipe':'Save changes';
-    save.hidden=recipeMode&&!filed?!recipeValid():!dirty||!filed;
+    finish.disabled=pending;
   }
   function fillLinks(group,id=''){
     relatedGroup=group;
@@ -70,10 +81,11 @@
     relatedGroup='';if(choice==='client-note'||choice==='contractor-note')fillLinks(choice==='client-note'?'clients':'contractors',f.relatedId);
   }
   function open(id,destination,options={}){
+    const origin=options.returnScreen||document.querySelector('.screen.active')?.id;
     if(!notesFoodActions.prepareSimpleCapture(options.keepView))return false;
     const n=id&&notesFoodActions.read('notes')[id];
     if(id&&(!n?.simpleCapture||n.deleted||(n.filed&&!TinySimpleNote.taskDestination(n.simpleCapture.destination)&&!['recipe','groceries'].includes(n.simpleCapture.destination))))return false;
-    active=id||'personal-note:'+crypto.randomUUID();returnScreen=options.returnScreen;accountLink=options.accountLink;baseline=n||undefined;taskBaseline=taskFor();recipeBaseline=recipeFor();createdDate=n?.simpleCapture.createdDate||todayKey();
+    active=id||'personal-note:'+crypto.randomUUID();returnScreen=origin;accountLink=options.accountLink;baseline=n||undefined;taskBaseline=taskFor();recipeBaseline=recipeFor();createdDate=n?.simpleCapture.createdDate||todayKey();
     dirty=false;pending=false;status.textContent='';el('simpleNoteMore').open=false;
     restore(n?savedFields(n):{body:typeof options.initialText==='string'?options.initialText.slice(0,20000):'',destination:buttons.some(b=>b.dataset.simpleFile===destination)?destination:'draft',bullets:false,scope:options.scope??'personal',relatedId:options.relatedId||''});
     if(n&&TinySimpleNote.taskDestination(choice)&&taskBaseline)date.value=taskDateKey(taskBaseline.dueDate)||'';
@@ -90,7 +102,7 @@
     if(n?.simpleCapture.destination==='recipe'&&!TinySimpleNote.recipeMatches(active,n,recipeFor())){
       status.textContent='The saved recipe and note no longer match. Your text is safe; review the saved record before editing.';
     }else if(!n&&choice==='recipe')status.textContent='Add a recipe name and ingredients or instructions. Your draft is saved as you type.';
-    panel.hidden=false;refresh();(choice==='recipe'&&!n?recipeTitle:body).focus();
+    panel.hidden=false;refresh();if(dirty)scheduleAutosave();(choice==='recipe'&&!n?recipeTitle:body).focus();
     if(!n&&options.initialText&&choice!=='recipe')body.setSelectionRange(body.value.length,body.value.length);
     panel.scrollIntoView({block:'start'});return true;
   }
@@ -109,13 +121,15 @@
   function changed(){
     dirty=true;
     if(!baseline||baseline.simpleCapture.destination==='draft')persistDraft();
-    else {dirty=!equal(fields(),initialFields);protectEdit();}
+    else {dirty=!equal(fields(),initialFields);protectEdit();scheduleAutosave();}
     refresh();
   }
-  function file(){
-    if(pending||choice==='draft'||!active)return;
-    if(!equal(current(),baseline)){status.textContent='This note changed elsewhere. Your draft is still here.';return;}
-    if(!hasContent()){status.textContent='Write your note first.';body.focus();return;}
+  function file(automatic=false){
+    clearAutosave();
+    if(pending||choice==='draft'||!active)return false;
+    if(baseline&&baseline.simpleCapture.destination!=='draft'&&!dirty)return true;
+    if(!equal(current(),baseline)){status.textContent='This note changed elsewhere. Your draft is still here.';return false;}
+    if(!hasContent()){status.textContent='Write your note first.';if(!automatic)body.focus();return false;}
     const f=fields(),isTask=TinySimpleNote.taskDestination(choice),isRecipe=choice==='recipe';
     let next,priorTask,newRecipe;
 
@@ -132,15 +146,15 @@
         if(baseline?.filed&&!priorTask)throw Error('The linked task is missing. No duplicate was created.');
         if(baseline?.filed&&priorTask&&(priorTask.note!==savedFields(baseline).body||priorTask.title!==baseline.title))
           throw Error('The linked task has been edited separately. Open that task to review it first.');}
-    }catch(e){status.textContent=e.message;return;}
-    pending=true;stopVoice();
+    }catch(e){status.textContent=e.message;return false;}
+    pending=true;if(!automatic)stopVoice();
     try{
       // Save the recoverable original first. Only mark the note filed after
       // the stable task ID exists. A failed task write leaves an unfiled note.
       if(isTask){
         const recoverable={...next,filed:false,simpleCapture:{...next.simpleCapture,destination:'draft'}};
         if(!baseline?.filed){
-          if(!notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[active]:recoverable},status,'Saving task…'))return;
+          if(!notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[active]:recoverable},status,'Saving task…'))return false;
           baseline=recoverable;
         }
         const items=readCapturedInbox(),task=TinySimpleNote.task(active,f,priorTask);
@@ -155,12 +169,12 @@
         renderLocalInbox();
       }
       if(isRecipe){
-        if(!notesFoodActions.saveSimpleRecipe(active,baseline,recipeBaseline,next,newRecipe,status))return;
+        if(!notesFoodActions.saveSimpleRecipe(active,baseline,recipeBaseline,next,newRecipe,status))return false;
         recipeBaseline=newRecipe;
-      }else if(!notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[active]:next},status,choice==='groceries'?'Saved to Groceries.':'Saved.'))return;
+      }else if(!notesFoodActions.update('notes',{...notesFoodActions.read('notes'),[active]:next},status,choice==='groceries'?'Saved to Groceries.':'Saved.'))return false;
       if(choice==='groceries')notesFoodActions.refreshGroceries?.();
-      baseline=next;initialFields=fields();dirty=false;protectEdit();refresh();notesFoodActions.redrawSimpleNotes();
-    }catch{status.textContent='Could not finish saving. Your original note is kept; try again.';}
+      baseline=next;initialFields=fields();dirty=false;protectEdit();refresh();notesFoodActions.redrawSimpleNotes();return true;
+    }catch{status.textContent='Could not finish saving. Your original note is kept; try again.';return false;}
     finally{pending=false;}
   }
   // Every general capture starts here. Category tabs preselect a destination;
@@ -212,8 +226,23 @@
     if(dirty&&!persistDraft())return;
     if(!notesFoodActions.openWaitingFromNote(active,date.value))status.textContent='Save or cancel the open Waiting for entry first. Your note is still in Inbox.';
   };
-  save.onclick=file;
-  el('simpleNoteClose').onclick=()=>{const target=returnScreen;if(close()){notesFoodActions.redrawSimpleNotes();if(target&&target!=='wishlist')show(target);}};
+  function readyToFile(){
+    return hasContent()&&choice!=='draft'&&(choice!=='recipe'||recipeValid())&&
+      (choice!=='reference'||['work','personal'].includes(scope.value))&&
+      (!['client-note','contractor-note'].includes(choice)||!!link.value);
+  }
+  finish.onclick=()=>{
+    const target=returnScreen;clearAutosave();stopVoice();
+    if(active&&hasContent()){
+      if(baseline&&baseline.simpleCapture.destination!=='draft'){
+        if(dirty&&!file())return;
+      }else if(readyToFile()){if(!file())return;}
+      else if(!persistDraft())return;
+    }else if(active&&dirty&&baseline?.simpleCapture.destination!=='draft'){
+      if(!file())return;
+    }
+    if(close()){notesFoodActions.redrawSimpleNotes();if(target&&target!=='wishlist')show(target);}
+  };
   document.addEventListener('tiny-field-voice-start',stopVoice);
   function startVoice(){
     if(choice==='writing')return;
@@ -236,6 +265,6 @@
   }
   el('simpleNoteDictate').onclick=startVoice;
   document.addEventListener('screen-shown',e=>{if(e.target.id!=='wishlist'&&active)close();},true);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
-  window.addEventListener('pagehide',stopVoice);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVoice();clearAutosave();if(active&&dirty&&baseline?.simpleCapture.destination!=='draft')file(true)}});
+  window.addEventListener('pagehide',()=>{stopVoice();clearAutosave();if(active&&dirty&&baseline?.simpleCapture.destination!=='draft')file(true)});
 })();

@@ -841,7 +841,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Inbox</span></h2></header>
   <div class="notes-actions" id="noteCaptureActions"><button type="button" id="simpleNewNote" class="action-button">New note</button><button type="button" id="newVoiceNote" class="action-button secondary-action">New voice note</button></div>
   <article class="panel note-editor simple-note" id="simpleNoteComposer" hidden>
-    <div class="row"><h3>Your note</h3><button type="button" id="simpleNoteClose" class="secondary-action">Close</button></div>
+    <div class="row"><h3>Your note</h3><button type="button" id="simpleNoteClose" class="action-button">Save &amp; close</button></div>
     <div class="notes-actions"><button type="button" id="simpleNoteBullets" aria-pressed="false">Bullet list</button><button type="button" id="simpleNoteDictate">Dictate</button></div>
     <div id="simpleNoteRecipeFields" class="stack" hidden>
       <label>Recipe name<input id="simpleNoteRecipeTitle" maxlength="240" placeholder="Recipe name"></label>
@@ -865,7 +865,6 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
     <label id="simpleNoteScopeRow" hidden>Reference area<select id="simpleNoteScope"><option value="">Choose area</option><option value="personal">Personal</option><option value="work">Work</option></select></label>
     <label id="simpleNoteLinkRow" hidden>Account<select id="simpleNoteLink"></select></label>
     <p class="note">For Groceries, write one item per line. Dictation uses your browser speech service; Tiny stores text only.</p>
-    <button type="button" id="simpleNoteSave" hidden>Save changes</button>
     <details id="simpleNoteMore" hidden><summary>More actions</summary><button type="button" id="simpleNoteWaiting">Waiting for</button></details>
     <p class="note" id="simpleNoteStatus" role="status"></p>
   </article>
@@ -898,7 +897,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
       <p class="note" id="noteDictationStatus" role="status"></p>
     </div>
     <label>To-do date · optional<input type="date" id="noteDate"></label>
-<div class="notes-actions" aria-label="Note editing tools"><button id="saveClose">Save</button>
+<div class="notes-actions" aria-label="Note editing tools"><button id="saveClose">Save &amp; close</button>
       <button type="button" data-note-format="heading" aria-label="Format selected line as a heading">Aa</button>
       <button type="button" data-note-format="check">Checklist</button>
       <button id="noteAddLine" type="button">Add line</button>
@@ -1610,4 +1609,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=task-search-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=admin-tasks-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=account-note-flow-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=admin-tasks-1" defer></script><script defer src="/find.js?v=task-search-1"></script><script src="/daily-tools.js?v=phrases-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=task-search-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=account-links-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=admin-tasks-1" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=task-search-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=admin-tasks-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=autosave-notes-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=admin-tasks-1" defer></script><script defer src="/find.js?v=task-search-1"></script><script src="/daily-tools.js?v=phrases-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=task-search-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=autosave-notes-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=admin-tasks-1" type="module"></script></body></html>

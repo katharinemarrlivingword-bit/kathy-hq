@@ -752,7 +752,9 @@
       line.style === 'check' ? (line.checked ? '✓ ' : '☐ ') + line.text : line.text)].filter(Boolean).join('\n');
   }
 
+  let legacyReturnScreen;
   function clearEditor() {
+    legacyReturnScreen=undefined;
     cancelVoice();
     voiceControls.hidden = true;
     if (bankDialog.open) bankDialog.close();
@@ -1162,7 +1164,10 @@
   notesFoodActions.openFoundNote=id=>{
     const note=notesFoodActions.read('notes')[id];
     if(note?.simpleCapture&&!note.deleted&&notesFoodActions.openSimpleCapture)return notesFoodActions.openSimpleCapture(id);
-    if(note&&!note.deleted&&!note.filed&&openNotes(!!note.brainBank,!note.brainBank))select(id,true);
+    const origin=document.querySelector('.screen.active')?.id;
+    if(note&&!note.deleted&&!note.filed&&openNotes(!!note.brainBank,!note.brainBank)){
+      select(id,true);legacyReturnScreen=origin;
+    }
   };
   element('bankSearch').oninput=drawList;
   personalSearch.oninput=drawList;
@@ -1193,10 +1198,12 @@
   element('saveClose').onclick=()=>{
     if(!draft.title.trim()&&!draft.lines.some(line=>line.text.trim())){status.textContent='Enter a title or note.';return}
     if(!save())return;
+    const origin=legacyReturnScreen;
     const bank=screen.classList.contains('bankView') && draft.brainBank;
     const personal=screen.classList.contains('personalNotesView');
     const destination=personal&&noteView!=='all'&&categoryFor(active,draft)!==noteView?categoryFor(active,draft):noteView;
     openNotes(bank,personal,destination==='inbox'?'all':destination);
+    if(origin&&origin!=='wishlist')show(origin);
     const notice=element('savedNotice');
     notice.textContent='✓ Changes saved';
     clearTimeout(notice.timer);
