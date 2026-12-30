@@ -16,6 +16,7 @@
 
   const record = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
   const text = value => typeof value === 'string';
+  const saturdayValid = value => value === undefined || (Array.isArray(value) && value.length<=100 && new Set(value.map(m=>m?.recipeId)).size===value.length && value.every(m=>record(m)&&text(m.recipeId)&&text(m.title)&&m.title.length<=240&&Array.isArray(m.ingredients)&&m.ingredients.length<=100&&m.ingredients.every(x=>record(x)&&text(x.line)&&x.line.length<=12000&&typeof x.inKitchen==='boolean'&&typeof x.bought==='boolean')));
   const optionalText = value => value == null || text(value);
   const entries = (value, check) => record(value) && Object.entries(value).every(([key, item]) => check(key, item));
   const optionalEntries = (value, check) => value === undefined || entries(value, check);
@@ -39,7 +40,7 @@
         record(recipe) && text(recipe.title) && optionalText(recipe.id) &&
         ['restaurant', 'location', 'source', 'photo', 'method'].every(field => optionalText(recipe[field])) &&
         (optionalText(recipe.ingredients) || (Array.isArray(recipe.ingredients) && recipe.ingredients.every(text)))))) &&
-      optionalEntries(food.weeks, (week, plan) => validWeek(week) && record(plan) &&
+      optionalEntries(food.weeks, (week, plan) => validWeek(week) && record(plan) && saturdayValid(plan.saturdayMeals) &&
         (plan.portions == null || ((text(plan.portions) || typeof plan.portions === 'number') && +plan.portions >= 1 && +plan.portions <= 99)) &&
         entries(plan.days, (day, slots) => /^[0-6]$/.test(day) && entries(slots, (slot, meal) =>
           (slot === 'brunch' || slot === 'dinner') && (meal === null || (record(meal) &&

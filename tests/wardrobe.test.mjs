@@ -66,3 +66,13 @@ test('Wardrobe performs local photo resampling only; no third-party requests or 
  assert.match(js,/notesFoodActions\.update\('notes'/);
  assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|sendBeacon|localStorage\.setItem|\.innerHTML\s*=/);
 });
+
+test('Uniform background removal keeps the garment pixels and refuses all-background images',()=>{
+ const wdt=10,hgt=10,data=new Uint8ClampedArray(wdt*hgt*4);data.fill(255);
+ for(let y=2;y<8;y++)for(let x=2;x<8;x++){const i=(y*wdt+x)*4;data[i]=200;data[i+1]=20;data[i+2]=80;}
+ const mask=w.maskBackground(data,wdt,hgt);assert.ok(mask);assert.equal(mask[0],0);assert.equal(mask[55],255);
+ const blank=new Uint8ClampedArray(wdt*hgt*4);blank.fill(255);assert.equal(w.maskBackground(blank,wdt,hgt),null);
+ const cutout='data:image/webp;base64,AAAA',note=w.makeItem({name:'Top',category:'Top',photo,cutout},200);
+ assert.equal(note.wardrobe.photo,photo);assert.equal(note.wardrobe.cutout,cutout);
+ assert.deepEqual(unpackSyncData(packSyncData({notes:{[id(1)]:note}},[]),{}).food.notes[id(1)],note);
+});

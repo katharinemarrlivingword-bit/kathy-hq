@@ -11,6 +11,7 @@ const noteValue = value => object(value) && text(value.title) && value.title.len
   typeof value.pinned === 'boolean' && Number.isFinite(value.edited) && (value.deleted == null || Number.isFinite(value.deleted));
 const crmValue = value => object(value) && text(value.name) && value.name.length <= 1000 && object(value.fields) &&
   Object.values(value.fields).every(field => text(field) || typeof field === 'boolean' || Number.isFinite(field));
+const saturdayValid = value => value === undefined || (Array.isArray(value) && value.length <= 100 && new Set(value.map(m=>m?.recipeId)).size===value.length && value.every(m=>object(m)&&text(m.recipeId)&&text(m.title)&&m.title.length<=240&&Array.isArray(m.ingredients)&&m.ingredients.length<=100&&m.ingredients.every(x=>object(x)&&text(x.line)&&x.line.length<=12000&&typeof x.inKitchen==='boolean'&&typeof x.bought==='boolean')));
 const date = value => text(value) && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 const noteKey = value => text(value) && /^\d{4}-\d{2}-\d{2}\/(?:monday|thursday|other|work)$/.test(value) && date(value.split('/')[0]);
@@ -45,7 +46,7 @@ function validValue(key, value) {
     case 'task': return Boolean(first) && second !== undefined && third === undefined && object(value) && text(value.title) &&
       ['id', 'section', 'dueDate'].every(field => value[field] == null || text(value[field])) &&
       (value.source == null || (object(value.source) && text(value.source.id) && text(value.source.projectId)));
-    case 'week': return date(first) && second === undefined && object(value) &&
+    case 'week': return date(first) && second === undefined && object(value) && saturdayValid(value.saturdayMeals) &&
       (value.portions == null || (+value.portions >= 1 && +value.portions <= 99));
     case 'meal': return date(first) && /^[0-6]$/.test(second) && ['brunch', 'dinner'].includes(third) && object(value) &&
       ['name', 'where', 'recipeId'].every(field => value[field] == null || text(value[field]));

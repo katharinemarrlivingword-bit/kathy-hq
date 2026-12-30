@@ -3,7 +3,7 @@
  const q=id=>document.getElementById(id), rules=TinyWardrobeRules, read=()=>notesFoodActions.read('notes');
  const editor=q('wardrobeItemEditor'),form=q('wardrobeItemForm'),photoInput=q('wardrobePhoto'),itemStatus=q('wardrobeItemStatus');
  const planStatus=q('wardrobePlanStatus'),selection=new Set();
- let editId,editSnapshot,thumbnail='',photoJob=0,processing=false,limit=24,outfitLimit=12,archiveLimit=12;
+ let editId,editSnapshot,thumbnail='',cutout='',photoJob=0,processing=false,limit=24,outfitLimit=12,archiveLimit=12;
  function textNode(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el}
  function button(text,click){const el=textNode('button',text);el.type='button';el.onclick=click;return el}
  function imageTile(item){
@@ -26,10 +26,11 @@
   const img=q('wardrobePhotoPreview');img.hidden=!thumbnail;
   if(thumbnail)img.src=thumbnail;else img.removeAttribute('src');
   q('wardrobeRemovePhoto').hidden=!thumbnail;
+  const cut=q('wardrobeCutoutPreview');cut.hidden=!cutout;if(cutout)cut.src=cutout;else cut.removeAttribute('src');q('wardrobeUseOriginal').hidden=!cutout;
  }
  function resetItem(){
-  ++photoJob;processing=false;editId=editSnapshot=undefined;thumbnail='';
-  form.reset();q('wardrobeSaveItem').disabled=false;q('wardrobeCancelItem').hidden=true;
+  ++photoJob;processing=false;editId=editSnapshot=undefined;thumbnail='';cutout='';
+  form.reset();syncChips();q('wardrobeSaveItem').disabled=false;q('wardrobeCancelItem').hidden=true;
   q('wardrobeEditorTitle').textContent='Add a wardrobe item';q('wardrobeSaveItem').textContent='Save item';itemStatus.textContent='';
   showPhoto();
  }
@@ -38,8 +39,8 @@
   if(!rules.recognized(id,note)||note.wardrobe.kind!=='item')return;
   // Do not silently replace an in-progress form.
   if((q('wardrobeName').value.trim()||thumbnail||processing)&&!window.confirm('Replace the unsaved wardrobe form?'))return;
-  resetItem();editId=id;editSnapshot=JSON.stringify(note);thumbnail=note.wardrobe.photo;
-  q('wardrobeCategory').value=note.wardrobe.category;q('wardrobeName').value=note.title;
+  resetItem();editId=id;editSnapshot=JSON.stringify(note);thumbnail=note.wardrobe.photo;cutout=note.wardrobe.cutout||'';
+  q('wardrobeCategory').value=note.wardrobe.category;syncChips();q('wardrobeName').value=note.title;
   q('wardrobeEditorTitle').textContent='Edit wardrobe item';q('wardrobeSaveItem').textContent='Save changes';
   q('wardrobeCancelItem').hidden=false;editor.open=true;showPhoto();q('wardrobeName').focus();
   editor.scrollIntoView({block:'start'});
@@ -61,7 +62,7 @@
     ctx.fillStyle='#fffaf5';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
     for(const quality of [.78,.6,.42,.28]){
      const data=canvas.toDataURL('image/jpeg',quality);
-     if(data&&rules.photo(data))return data;
+     if(data&&rules.photo(data))return {thumbnail:data,cutout:makeCutout(canvas,ctx)};
     }
    }
    throw Error('This photo could not be made small enough. Try another photo.');
@@ -72,17 +73,18 @@
   const job=++photoJob;processing=true;q('wardrobeSaveItem').disabled=true;itemStatus.textContent='Making a small private thumbnail…';
   try{
    const data=await photoFromFile(file);if(job!==photoJob)return;
-   thumbnail=data;showPhoto();itemStatus.textContent='Photo ready. Save when you are happy.';
+   thumbnail=data.thumbnail;cutout=data.cutout;showPhoto();itemStatus.textContent=cutout?'Photo and cutout ready.':'Photo ready. A plain contrasting backdrop helps create a cutout.';
   }catch(e){if(job===photoJob)itemStatus.textContent=e.message||'Could not read that photo.';}
   finally{if(job===photoJob){processing=false;q('wardrobeSaveItem').disabled=false;photoInput.value='';}}
  };
- q('wardrobeRemovePhoto').onclick=()=>{++photoJob;processing=false;thumbnail='';photoInput.value='';q('wardrobeSaveItem').disabled=false;showPhoto();itemStatus.textContent='Photo removed from this draft. Save to keep the change.'};
+ q('wardrobeRemovePhoto').onclick=()=>{++photoJob;processing=false;thumbnail='';cutout='';photoInput.value='';q('wardrobeSaveItem').disabled=false;showPhoto();itemStatus.textContent='Photo removed from this draft. Save to keep the change.'};
+ q('wardrobeUseOriginal').onclick=()=>{cutout='';showPhoto();};
  q('wardrobeCancelItem').onclick=()=>{resetItem();editor.open=false;};
  form.onsubmit=e=>{
   e.preventDefault();if(processing)return;
   const notes=read(),old=editId?notes[editId]:undefined;
   if(editId&&JSON.stringify(old)!==editSnapshot){itemStatus.textContent='This item changed on another device. Your draft is still here. Cancel edit and reopen it to review.';return}
-  const note=rules.makeItem({name:q('wardrobeName').value,category:q('wardrobeCategory').value,photo:thumbnail},Date.now(),old);
+  const note=rules.makeItem({name:q('wardrobeName').value,category:q('wardrobeCategory').value,photo:thumbnail,cutout},Date.now(),old);
   if(!note){itemStatus.textContent='Enter a name and choose a category.';return}
   const id=editId||'wardrobe-item:'+crypto.randomUUID();
   if(save({...notes,[id]:note},itemStatus,'Item saved.')){resetItem();editor.open=false;planStatus.textContent='Saved to your wardrobe.';draw();}
@@ -106,9 +108,8 @@
   add.setAttribute('aria-label',(selected?'Remove ':'Add ')+n.title+(selected?' from outfit':' to outfit'));
   add.setAttribute('aria-pressed',String(selected));card.append(add);
   if(!board){
-   const manage=document.createElement('details');
-   manage.append(textNode('summary','Manage'),button('Edit',()=>edit(id)),button('Archive',()=>archive(id,true)));
-   card.append(manage);
+   const manage=document.createElement('div');manage.className='wardrobe-manage';
+   manage.append(button('Edit',()=>edit(id)),button('Archive',()=>archive(id,true)));card.append(manage);
   }else if(n.wardrobe.archived)card.append(textNode('span','Archived item','note'));
   return card;
  }
@@ -133,11 +134,39 @@
   if(!note){planStatus.textContent='Choose something from your wardrobe first.';return;}
   if(save({...notes,['wardrobe-outfit:'+crypto.randomUUID()]:note},planStatus,'Outfit saved.')){selection.clear();q('wardrobeOutfitName').value='';draw();}
  };
+ const categoryFields=[['wardrobeCategory','wardrobeCategoryChips'],['wardrobeFilter','wardrobeFilterChips']];
+ function syncChips(){
+  for(const [field,group] of categoryFields)for(const b of q(group).querySelectorAll('button'))b.setAttribute('aria-pressed',String(q(field).value===b.dataset.category));
+ }
+ for(const [field,group] of categoryFields){
+  for(const option of q(field).options){
+   const b=button(option.textContent,()=>{q(field).value=option.value;syncChips();if(field==='wardrobeFilter'){limit=24;draw();}});b.dataset.category=option.value;q(group).append(b);
+  }
+ }
+ syncChips();
+ q('wardrobeAddClothes').onclick=()=>{editor.open=true;editor.scrollIntoView({block:'start'});q('wardrobeCategoryChips').querySelector('button')?.focus()};
+ function makeCutout(canvas,ctx){
+  try{
+   const w=canvas.width,h=canvas.height,data=ctx.getImageData(0,0,w,h),mask=rules.maskBackground(data.data,w,h);
+   if(!mask)return '';
+   let left=w,right=-1,top=h,bottom=-1;
+   for(let i=0;i<mask.length;i++){data.data[4*i+3]=mask[i];if(mask[i]){let x=i%w,y=Math.floor(i/w);left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}}
+   if(right<left||bottom<top)return '';
+   const source=document.createElement('canvas');source.width=w;source.height=h;source.getContext('2d').putImageData(data,0,0);
+   for(const size of [192,144,112,80]){
+    const target=document.createElement('canvas'),scale=Math.min(1,size/Math.max(right-left+1,bottom-top+1));target.width=Math.max(1,Math.round((right-left+1)*scale));target.height=Math.max(1,Math.round((bottom-top+1)*scale));
+    target.getContext('2d').drawImage(source,left,top,right-left+1,bottom-top+1,0,0,target.width,target.height);
+    const image=target.toDataURL('image/webp',.7);if(rules.cutout(image))return image;
+   }
+  }catch{}
+  return '';
+ }
  function draw(){
   const notes=read(),board=q('wardrobeBoard');
   for(const id of selection)if(!rules.recognized(id,notes[id])||notes[id].deleted)selection.delete(id);
   board.replaceChildren(...[...selection].sort((a,b)=>rules.categories.indexOf(notes[a].wardrobe.category)-rules.categories.indexOf(notes[b].wardrobe.category)).map(id=>itemCard(id,notes[id],true)));
   if(!selection.size)board.append(textNode('p','Pick clothes below, or let Tiny suggest a combination.','note'));
+  document.dispatchEvent(new CustomEvent('tiny-wardrobe-selection',{detail:[...selection].map(id=>({title:notes[id].title,category:notes[id].wardrobe.category,cutout:notes[id].wardrobe.cutout||''}))}));
   q('wardrobeSaveOutfit').disabled=!selection.size;
   q('wardrobeClear').disabled=!selection.size;
   const filter=q('wardrobeFilter').value,query=q('wardrobeSearch').value.trim().toLowerCase();

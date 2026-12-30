@@ -1,4 +1,4 @@
-import { foodStorageKey, inboxStorageKey, packSyncData, unpackSyncData, sameRecords, mergeSyncData, describeDifference } from './sync-data.js?v=saturday-1';
+import { foodStorageKey, inboxStorageKey, packSyncData, unpackSyncData, sameRecords, mergeSyncData, describeDifference } from './sync-data.js?v=saturday-2';
 
 const element = id => document.getElementById(id);
 const status = element('syncStatus');

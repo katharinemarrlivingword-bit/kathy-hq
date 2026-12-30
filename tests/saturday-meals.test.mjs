@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
+import '../public/saturday-meals-rules.js';
 import {packSyncData,unpackSyncData,validSyncRecords} from '../public/sync-data.js';
-const require=createRequire(import.meta.url),R=require('../public/saturday-meals-rules.js');
+const R=globalThis.TinySaturday;
 test('Saturday search ranks relevant ingredients, cuisines and favourites, returns six without mutating saved records',()=>{
  const fav={...R.starters[0],favourite:true},before=JSON.stringify(fav);
  const list=R.rank('Greek chicken',[fav]);assert.equal(list.length,6);assert.equal(list[0].recipe.id,fav.id);

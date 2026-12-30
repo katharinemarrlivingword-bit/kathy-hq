@@ -1073,7 +1073,7 @@
         loadTickTick();
       } else if (destination === 'other') {
         const { week, label, alreadyPresent } = notesFoodActions.addOtherShopping(name);
-        if (finishFiling(id, (alreadyPresent ? 'Already on' : 'Added to') + ' Other Shopping for ' + label + '.', card) && !card) {
+        if (finishFiling(id, (alreadyPresent ? 'Already on' : 'Added to') + ' House shopping for ' + label + '.', card) && !card) {
           viewShopping.onclick = () => notesFoodActions.openOtherShopping(week);
           viewShopping.hidden = false;
         }

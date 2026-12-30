@@ -5,25 +5,26 @@
  const SNAPSHOT_BUDGET=2*1024*1024;
  const date=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
  const photo=value=>typeof value==='string'&&value.length<=MAX_PHOTO&&(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)||value==='');
+ const cutout=value=>typeof value==='string'&&value.length<=MAX_PHOTO&&(/^[d]ata:image\/(?:webp|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)||value==='');
  const validItemId=id=>typeof id==='string'&&/^wardrobe-item:[a-f0-9-]{36}$/.test(id);
  const validOutfitId=id=>typeof id==='string'&&/^wardrobe-outfit:[a-f0-9-]{36}$/.test(id);
  const recognized=(id,n)=>{
    const w=n?.wardrobe;
    return n?.filed===true&&n.pinned===false&&typeof n.title==='string'&&Number.isFinite(n.edited)&&w?.version===1&&
-     typeof w.archived==='boolean'&&((validItemId(id)&&w.kind==='item'&&categories.includes(w.category)&&photo(w.photo))||
+     typeof w.archived==='boolean'&&((validItemId(id)&&w.kind==='item'&&categories.includes(w.category)&&photo(w.photo)&&(w.cutout===undefined||cutout(w.cutout)))||
      (validOutfitId(id)&&w.kind==='outfit'&&Array.isArray(w.items)&&w.items.length>0&&w.items.length<=MAX_SELECTION&&
      w.items.every(validItemId)&&new Set(w.items).size===w.items.length&&(w.date===''||date(w.date))));
  };
  const rows=notes=>Object.entries(notes).filter(([id,n])=>!n?.deleted&&recognized(id,n));
  const items=(notes,includeArchive=false)=>rows(notes).filter(([,n])=>n.wardrobe.kind==='item'&&(includeArchive||!n.wardrobe.archived));
  const outfits=(notes,includeArchive=false)=>rows(notes).filter(([,n])=>n.wardrobe.kind==='outfit'&&(includeArchive||!n.wardrobe.archived));
- const totalPhotos=notes=>items(notes,true).reduce((sum,[,n])=>sum+n.wardrobe.photo.length,0);
+ const totalPhotos=notes=>items(notes,true).reduce((sum,[,n])=>sum+n.wardrobe.photo.length+(n.wardrobe.cutout?.length||0),0);
  const title=value=>typeof value==='string'?value.trim().slice(0,120):'';
  const base=(name,edited)=>({title:name,lines:[],pinned:false,filed:true,edited});
  function makeItem(input,edited,prior){
-  const name=title(input.name), category=input.category, thumbnail=input.photo||'';
-  if(!name||!categories.includes(category)||!photo(thumbnail)||!Number.isFinite(edited))return null;
-  return {...base(name,edited),wardrobe:{version:1,kind:'item',category,photo:thumbnail,archived:prior?.wardrobe.archived===true}};
+  const name=title(input.name), category=input.category, thumbnail=input.photo||'', extracted=input.cutout||'';
+  if(!name||!categories.includes(category)||!photo(thumbnail)||!cutout(extracted)||!Number.isFinite(edited))return null;
+  return {...base(name,edited),wardrobe:{version:1,kind:'item',category,photo:thumbnail,...(extracted?{cutout:extracted}:{}),archived:prior?.wardrobe.archived===true}};
  }
  function makeOutfit(input,notes,edited){
   const ids=Array.isArray(input.ids)?[...new Set(input.ids)]:[], when=input.date||'';
@@ -47,6 +48,22 @@
   if(delta>0&&currentBytes+delta>SNAPSHOT_BUDGET)return 'Tiny is close to its safe storage limit. Your previous data is unchanged. Try a smaller or no photo.';
   return '';
  }
+ function maskBackground(rgba,width,height){
+  const pixels=width*height;if(pixels<16||pixels>1000000||rgba.length!==pixels*4)return null;
+  const corners=[0,width-1,(height-1)*width,pixels-1],base=corners.map(i=>[rgba[4*i],rgba[4*i+1],rgba[4*i+2]]);
+  const distance=(a,b)=>Math.max(...a.map((v,j)=>Math.abs(v-b[j])));
+  if(base.some(c=>distance(c,base[0])>32))return null;
+  const colour=base[0],seen=new Uint8Array(pixels),queue=new Int32Array(pixels);let end=0,head=0;
+  function push(i){if(seen[i])return;seen[i]=1;const p=4*i;
+   if(distance([rgba[p],rgba[p+1],rgba[p+2]],colour)<=38)queue[end++]=i;
+  }
+  for(let x=0;x<width;x++){push(x);push((height-1)*width+x)}
+  for(let y=0;y<height;y++){push(y*width);push(y*width+width-1)}
+  while(head<end){const i=queue[head++],x=i%width,y=Math.floor(i/width);if(x>0)push(i-1);if(x<width-1)push(i+1);if(y>0)push(i-width);if(y<height-1)push(i+width)}
+  if(end/pixels<.12||end/pixels>.90)return null;
+  const alpha=new Uint8Array(pixels);alpha.fill(255);for(let i=0;i<end;i++)alpha[queue[i]]=0;
+  return alpha;
+ }
  function suggestion(notes,random=Math.random){
   const list=items(notes);
   const pick=category=>{
@@ -57,5 +74,5 @@
   const main=dress&&(!(top&&bottom)||random()<.35)?[dress]:[top,bottom];
   return [...main,pick('Shoes'),pick('Jewellery'),pick('Outerwear'),pick('Accessory')].filter(Boolean);
  }
- Object.defineProperty(globalThis,'TinyWardrobeRules',{value:Object.freeze({categories,MAX_PHOTO,PHOTO_BUDGET,MAX_ITEMS,MAX_OUTFITS,MAX_SELECTION,photo,recognized,rows,items,outfits,totalPhotos,makeItem,makeOutfit,archive,capacity,suggestion}),configurable:true});
+ Object.defineProperty(globalThis,'TinyWardrobeRules',{value:Object.freeze({categories,MAX_PHOTO,PHOTO_BUDGET,MAX_ITEMS,MAX_OUTFITS,MAX_SELECTION,photo,cutout,maskBackground,recognized,rows,items,outfits,totalPhotos,makeItem,makeOutfit,archive,capacity,suggestion}),configurable:true});
 })();

@@ -1,0 +1,20 @@
+#wardrobe .tiny-avatar-panel{display:grid;justify-items:center;gap:10px}
+.wardrobe-avatar-stage{position:relative;width:min(220px,100%);aspect-ratio:1/2;overflow:hidden;border:2px solid #e6b9ce;background:#fdf3e9;border-radius:18px}
+#wardrobeAvatarPhoto{width:100%;height:100%;object-fit:contain;display:block}
+#wardrobeAvatarPlaceholder{display:grid;height:100%;align-content:center;justify-items:center;gap:10px;text-align:center;padding:14px;color:#773452}
+#wardrobeAvatarPlaceholder img{width:94px;height:94px;border-radius:50%;object-fit:cover}
+#wardrobeAvatarLayers{position:absolute;inset:0;pointer-events:none}
+.wardrobe-layer{position:absolute;object-fit:contain;left:50%;transform:translateX(-50%);width:60%;height:30%}
+.wardrobe-layer[data-category="Top"]{top:21%;height:30%;width:65%}.wardrobe-layer[data-category="Bottom"]{top:45%;height:45%;width:58%}
+.wardrobe-layer[data-category="Dress"]{top:21%;height:65%;width:67%}.wardrobe-layer[data-category="Outerwear"]{top:19%;height:37%;width:74%}
+.wardrobe-layer[data-category="Shoes"]{bottom:0;height:12%;width:58%}.wardrobe-layer[data-category="Jewellery"]{top:15%;height:17%;width:30%}
+.wardrobe-layer[data-category="Accessory"]{top:36%;left:77%;height:29%;width:38%}
+.wardrobe-photo-button{position:relative;display:grid;place-items:center;background:#0a8277;color:white;font-weight:750;padding:10px 16px;min-height:44px;border-radius:12px;cursor:pointer}
+.wardrobe-photo-button input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;max-width:100%}
+.wardrobe-photo-button:focus-within{outline:3px solid #186ba0;outline-offset:3px}
+.wardrobe-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+html.tiny-dopamine body .app.app.app .wardrobe-chips button{min-height:44px!important;background:#d9f5ed!important;color:#174739!important;border:1px solid #92cec3!important;flex:1 1 auto;padding:7px 10px!important}
+html.tiny-dopamine body .app.app.app .wardrobe-chips button[aria-pressed=true]{background:#087f72!important;color:white!important}
+#wardrobeItemForm h4{font-size:15px;color:#744060;margin:4px 0;font-weight:800}
+#wardrobeCutoutPreview{background:repeating-conic-gradient(#eee5db 0% 25%,#fff9ef 0% 50%) 50% / 18px 18px}
+.wardrobe-manage{display:flex;flex-wrap:wrap;gap:5px}.wardrobe-manage button{flex:1 1 auto}

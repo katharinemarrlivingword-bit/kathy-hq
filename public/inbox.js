@@ -373,7 +373,7 @@ const taskLists = [
   { id: 'work-undated', name: 'Work No Deadline', deadline: false, picture: 'undated-tray.png' },
 ];
 const groceriesList = { id: 'groceries', name: 'Groceries', picture: 'shopping-basket.png' };
-const otherShoppingList = { id: 'other', name: 'Other Shopping', picture: 'shopping-basket.png' };
+const otherShoppingList = { id: 'other', name: 'House shopping', picture: 'shopping-basket.png' };
 const shoppingSections = new Set([groceriesList.id, otherShoppingList.id, 'monday', 'thursday']);
 const pendingGroceryFiling = new Set();
 const filingLists = [
@@ -439,7 +439,7 @@ function moveToOtherShopping(list, identity, title, file) {
   try {
     const week = addInboxItemToOtherShopping(identity, title);
     file();
-    message.textContent = 'Moved to Other Shopping (' + week + ').';
+    message.textContent = 'Moved to House shopping (' + week + ').';
   } catch {
     message.textContent = 'Could not finish moving this item. Try again.';
   }

@@ -575,7 +575,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
 .tiny-field-voice-status{font-size:.82rem;min-width:0;overflow-wrap:anywhere}
 .cabinet-search .tiny-dictation-controls{margin:0}
 .crm-optional-details>summary{cursor:pointer;font-weight:650;padding:8px 0}.crm-optional-details>.stack{margin-top:8px}.crm-linked-properties{overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="/saturday-meals.css?v=1"></head><body><div class="app">
+</style><link rel="stylesheet" href="/saturday-meals.css?v=1"><link rel="stylesheet" href="/wardrobe-guided.css?v=1"></head><body><div class="app">
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
@@ -949,7 +949,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
       </form>
       <button type="button" data-note-destination="recipes">Add to recipes</button>
       <button type="button" data-note-destination="groceries">Add to groceries</button>
-      <button type="button" data-note-destination="other">Add to other shopping</button>
+      <button type="button" data-note-destination="other">Add to House shopping</button>
       <button type="button" data-note-destination="backburner">Add to back burner</button>
       <button type="button" data-note-destination="brain-bank">Add to Brain Bank</button>
       <button type="button" data-note-destination="waiting-for" hidden>Add to Waiting for</button>
@@ -975,7 +975,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
     </section>
   </article>
     <p class="note" id="noteActionStatus" role="status"></p>
-    <button class="action-button secondary-action backup-link" id="noteViewOtherShopping" type="button" hidden>View Other Shopping</button>
+    <button class="action-button secondary-action backup-link" id="noteViewOtherShopping" type="button" hidden>View House shopping</button>
   <section class="panel note-index" id="personalNotes" aria-labelledby="personalNotesTitle" hidden>
     <h3 id="personalNotesTitle">All notes</h3>
     <div class="notes-actions"><button type="button" id="splitBrainDump" data-brain-dump hidden>Split a brain dump into notes</button></div>
@@ -1213,13 +1213,42 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
 </section>
 <section class="screen" id="wardrobe" data-home-page>
  <h2>Outfits</h2>
+ <section class="panel tiny-avatar-panel" id="wardrobeAvatarPanel">
+  <h3>My avatar</h3>
+  <div id="wardrobeAvatarStage" class="wardrobe-avatar-stage">
+   <img id="wardrobeAvatarPhoto" alt="Your full-body avatar photo" hidden>
+   <div id="wardrobeAvatarPlaceholder"><img src="/images/tiny/dopamine-avatar.jpg" alt="Kathy’s existing portrait"><strong>Add your full-body avatar</strong></div>
+   <div id="wardrobeAvatarLayers" aria-label="Approximate selected garment layout"></div>
+  </div>
+  <label class="wardrobe-photo-button">Choose avatar photo<input type="file" id="wardrobeAvatarInput" accept="image/*"></label>
+  <button type="button" id="wardrobeAvatarRemove" hidden>Remove avatar</button>
+  <p id="wardrobeAvatarStatus" role="status" class="note">Device-only photo. Layout preview, not a fit simulation.</p>
+  <button type="button" id="wardrobeAddClothes" class="action-button">+ Add clothes</button>
+ </section>
+ <details id="wardrobeItemEditor" class="panel">
+  <summary id="wardrobeEditorTitle">Add a wardrobe item</summary>
+  <form id="wardrobeItemForm" class="stack">
+   <h4>1. Choose a type</h4><div id="wardrobeCategoryChips" class="wardrobe-chips" aria-label="Clothing type"></div><label for="wardrobeCategory" class="cabinet-sr">Category</label>
+   <select id="wardrobeCategory" hidden><option value="Top">Tops</option><option value="Bottom">Bottoms</option><option value="Dress">Dresses &amp; jumpsuits</option><option value="Outerwear">Jackets &amp; coats</option><option value="Shoes">Shoes</option><option value="Jewellery">Jewellery</option><option value="Accessory">Bags &amp; accessories</option></select>
+   <h4>2. Photograph the item</h4><label for="wardrobePhoto">Photo on a plain contrasting background (optional)</label>
+   <input id="wardrobePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif">
+   <img id="wardrobePhotoPreview" class="wardrobe-preview" alt="Wardrobe thumbnail preview" hidden>
+   <button id="wardrobeRemovePhoto" type="button" hidden>Remove photo from this item</button>
+   <img id="wardrobeCutoutPreview" class="wardrobe-preview" alt="Approximate clothing cutout" hidden>
+   <button id="wardrobeUseOriginal" type="button" hidden>Use original photo only</button>
+   <h4>3. Name it</h4><label for="wardrobeName" class="cabinet-sr">Short name</label><input id="wardrobeName" maxlength="120" required placeholder="e.g. Pink linen shirt">
+   <button id="wardrobeSaveItem" type="submit">Save item</button>
+   <button id="wardrobeCancelItem" type="button" hidden>Cancel edit</button>
+   <p id="wardrobeItemStatus" class="note" role="status"></p>
+  </form>
+ </details>
  <section class="panel" id="wardrobeUpcoming">
   <h3>Today &amp; tomorrow</h3>
   <div id="wardrobeUpcomingList" class="stack"></div>
  </section>
  <section class="panel tiny-guide">
   <h3>Plan an outfit</h3>
-  <p class="note">Lay your own clothes out together. This is a photo board, not a virtual try-on.</p>
+  
   <div class="tiny-choice-row"><button id="wardrobeSuggest" type="button">Suggest an outfit</button><button id="wardrobeClear" type="button">Clear selection</button></div>
   <div id="wardrobeBoard" class="wardrobe-grid"></div>
   <form id="wardrobeOutfitForm" class="stack">
@@ -1232,27 +1261,11 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   </form>
   <p id="wardrobePlanStatus" class="note" role="status"></p>
  </section>
- <details id="wardrobeItemEditor" class="panel">
-  <summary id="wardrobeEditorTitle">Add a wardrobe item</summary>
-  <form id="wardrobeItemForm" class="stack">
-   <label for="wardrobeCategory">Category</label>
-   <select id="wardrobeCategory"><option value="Top">Tops</option><option value="Bottom">Bottoms</option><option value="Dress">Dresses &amp; jumpsuits</option><option value="Outerwear">Jackets &amp; coats</option><option value="Shoes">Shoes</option><option value="Jewellery">Jewellery</option><option value="Accessory">Bags &amp; accessories</option></select>
-   <label for="wardrobeName">Short name</label>
-   <input id="wardrobeName" maxlength="120" required placeholder="e.g. Pink linen shirt">
-   <label for="wardrobePhoto">Photo (optional)</label>
-   <input id="wardrobePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif">
-   <img id="wardrobePhotoPreview" class="wardrobe-preview" alt="Wardrobe thumbnail preview" hidden>
-   <button id="wardrobeRemovePhoto" type="button" hidden>Remove photo from this item</button>
-   <p class="note">Only a small photo thumbnail is saved. Your existing private backup and sync can include it when linked.</p>
-   <button id="wardrobeSaveItem" type="submit">Save item</button>
-   <button id="wardrobeCancelItem" type="button" hidden>Cancel edit</button>
-   <p id="wardrobeItemStatus" class="note" role="status"></p>
-  </form>
- </details>
+
  <section class="panel tiny-guide">
   <h3>My wardrobe</h3>
-  <label for="wardrobeFilter">Show</label>
-  <select id="wardrobeFilter"><option value="">Everything</option><option value="Top">Tops</option><option value="Bottom">Bottoms</option><option value="Dress">Dresses &amp; jumpsuits</option><option value="Outerwear">Jackets &amp; coats</option><option value="Shoes">Shoes</option><option value="Jewellery">Jewellery</option><option value="Accessory">Bags &amp; accessories</option></select>
+  <div id="wardrobeFilterChips" class="wardrobe-chips" aria-label="Filter wardrobe"></div><label for="wardrobeFilter" class="cabinet-sr">Show</label>
+  <select id="wardrobeFilter" hidden><option value="">Everything</option><option value="Top">Tops</option><option value="Bottom">Bottoms</option><option value="Dress">Dresses &amp; jumpsuits</option><option value="Outerwear">Jackets &amp; coats</option><option value="Shoes">Shoes</option><option value="Jewellery">Jewellery</option><option value="Accessory">Bags &amp; accessories</option></select>
   <input type="search" id="wardrobeSearch" aria-label="Search wardrobe" placeholder="Find something you own">
   <p class="note" id="wardrobePhotoSpace" role="status"></p>
   <div id="wardrobeItems" class="wardrobe-grid"></div>
@@ -1637,4 +1650,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=task-search-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=saturday-1" defer></script><script src="/saturday-meals-rules.js?v=1" defer></script><script src="/saturday-meals.js?v=1" defer></script><script src="/backup.js?v=saturday-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=autosave-notes-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=search-fitness-1" defer></script><script defer src="/find.js?v=saturday-1"></script><script src="/daily-tools.js?v=search-fitness-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=task-search-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=autosave-notes-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=saturday-1" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=house-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=saturday-2" defer></script><script src="/saturday-meals-rules.js?v=1" defer></script><script src="/saturday-meals.js?v=1" defer></script><script src="/backup.js?v=saturday-2" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=house-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=search-fitness-1" defer></script><script defer src="/find.js?v=saturday-1"></script><script src="/daily-tools.js?v=search-fitness-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=task-search-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=guided-1" defer></script><script src="/wardrobe.js?v=guided-1" defer></script><script src="/wardrobe-avatar.js?v=1" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=autosave-notes-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=saturday-2" type="module"></script></body></html>

@@ -95,7 +95,7 @@ const addInboxItemToOtherShopping = (() => {
   async function checkSavedCopy(){
     if(localStorage.getItem(key)===savedData){clearWarning();return;}
     try {
-      const {packSyncData}=await import('./sync-data.js?v=saturday-1');
+      const {packSyncData}=await import('./sync-data.js?v=saturday-2');
       const raw=localStorage.getItem(key);
       if(raw===savedData){clearWarning();return;}
       if(!raw||storageReadFailed)throw Error();
@@ -1234,7 +1234,7 @@ const addInboxItemToOtherShopping = (() => {
     const shoppingInboxMoves = { ...state.shoppingInboxMoves, [identity]: listKey };
 
     if (!save('', 'otherShoppingStatus', { ...state, shopping, shoppingInboxMoves })) {
-      throw new Error('Could not save Other Shopping.');
+      throw new Error('Could not save House shopping.');
     }
     otherShoppingItems.value = wasEdited ? append(draft) : shopping[listKey];
     return weekLabel(selectedWeek);
@@ -1251,7 +1251,7 @@ const addInboxItemToOtherShopping = (() => {
     const alreadyPresent = containsItem(existing);
     if (!alreadyPresent) {
       const shopping = { ...state.shopping, [key]: append(existing) };
-      if (!save('', 'otherShoppingStatus', { ...state, shopping })) throw new Error('Could not save Other Shopping.');
+      if (!save('', 'otherShoppingStatus', { ...state, shopping })) throw new Error('Could not save House shopping.');
     }
     if (selectedWeek === week && !containsItem(otherShoppingItems.value)) {
       otherShoppingItems.value = append(otherShoppingItems.value);
@@ -1284,6 +1284,7 @@ const addInboxItemToOtherShopping = (() => {
   notesFoodActions.saveSaturdayMeal=(week,recipe,entry,status)=>{
     const prior=state.weeks[week]||{days:{},portions:3};
     const entries=Array.isArray(prior.saturdayMeals)?prior.saturdayMeals:[];
+    if(entries.length>=100){status.textContent='Saturday has reached its meal limit.';return false;}
     if(entries.some(item=>item.recipeId===recipe.id)){
       status.textContent='Already on Saturday’s list.';return false;
     }

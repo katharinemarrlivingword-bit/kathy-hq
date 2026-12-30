@@ -309,10 +309,18 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await goTab('[data-screen=home]');
  await goTab('.tiny-tab-bar [data-screen=wardrobe]');
  const photo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAgCAIAAACHPC9vAAAAJ0lEQVR4nGO8E1rLQA3ARBVTRg0aNWjUoFGDRg0aNWjUoFGDBtwgAH7TAe6LXSOnAAAAAElFTkSuQmCC','base64');
+ const beforeAvatar=await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1'));
+ await page.locator('#wardrobeAvatarInput').setInputFiles({name:'synthetic-avatar.png',mimeType:'image/png',buffer:photo});
+ await page.locator('#wardrobeAvatarPhoto').waitFor({timeout:5000});
+ assert.match(await page.locator('#wardrobeAvatarPhoto').getAttribute('src'),/^data:image\/jpeg;base64,/);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1')),beforeAvatar);
+ page.once('dialog',d=>d.accept());
+ await page.locator('#wardrobeAvatarRemove').click();assert.ok(!(await page.locator('#wardrobeAvatarPhoto').isVisible()));
+ passed('Avatar photo stays on the device and is removable without editing synced records');
  async function addItem(name,category,withPhoto=false){
    if(!(await page.locator('#wardrobeItemEditor').evaluate(el=>el.open)))await page.locator('#wardrobeItemEditor summary').click();
    await page.locator('#wardrobeName').fill(name);
-   await page.locator('#wardrobeCategory').selectOption(category);
+   await page.locator('#wardrobeCategoryChips button[data-category='+JSON.stringify(category)+']').click();
    if(withPhoto){
      await page.locator('#wardrobePhoto').setInputFiles({name:'synthetic-swatch.png',mimeType:'image/png',buffer:photo});
      await page.locator('#wardrobePhotoPreview').waitFor({timeout:5000});
@@ -330,10 +338,10 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  const thumbnail=await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).locator('img').getAttribute('src');
  assert.match(thumbnail,/^data:image\/jpeg;base64,/);
  assert.ok(thumbnail.length<=16000);
- await page.locator('#wardrobeFilter').selectOption('Shoes');
+ await page.locator('#wardrobeFilterChips button[data-category=Shoes]').click();
  assert.equal(await page.locator('#wardrobeItems .wardrobe-card').count(),1);
  assert.ok(await page.locator('#wardrobeItems').getByText(shoes,{exact:true}).isVisible());
- await page.locator('#wardrobeFilter').selectOption('');
+ await page.locator('#wardrobeFilterChips button[data-category=""]').click();
  await page.locator('#wardrobeSearch').fill('pink');
  assert.equal(await page.locator('#wardrobeItems .wardrobe-card').count(),1);
  await page.locator('#wardrobeSearch').fill('');
@@ -360,7 +368,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await page.locator('#wardrobeBoard .wardrobe-card').count(),4);
  passed('Outfit selection, suggested combination, dated save and reuse work');
  const shirtCard=page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt});
- await shirtCard.locator('summary').click();
+ 
  await shirtCard.getByRole('button',{name:'Archive',exact:true}).click();
  assert.equal(await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).count(),0);
  assert.equal(await savedOutfit.locator('img').getAttribute('src'),thumbnail);
