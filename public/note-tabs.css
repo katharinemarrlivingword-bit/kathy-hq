@@ -153,3 +153,24 @@ html.tiny-dopamine body .app.app.app #lifeFlow .life-enjoyable button{background
 html.tiny-dopamine body .app.app.app #lifeFlow .life-calm button,html.tiny-dopamine body .app.app.app #lifeFlow .life-shortcuts button{background:#cce8ff!important;color:#174678!important;border-color:#a4cbed!important}
 #lifeContent:empty,#lifeStorage:empty{display:none}
 #lifeProgress{font-weight:650}
+
+/* The existing illustrated right-hand header becomes navigation. */
+html.tiny-dopamine body .app.app.app .page-toolbar .toolbar-picture-actions{position:absolute;right:0;top:50%;transform:translateY(-50%);width:82px;height:82px;z-index:3}
+html.tiny-dopamine body .app.app.app .page-toolbar #welcomePicture{position:absolute;inset:0;width:100%;height:100%;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html.tiny-dopamine body .app.app.app .page-toolbar #adminPicture{position:absolute;right:0;bottom:0;min-width:32px!important;min-height:32px!important;width:32px!important;height:32px!important;padding:0!important;border-radius:50%!important;background:#fff0d3!important;color:#784110!important;border:1px solid #e3bf86!important;box-shadow:0 1px 4px #0002!important;font-size:19px!important;line-height:1!important}
+html.tiny-dopamine body .app.app.app .page-toolbar #toolbarTasks{grid-column:3;grid-row:1;justify-content:center}
+html.tiny-dopamine body .app.app.app #admin.active{display:grid!important;gap:12px}
+#admin>details{min-width:0}#admin>details>summary{font-weight:700;cursor:pointer}#admin>details[open]>summary{margin-bottom:12px}
+#all-tasks .cabinet-task-panel{display:grid;gap:10px;margin:10px 0}
+#all-tasks .cabinet-task-panel h3,#all-tasks .cabinet-task-panel h4{margin:4px 0}
+#all-tasks .cabinet-task-panel h4{font-size:14px;color:#65748b}
+#all-tasks #cabinetWorkTaskPanel{border-left:5px solid #2b6a9f}
+#all-tasks #cabinetHomeTaskPanel{border-left:5px solid #db548e}
+#all-tasks .cabinet-search{margin:8px 0}
+@media(max-width:760px){
+ html.tiny-dopamine body .app.app.app .page-toolbar .toolbar-picture-actions{top:2px;transform:none;width:60px;height:60px}
+ html.tiny-dopamine body .app.app.app .page-toolbar #toolbarTasks{grid-column:2;grid-row:2}
+ html.tiny-dopamine body .app.app.app .page-toolbar a.google-calendar-link{grid-column:1;grid-row:2}
+}
+
+#admin:not(.active){display:none!important}

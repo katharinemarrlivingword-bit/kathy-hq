@@ -7,22 +7,24 @@ import { packSyncData, unpackSyncData } from '../public/sync-data.js';
 const root = new URL('../public/', import.meta.url);
 const file = name => readFileSync(new URL(name, root), 'utf8');
 const markup=file('index.html'),notes=file('notes.js'),tiny=file('tiny.js'),find=file('find.js');
-const home=markup.slice(markup.indexOf('<section class="screen active cabinet-dashboard" id="home"'),markup.indexOf('<section class="screen task-overview compact-tasks" id="all-work-tasks"'));
-const footer=home.slice(home.indexOf('<footer id="homeMaintenance"'));
+const home=markup.slice(markup.indexOf('<section class="screen active cabinet-dashboard" id="home"'),markup.indexOf('<section class="screen" id="properties"'));
+const admin=markup.slice(markup.indexOf('<section class="screen stack" id="admin"'),markup.indexOf('<dialog id="brainDumpDialog"'));
 const note=(title,pinned,brainBank=false)=>({title,lines:[{text:title,style:'text',checked:false}],pinned,brainBank,edited:42});
 
-test('Home only has the agenda and settings; features are navigation tabs',()=>{
-  assert.doesNotMatch(home,/cabinet-home-tiles|id="dailyGuide"|Personal activities/);
+test('Home has the agenda; tasks and admin have one separate launcher each',()=>{
+  assert.doesNotMatch(home,/cabinet-home-tiles|id="dailyGuide"|Personal activities|id="calendarManage"|id="backupDownload"/);
   assert.match(home,/id="cabinetHomeToday"/);
-  assert.match(tiny,/home\.append\(q\('#homeMaintenance'\)\)/);
-  for(const id of ['food','shopping','all-home-tasks','other-shopping','fitness','greek','focus','assistant-review','wardrobe'])assert.match(markup,new RegExp('data-screen="'+id+'"'));
+  assert.match(markup,/id="toolbarTasks"[^>]*data-go="all-tasks"/);
+  assert.match(markup,/id="welcomePicture"[^>]*data-go="home"/);
+  assert.match(markup,/id="adminPicture"[^>]*data-go="admin"/);
+  for(const id of ['food','shopping','other-shopping','fitness','greek','focus','assistant-review','wardrobe'])assert.match(markup,new RegExp('data-screen="'+id+'"'));
+  for(const id of ['all-home-tasks','all-work-tasks','undated-home-tasks','undated-work-tasks','calendar'])assert.doesNotMatch(markup,new RegExp('data-screen="'+id+'"'));
   for(const id of ['all','personal','brain-dump','writing','work-reference','client','supplier','bank'])assert.match(markup,new RegExp('data-note-view="'+id+'"'));
 });
-test('Settings have no alternate visible launcher and the legacy diary is inaccessible',()=>{
-  assert.equal((markup.match(/data-go="sync"/g)||[]).length,(footer.match(/data-go="sync"/g)||[]).length);
-  assert.equal((markup.match(/data-go="backup"/g)||[]).length,(footer.match(/data-go="backup"/g)||[]).length);
-  assert.match(footer,/id="calendarManage"/);
-  assert.doesNotMatch(markup,/id="quickBackup"|data-go="this-week"|cabinetHomeWeek/);
+test('Settings remain exclusively within Admin and the legacy diary stays inaccessible',()=>{
+  assert.equal((markup.match(/data-go="admin"/g)||[]).length,1);
+  for(const id of ['calendarManage','backupDownload','backupRestore','syncNow','syncInvite'])assert.match(admin,new RegExp('id="'+id+'"'));
+  assert.doesNotMatch(markup,/id="homeMaintenance"|id="quickBackup"|data-go="this-week"|cabinetHomeWeek/);
   assert.match(markup,/id="this-week" hidden/);
   assert.doesNotMatch(find,/'this-week':'Weekly diary'|sync:'Sync devices'|backup:'Backup & restore'/);
 });
@@ -102,11 +104,13 @@ test('Navigation groups contain exactly one button per destination and main agen
  assert.doesNotMatch(work,/data-go="(?:sync|backup)"/);
 });
 
-test('Personal rename and separate undated task tabs retain stable internal screen and list IDs',()=>{
+test('Combined task screen keeps stable underlying task section and list IDs',()=>{
  const nav=markup.slice(markup.indexOf('<nav class="bottom tiny-tab-bar"'),markup.indexOf('</nav>',markup.indexOf('<nav class="bottom tiny-tab-bar"')));
  assert.match(nav,/data-screen="home"[^>]*>Personal<\/button>/);
- assert.match(nav,/data-screen="undated-home-tasks">Undated tasks<\/button>/);
- assert.match(nav,/data-screen="undated-work-tasks">Undated tasks<\/button>/);
+ assert.doesNotMatch(nav,/data-screen="(?:all|undated)-(?:home|work)-tasks"/);
+ assert.match(markup,/id="toolbarTasks"[^>]*>Tasks<\/button>/);
+ for(const id of ['all-tasks','all-home-tasks','all-work-tasks','undated-home-tasks','undated-work-tasks'])assert.match(markup,new RegExp('id="'+id+'"'));
+ assert.ok(markup.indexOf('id="cabinetWorkTaskPanel"')<markup.indexOf('id="cabinetHomeTaskPanel"'));
  const inbox=file('inbox.js');
  assert.match(inbox,/renderTasks\(undatedList, tasks.filter\(task=>!dated\(task\)\)/);
  assert.match(inbox,/dated: 'home-dated', undated: 'home-tasks'/);

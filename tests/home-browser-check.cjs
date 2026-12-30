@@ -53,19 +53,25 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('.tiny-tab-bar').waitFor();
  assert.ok(await page.locator('#home').evaluate(el=>el.classList.contains('active')));
  const home=await page.evaluate(()=>{
-  let region=document.getElementById('home');
-  return {last:region.lastElementChild.id,settings:[...document.querySelectorAll('[data-go=sync],[data-go=backup],#calendarManage')].map(x=>!!x.closest('#homeMaintenance')),weekHidden:document.getElementById('this-week').hidden,weekLinks:document.querySelectorAll('[data-go="this-week"]').length,guide:!!region.querySelector('#dailyGuide'),thought:!!region.querySelector('#capture'),tabs:document.querySelectorAll('.tiny-tab-bar button').length};
+  const region=document.getElementById('home');
+  return {settings:['calendarManage','backupDownload','backupRestore','syncNow','syncInvite'].map(id=>!!document.getElementById(id).closest('#admin')),weekHidden:document.getElementById('this-week').hidden,weekLinks:document.querySelectorAll('[data-go="this-week"]').length,guide:!!region.querySelector('#dailyGuide'),thought:!!region.querySelector('#capture'),adminLinks:document.querySelectorAll('[data-go=admin]').length};
  });
- assert.equal(home.last,'homeMaintenance');assert.ok(home.settings.every(Boolean));assert.ok(home.weekHidden);assert.equal(home.weekLinks,0);assert.equal(home.guide,false);assert.equal(home.thought,false);assert.ok(home.tabs>=25);
- passed('Home has no navigation tiles or thought capture; features are tabs; settings remain at bottom');
- assert.ok(await page.locator('#lifeFlow').isVisible());
+ assert.ok(home.settings.every(Boolean));assert.ok(home.weekHidden);assert.equal(home.weekLinks,0);assert.equal(home.guide,false);assert.equal(home.thought,false);assert.equal(home.adminLinks,1);
+ assert.ok(!(await page.locator('#admin').isVisible()));assert.ok(await page.locator('#lifeFlow').isVisible());
  assert.equal(await page.locator('#home .cabinet-week-home, #home [data-cabinet-notes], #quickBackup').count(),0);
- await page.locator('#homeMaintenance summary').click();assert.ok(await page.locator('#connectGoogle').isVisible());await page.locator('#homeMaintenance summary').click();passed('Calendar management opens in Home only');
- await page.locator('#homeMaintenance [data-go=backup]').click();
+ await page.locator('#adminPicture').click();
+ assert.ok(await page.locator('#admin').isVisible());
+ await page.locator('#calendarManage > summary').click();assert.ok(await page.locator('#connectGoogle').isVisible());await page.locator('#calendarManage > summary').click();
+ passed('Admin opens only from header picture settings; calendar management is on Admin');
+ const openBackup=async()=>{await page.locator('#adminPicture').click();if(!(await page.locator('#backup').evaluate(n=>n.open)))await page.locator('#backup > summary').click();};
+ await openBackup();
  assert.ok(await page.locator('#backupDownload').isVisible());assert.ok(await page.locator('#backupChoose').isVisible());
  const downloadPromise=page.waitForEvent('download');await page.locator('#backupDownload').click();const dl=await downloadPromise;
  const backup=JSON.parse(readFileSync(await dl.path(),'utf8'));assert.equal(backup.food.notes['old-bank'].pinned,true);passed('Backup downloads and preserves former pin properties and notes');
- await goTab('[data-screen=home]');await page.locator('#homeMaintenance [data-go=sync]').first().click();assert.ok(await page.locator('#syncStatus').isVisible());passed('Existing sync screen reachable from Home');
+ if(!(await page.locator('#sync').evaluate(n=>n.open)))await page.locator('#sync > summary').click();
+ assert.ok(await page.locator('#syncStatus').isVisible());
+ await page.locator('#welcomePicture').click();assert.ok(await page.locator('#home').isVisible());assert.ok(!(await page.locator('#admin').isVisible()));
+ passed('Sync stays on Admin; clicking the picture returns to Welcome');
  await goTab('#headerBank');assert.ok(await page.locator('#brainBankList').getByText('Former pinned bank',{exact:true}).isVisible());assert.ok(await page.locator('#brainBankList').getByText('Regular bank',{exact:true}).isVisible());assert.equal(await page.locator('#bankPinned,#notePin').count(),0);
  await goTab('[data-screen=wishlist]');assert.ok(await page.locator('#noteList').getByText('Former pinned inbox',{exact:true}).isVisible());passed('Former pinned notes remain in original lists with no pin UI');
  await goTab('[data-screen=home]');await goTab('[data-personal-notes]');assert.ok(await page.locator('#personalNotes').isVisible());assert.ok(!(await page.locator('#noteList').isVisible()));
@@ -238,7 +244,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Ignored suggestions persist and can be restored; sender preferences are reversible; mobile fits');
  await page.setViewportSize({width:1280,height:850});
  await goTab('[data-screen=home]');
- await page.locator('#homeMaintenance [data-go=backup]').click();
+ await openBackup();
  const secondDownload=page.waitForEvent('download');await page.locator('#backupDownload').click();
  const assistantBackup=JSON.parse(readFileSync(await (await secondDownload).path(),'utf8'));
  const savedSuggestions=Object.values(assistantBackup.food.notes).filter(n=>n.assistantReview);
@@ -344,7 +350,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Archived items remain part of saved outfits, can be restored after reload, mobile layout fits');
  await page.setViewportSize({width:1280,height:850});
  await goTab('[data-screen=home]');
- await page.locator('#homeMaintenance [data-go=backup]').click();
+ await openBackup();
  const wardrobeDownload=page.waitForEvent('download');await page.locator('#backupDownload').click();
  const wardrobeBackup=JSON.parse(readFileSync(await (await wardrobeDownload).path(),'utf8'));
  const wardrobeRecords=Object.values(wardrobeBackup.food.notes).filter(n=>n.wardrobe);
@@ -722,8 +728,8 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Fitness suggests different logged-history activities and a gentle choice without starting or saving a session');
  // Test major section entry points and every contextual destination at phone and desktop sizes.
  const groupTabs={
-   home:['all-home-tasks','undated-home-tasks','waiting-for','focus','fitness','literary','greek','wardrobe','food','recipes','shopping','other-shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
-   work:['all-work-tasks','undated-work-tasks','waiting-for','focus','clients','contractors','properties','inspections','changeovers','month-end','done','note:work-reference','note:client','note:supplier'],
+   home:['waiting-for','focus','fitness','literary','greek','wardrobe','food','recipes','shopping','other-shopping','done','note:personal','note:brain-dump','note:writing','note:bank'],
+   work:['waiting-for','focus','clients','contractors','properties','inspections','changeovers','month-end','done','note:work-reference','note:client','note:supplier'],
    inbox:['assistant-review','waiting-for','focus','note:brain-dump'],
    notes:['focus','note:personal','note:brain-dump','note:writing','note:work-reference','note:client','note:supplier','note:bank']
  };
@@ -736,8 +742,8 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
    assert.equal(await page.locator('.tiny-primary-tabs button:not([hidden])').count(),4);
    const mainPage=group==='inbox'||group==='notes'?'wishlist':group;
    assert.ok(await page.locator('#'+mainPage).isVisible());
-   if(group==='home'){assert.ok(await page.locator('#cabinetHomeToday').isVisible());assert.ok(await page.locator('#homeMaintenance').isVisible())}
-   if(group==='work'){assert.ok(await page.locator('#focusTasks').isVisible());assert.ok(await page.locator('#focusDiary').isVisible());assert.ok(!(await page.locator('#homeMaintenance').isVisible()))}
+   if(group==='home'){assert.ok(await page.locator('#cabinetHomeToday').isVisible());assert.ok(!(await page.locator('#admin').isVisible()))}
+   if(group==='work'){assert.ok(await page.locator('#focusTasks').isVisible());assert.ok(await page.locator('#focusDiary').isVisible());assert.ok(!(await page.locator('#admin').isVisible()))}
    const shown=await page.locator('.tiny-context-tabs button:not([hidden])').evaluateAll(bs=>bs.map(b=>b.dataset.noteView?'note:'+b.dataset.noteView:b.dataset.screen));
    assert.deepEqual(shown,groupTabs[group]);
    for(const target of shown){
@@ -826,16 +832,17 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
    const extra=[{id:'personal-undated-sample',title:'Synthetic undated personal',section:'home-tasks'},
      {id:'work-undated-sample',title:'Synthetic undated work',section:'work-undated'},
      {id:'personal-dated-sample',title:'Synthetic dated personal',section:'home-dated',dueDate:day},
-     {id:'work-dated-sample',title:'Synthetic dated work',section:'work-dated',dueDate:day}];
+     {id:'work-dated-sample',title:'Synthetic dated work',section:'work-dated',dueDate:day},{id:'work-earlier-sample',title:'Synthetic earlier work',section:'work-dated',dueDate:'2020-01-01'}];
    const data=JSON.stringify([...extra,...items]);localStorage.setItem('kathy_local_inbox',data);renderLocalInbox();return data;
  });
+ await page.locator('#toolbarTasks').click();
+ assert.ok(await page.locator('#all-tasks').isVisible());
  for(const [pageId,expected,excluded] of [
    ['undated-home-tasks','Synthetic undated personal','Synthetic dated personal'],
    ['all-home-tasks','Synthetic dated personal','Synthetic undated personal'],
    ['undated-work-tasks','Synthetic undated work','Synthetic dated work'],
    ['all-work-tasks','Synthetic dated work','Synthetic undated work']
  ]){
-   await goTab('[data-screen='+pageId+']');
    const section=page.locator('#'+pageId);
    assert.ok(await section.getByText(expected,{exact:true}).isVisible(),pageId);
    assert.equal(await section.getByText(excluded,{exact:true}).count(),0);
@@ -847,10 +854,14 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
    }
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),pageId);
  }
+ assert.equal(await page.locator('#cabinetWorkTaskPanel').evaluate(n=>n.compareDocumentPosition(document.getElementById('cabinetHomeTaskPanel'))&Node.DOCUMENT_POSITION_FOLLOWING),4);
+ const workRows=await page.locator('#datedWorkTasks .tinyInfo strong').allTextContents();
+ assert.ok(workRows.indexOf('Synthetic earlier work')<workRows.indexOf('Synthetic dated work'));
+ assert.equal(await page.locator('#all-tasks').getByText('Synthetic dated work',{exact:true}).count(),1);
  assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_local_inbox')),taskFixture);
- passed('Renamed Personal and separate dated/undated task views show existing records once per appropriate list; phone dates stay on one line without page overflow');
+ passed('One Tasks page shows Work then Personal, dated and undated tasks once; phone dates stay on one line');
  // Existing tasks: one title tap, all fields, optional diary, explicit save and text-only dictation.
- await goTab('[data-screen=undated-work-tasks]');
+ await page.locator('#toolbarTasks').click();
  const legacyTask=page.locator('#undated-work-tasks .tinyRow').filter({hasText:'Synthetic undated work'});
  assert.equal(await legacyTask.locator('.inbox-actions button:visible').count(),1);
  await legacyTask.getByRole('button',{name:'Edit task: Synthetic undated work'}).click();
@@ -923,7 +934,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(linked.length,1);assert.equal(linked[0].section,'work-dated');assert.equal(linked[0].dueDate,'2027-01-12');assert.match(linked[0].note,/Details retained/);
  await page.locator('#simpleNoteClose').click();
  // Editing from the task list must retain the same note, task identity and return path.
- await goTab('[data-screen=all-work-tasks]');
+ await page.locator('#toolbarTasks').click();
  await page.locator('#all-work-tasks .tinyRow').filter({hasText:'Synthetic note task edited'}).getByRole('button',{name:'Edit task: Synthetic note task edited'}).click();
  assert.ok(await simple.isVisible());
  assert.equal(await simpleBody.inputValue(),'Synthetic note task edited\nDetails retained');
@@ -1238,7 +1249,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await sharedFollowup.getByRole('button',{name:'Open and file note: Synthetic shared follow-up'}).click();
  assert.equal(await simpleBody.inputValue(),'Synthetic shared follow-up');
  await simple.locator('#simpleNoteClose').click();
- await goTab('[data-screen=all-home-tasks]');
+ await page.locator('#toolbarTasks').click();
  await page.locator('#all-home-tasks [data-cabinet-new=personal-task]').click();assert.ok(await simple.isVisible());
  await simpleBody.fill('Synthetic task from unified shortcut');await fileSimple('personal-task');await simple.locator('#simpleNoteClose').click();
  assert.equal(await page.evaluate(()=>readCapturedInbox().filter(t=>t.title==='Synthetic task from unified shortcut').length),1);

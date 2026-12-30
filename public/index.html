@@ -7,7 +7,7 @@
 </style><link rel="stylesheet" href="/planning.css?v=task-date-diary"><link rel="stylesheet" href="/tiny.css?v=208"><style>
 .app .page-toolbar{display:flex;flex-wrap:nowrap;gap:10px;align-items:center}
 .app .page-toolbar .hq-brand{margin-right:auto;min-width:0}
-.app .page-toolbar :is(#headerBank,.google-calendar-link){
+.app .page-toolbar :is(#headerBank,.google-calendar-link,.toolbar-task-link){
  display:inline-flex;align-items:center;justify-content:center;gap:4px;
  background:#d90064!important;color:#fff!important;border:1px solid #e8c279;
  border-radius:11px;font-size:15px;line-height:1.2;font-weight:700;
@@ -19,7 +19,7 @@
 @media(max-width:760px){
  .app .bottom{grid-template-columns:repeat(2,minmax(0,1fr))}
  .app .page-toolbar{gap:5px}
- .app .page-toolbar :is(#headerBank,.google-calendar-link){font-size:clamp(12px,3.35vw,15px);padding:7px 6px;min-height:38px;gap:2px}
+ .app .page-toolbar :is(#headerBank,.google-calendar-link,.toolbar-task-link){font-size:clamp(12px,3.35vw,15px);padding:7px 6px;min-height:38px;gap:2px}
  .app .page-toolbar h1.today-brand{font-size:clamp(16px,4.7vw,22px)!important;letter-spacing:-.6px}
 }
 @media(max-width:365px){.app .google-calendar-link:before{display:none}}
@@ -90,7 +90,7 @@ html.tiny-dopamine .app.app.app .dopamine-brand {
  letter-spacing:-2px;text-shadow:none!important;margin:0!important;padding:0!important;
 }
 html.tiny-dopamine .app.app.app .dopamine-brand span {color:#ff8b42!important}
-html.tiny-dopamine .app.app.app .page-toolbar :is(#headerBank,.google-calendar-link) {
+html.tiny-dopamine .app.app.app .page-toolbar :is(#headerBank,.google-calendar-link,.toolbar-task-link) {
  display:inline-flex!important;grid-column:auto;grid-row:1;align-self:center;gap:4px;
  border:1px solid #ebcef0!important;min-height:40px;padding:8px 12px!important;border-radius:24px!important;
  background:#f6e1f7!important;color:#653478!important;text-decoration:none!important;
@@ -281,10 +281,10 @@ html.tiny-dopamine body .app.app.app [hidden] {display:none!important}
   grid-template-columns:1fr 1fr;grid-template-rows:59px auto;min-height:117px;padding:6px 6px 10px!important;
  }
  html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar .hq-brand:first-child {grid-column:1/-1;text-align:center;grid-row:1}
- html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar :is(#headerBank,.google-calendar-link) {grid-row:2;justify-self:stretch;justify-content:center;z-index:1}
+ html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar :is(#headerBank,.google-calendar-link,.toolbar-task-link) {grid-row:2;justify-self:stretch;justify-content:center;z-index:1}
  html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar::before,
  html.tiny-dopamine body .app.app.app:not(:has([data-work-page].active)) .page-toolbar::after {top:2px!important;transform:none;width:60px;height:60px}
- html.tiny-dopamine body .app.app.app .page-toolbar :is(#headerBank,.google-calendar-link) {font-size:12px!important;padding:8px 6px!important}
+ html.tiny-dopamine body .app.app.app .page-toolbar :is(#headerBank,.google-calendar-link,.toolbar-task-link) {font-size:12px!important;padding:8px 6px!important}
  html.tiny-dopamine body .app.app.app nav.bottom button[data-screen] {font-size:clamp(11px,3.2vw,14px)!important;min-height:46px}
  html.tiny-dopamine body .app.app.app #home .cabinet-home-tiles {grid-template-columns:repeat(2,minmax(0,1fr))!important}
  html.tiny-dopamine body .app.app.app nav.sap-nav button[data-go] {font-size:13px!important}
@@ -292,7 +292,7 @@ html.tiny-dopamine body .app.app.app [hidden] {display:none!important}
  html.tiny-dopamine body .app.app.app .dopamine-hero .dopamine-title {font-size:clamp(24px,5.9vw,30px)!important}
 }
 @media (max-width:360px) {
- html.tiny-dopamine body .app.app.app .page-toolbar :is(#headerBank,.google-calendar-link) {font-size:11px!important}
+ html.tiny-dopamine body .app.app.app .page-toolbar :is(#headerBank,.google-calendar-link,.toolbar-task-link) {font-size:11px!important}
  html.tiny-dopamine body .app.app.app nav.bottom button[data-screen] {font-size:11px!important;padding:5px 2px!important}
 }
 
@@ -339,7 +339,7 @@ html.tiny-dopamine[data-tiny-art-mode="1"][data-tiny-daily-art] body .app.app.ap
  grid-template-columns:1fr 1fr;grid-template-rows:59px auto;min-height:117px;padding:6px 6px 10px!important;
  }
  html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar .hq-brand:first-child {grid-column:1/-1;text-align:center;grid-row:1}
- html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar :is(#headerBank,.google-calendar-link) {grid-row:2;justify-self:stretch;justify-content:center;z-index:1}
+ html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar :is(#headerBank,.google-calendar-link,.toolbar-task-link) {grid-row:2;justify-self:stretch;justify-content:center;z-index:1}
  html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar::before,
  html.tiny-dopamine body .app.app.app:has([data-work-page].active,#all-work-tasks.active) .page-toolbar::after {top:2px!important;transform:none;width:60px;height:60px}
 }
@@ -568,7 +568,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=clear-flow-1"><style id="tiny-field-dictation">
+</style><link rel="stylesheet" href="/note-tabs.css?v=admin-tasks-1"><style id="tiny-field-dictation">
 .tiny-dictation-controls{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;min-width:0;margin:3px 0 6px}
 .tiny-dictation-controls[hidden],input[hidden]+.tiny-dictation-controls,label[hidden]+.tiny-dictation-controls,.tiny-field-voice-status[hidden]{display:none!important}
 button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width:auto;flex:none;white-space:nowrap}
@@ -579,6 +579,11 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
 <div class="page-toolbar">
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+  <button class="action-button toolbar-task-link" id="toolbarTasks" type="button" data-go="all-tasks">Tasks</button>
+  <div class="toolbar-picture-actions">
+   <button id="welcomePicture" type="button" data-go="home" aria-label="Welcome page" title="Welcome page"></button>
+   <button id="adminPicture" type="button" data-go="admin" aria-label="Admin settings" title="Admin settings">⚙</button>
+  </div>
 </div>
 <nav class="bottom tiny-tab-bar" aria-label="Main navigation" data-context="home">
 <div class="tiny-tab-row tiny-primary-tabs" aria-label="Main tabs">
@@ -588,10 +593,6 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
 <button data-nav-root="notes" aria-controls="tinyContextTabs" aria-expanded="false" type="button" data-note-view="all" data-personal-notes>Notes</button>
 </div>
 <div class="tiny-tab-row tiny-context-tabs" id="tinyContextTabs" aria-label="Personal sections">
-<button data-nav-contexts="home" type="button" data-screen="all-home-tasks">Personal Tasks</button>
-<button data-nav-contexts="home" type="button" data-screen="undated-home-tasks">Undated tasks</button>
-<button data-nav-contexts="work" hidden type="button" data-screen="all-work-tasks">Work Tasks</button>
-<button data-nav-contexts="work" hidden type="button" data-screen="undated-work-tasks">Undated tasks</button>
 <button data-nav-contexts="inbox" hidden type="button" data-screen="assistant-review" id="assistantHome">Assistant suggestions</button>
 <button data-nav-contexts="inbox home work" type="button" data-screen="waiting-for">Waiting for</button>
 <button data-nav-contexts="home work inbox notes" type="button" data-screen="focus">Focus &amp; rescue</button>
@@ -725,31 +726,10 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
         <h3><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg><span>Today’s tasks · Personal &amp; work</span></h3>
         <div class="tasklist" id="cabinetHomeToday" data-cabinet-task-list></div>
       </section>
-<footer id="homeMaintenance" class="home-maintenance" aria-label="Device and data settings">
-<div class="hq-maintenance"><button type="button" data-go="sync">Sync devices</button><button type="button" data-go="backup">Backup &amp; restore</button></div>
-<details class="panel calendar-manage" id="calendarManage"><summary>Manage calendars</summary><div class="calendar-settings"><div class="status"><strong>Google Calendar</strong><span class="pill" id="calendarStatus">Not connected</span></div><button class="connect cal" id="connectGoogle">Connect Google Calendar</button><p class="note" id="calendarNote" role="status">Connect your calendar to see the month ahead.</p>
-<form id="calendarFeedForm" class="calendar-feed" hidden>
-<label for="calendarFeedAddress">Secret address in iCal format</label>
-<input id="calendarFeedAddress" type="password" autocomplete="off" inputmode="url" required>
-<p class="note">Select your calendar in Google Calendar settings, then copy its secret address under <strong>Integrate calendar</strong>. Kathy HQ uses it to read your events. Calendars are shared securely between devices you link under Sync devices.</p>
-<a class="action-button" href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener noreferrer">Open Google Calendar settings</a>
-<button class="connect cal" type="submit">Save calendar link</button>
-</form>
-<p class="note">Calendar missing on your iPhone? Open <button type="button" class="inline-link" data-go="sync">Sync devices</button> on both devices and link your iPhone to your MacBook. Calendar connections then follow your linked devices.</p>
-<ul class="calendar-sources" id="calendarSources" aria-label="Connected calendars"></ul>
-</div></details>
-</footer>
+
 </section>
-<section class="screen task-overview compact-tasks" id="all-work-tasks">
-  <h2>Work Tasks</h2>
-  <div class="notes-actions"><button type="button" class="action-button" data-cabinet-new="work-task">Add task</button></div>
-  <section><h3>With deadlines</h3><div class="tasklist" id="datedWorkTasks"></div></section>
-</section>
-<section class="screen task-overview compact-tasks" id="undated-work-tasks" data-work-page>
-  <h2>Work undated tasks</h2>
-  <div class="notes-actions"><button type="button" class="action-button" data-cabinet-new="work-task">Add task</button></div>
-  <section><div class="tasklist" id="undatedWorkTasks"></div></section>
-</section>
+
+
 <section class="screen" id="properties" data-work-page><h2>Properties</h2><div class="crm-directory" data-directory="properties"></div></section><section class="screen" id="inspections" data-work-page><h2>Inspections</h2><p class="note">From Google Calendar · Next 30 days</p><div class="calendar-recovery" id="inspectionCalendarRecovery"></div><div class="tasklist compact-diary" id="inspectionEvents" aria-live="polite"><div class="empty">Loading inspections…</div></div></section><section class="screen" id="changeovers" data-work-page><h2>Changeovers</h2><p class="note">From Google Calendar · Next 30 days</p><div class="tasklist compact-diary" id="changeoverEvents"></div></section><section class="screen" id="contractors" data-work-page><h2>Contractors</h2><div class="crm-directory" data-directory="contractors"></div></section><section class="screen" id="clients" data-work-page><h2>Clients</h2><div class="crm-directory" data-directory="clients"></div><details class="panel crm-import" hidden>
   <summary>Import Spit &amp; Polish records</summary>
   <label for="crmFile">Choose a CRM backup</label>
@@ -813,32 +793,20 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
     <p id="foodArchiveEmpty" class="note">No past meal plans saved yet.</p>
     <div id="foodArchive" class="stack"></div>
   </details>
-</section><section class="screen task-overview compact-tasks" id="all-home-tasks" data-home-page>
-  <h2>Personal Tasks</h2>
-  <div class="notes-actions"><button type="button" class="action-button" data-cabinet-new="personal-task">Add task</button></div>
-  <section><h3>With deadlines</h3><div class="tasklist" id="datedHomeTasks"></div></section>
 </section>
-<section class="screen task-overview compact-tasks" id="undated-home-tasks" data-home-page>
-  <h2>Personal undated tasks</h2>
-  <div class="notes-actions"><button type="button" class="action-button" data-cabinet-new="personal-task">Add task</button></div>
-  <section><div class="tasklist" id="homeTaskList"></div></section>
-</section>
-<section class="screen cabinet-dashboard compact-tasks" id="all-tasks">
-  <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#check"></use></svg><span>All Tasks</span></h2><div class="cabinet-search"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#search"></use></svg><input type="search" id="cabinetTaskSearch" placeholder="Search tasks…" aria-label="Search tasks"></div></header>
-  <div class="cabinet-task-layout">
-    <div class="cabinet-sidebar">
-      <div class="hq-task-filter-tools"><label class="cabinet-sr" for="hqTaskFilter">Show tasks</label><select id="hqTaskFilter"><option value="all">All Tasks</option><option value="work">Work</option><option value="home">Personal</option><option value="today">Due Today</option><option value="week">This Week</option><option value="undated">No Deadline</option></select><button type="button" data-cabinet-new="task" class="action-button">Add task</button><button type="button" data-bank class="action-button secondary-action">Back Burner</button></div>
-      <details class="cabinet-paper cabinet-task-panel" open id="cabinetWorkTaskPanel">
-        <summary><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#case"></use></svg>Work Tasks <span class="cabinet-group-count">(<span data-cabinet-count="work">—</span>)</span></summary>
-        <div id="cabinetWorkTasks" class="tasklist" data-cabinet-task-list></div>
-      </details>
-      <details class="cabinet-paper cabinet-task-panel" open id="cabinetHomeTaskPanel">
-        <summary><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#home"></use></svg>Personal Tasks <span class="cabinet-group-count">(<span data-cabinet-count="home">—</span>)</span></summary>
-        <div id="cabinetHomeTasks" class="tasklist" data-cabinet-task-list></div>
-      </details>
-      <div class="cabinet-task-summary" aria-label="Task summary"><button type="button" data-cabinet-filter="all" aria-pressed="true"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#check"></use></svg><strong data-cabinet-count="all">—</strong><span>Total Tasks</span></button><button type="button" data-cabinet-filter="today" aria-pressed="false"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#calendar"></use></svg><strong data-cabinet-count="today">—</strong><span>Due Today</span></button><button type="button" data-cabinet-filter="week" aria-pressed="false"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#week"></use></svg><strong data-cabinet-count="week">—</strong><span>This Week</span></button><button type="button" data-cabinet-filter="undated" aria-pressed="false"><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#clock"></use></svg><strong data-cabinet-count="undated">—</strong><span>No Deadline</span></button></div>
-    </div>
-  </div>
+
+<section class="screen cabinet-dashboard compact-tasks task-overview" id="all-tasks">
+ <header class="cabinet-title"><h2>Tasks</h2></header>
+ <div class="hq-task-filter-tools"><label class="cabinet-sr" for="hqTaskFilter">Show tasks</label><select id="hqTaskFilter"><option value="all">All tasks</option><option value="work">Work</option><option value="home">Personal</option><option value="today">Due today</option><option value="week">This week</option><option value="undated">Undated</option></select></div>
+ <div class="cabinet-search"><input type="search" id="cabinetTaskSearch" placeholder="Search tasks…" aria-label="Search tasks"></div>
+ <section class="cabinet-paper cabinet-task-panel" id="cabinetWorkTaskPanel">
+  <section id="all-work-tasks"><h3>Work tasks</h3><button type="button" data-cabinet-new="work-task" class="action-button">+ Work task</button><div class="tasklist" id="datedWorkTasks"></div></section>
+  <section id="undated-work-tasks"><h4>Undated</h4><div class="tasklist" id="undatedWorkTasks"></div></section>
+ </section>
+ <section class="cabinet-paper cabinet-task-panel" id="cabinetHomeTaskPanel">
+  <section id="all-home-tasks"><h3>Personal tasks</h3><button type="button" data-cabinet-new="personal-task" class="action-button">+ Personal task</button><div class="tasklist" id="datedHomeTasks"></div></section>
+  <section id="undated-home-tasks"><h4>Undated</h4><div class="tasklist" id="homeTaskList"></div></section>
+ </section>
 </section>
 <section class="screen plan" id="shopping" data-home-page>
   <header class="cabinet-title"><h2>Groceries</h2><button data-go="food">Meal Plans</button></header><div class="week-controls"><button id="shopPrev">Previous week</button><strong id="shopWeek"></strong><button id="shopNext">Next week</button></div><div id="shops"></div><h3>Shopping list</h3><button type="button" class="action-button" id="groceriesNewNote">Add groceries</button>
@@ -1267,9 +1235,10 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
  <details class="panel" id="wardrobeSaved"><summary id="wardrobeSavedTitle">Saved outfits</summary><div id="wardrobeOutfits" class="stack"></div><button id="wardrobeOutfitsMore" type="button" hidden>Show more outfits</button></details>
  <details class="panel" id="wardrobeArchive"><summary id="wardrobeArchiveTitle">Archived items and outfits</summary><div id="wardrobeArchiveList" class="stack"></div><button id="wardrobeArchiveMore" type="button" hidden>Show more archived entries</button></details>
 </section>
-<section class="screen" id="sync">
-  <h2>Sync devices</h2>
-  <p class="panel today-focus">Use the same meals, recipes, local tasks, shopping lists and grocery checkmarks on your computer and iPhone.</p>
+<section class="screen stack" id="admin"><h2>Admin</h2>
+<details class="panel" id="sync">
+  <summary>Sync devices</summary>
+  
   <p class="note" id="syncStatus" role="status">Checking sync…</p>
   <p class="note" id="syncSpaceLabel" hidden>Sync space <strong id="syncSpaceCode"></strong></p>
   <div class="backup-actions" id="syncStartActions" hidden>
@@ -1303,10 +1272,10 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
     <button class="connect tick" id="connectTick">Connect TickTick</button>
     <p class="note" id="tickNote">Connect Kathy HQ securely to your TickTick account.</p>
   </details>
-</section>
-<section class="screen" id="backup">
-  <h2>Backup &amp; restore</h2>
-  <p class="panel today-focus">This browser saves your meals, recipes, Other Shopping, thoughts, local tasks and grocery checkmarks.</p>
+</details>
+<details class="panel" id="backup">
+  <summary>Backup &amp; restore</summary>
+  
   <div class="backup-actions">
     <button class="action-button" id="backupDownload" type="button">Download backup</button>
     <button class="action-button secondary-action" id="backupChoose" type="button">Preview restore</button>
@@ -1326,6 +1295,18 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
     <p class="note">Loading the latest saved data will close any unsaved edits in this tab.</p>
     <button class="action-button secondary-action" id="backupReload" type="button">Load latest saved data</button>
   </section>
+</details>
+<details class="panel calendar-manage" id="calendarManage"><summary>Manage calendars</summary><div class="calendar-settings"><div class="status"><strong>Google Calendar</strong><span class="pill" id="calendarStatus">Not connected</span></div><button class="connect cal" id="connectGoogle">Connect Google Calendar</button><p class="note" id="calendarNote" role="status">Connect your Google Calendar.</p>
+<form id="calendarFeedForm" class="calendar-feed" hidden>
+<label for="calendarFeedAddress">Secret address in iCal format</label>
+<input id="calendarFeedAddress" type="password" autocomplete="off" inputmode="url" required>
+<p class="note">Select your calendar in Google Calendar settings, then copy its secret address under <strong>Integrate calendar</strong>. Kathy HQ uses it to read your events. Calendars are shared securely between devices you link under Sync devices.</p>
+<a class="action-button" href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener noreferrer">Open Google Calendar settings</a>
+<button class="connect cal" type="submit">Save calendar link</button>
+</form>
+
+<ul class="calendar-sources" id="calendarSources" aria-label="Connected calendars"></ul>
+</div></details>
 </section>
 <dialog id="brainDumpDialog" class="edit-dialog" aria-labelledby="brainDumpHeading">
  <form id="brainDumpForm" class="stack"><h2 id="brainDumpHeading">Get it out of your head</h2>
@@ -1408,7 +1389,16 @@ function refreshTinyTabs() {
 }
 function show(id) {
   if(id==='today'||id==='this-week')id='home';
-  if (id === currentScreen || !screens.has(id) || screens.get(id).hidden) return;
+  const sectionTarget=['all-work-tasks','undated-work-tasks','all-home-tasks','undated-home-tasks','sync','backup'].includes(id)?document.getElementById(id):null;
+  if(sectionTarget){
+    id=['sync','backup'].includes(id)?'admin':'all-tasks';
+    if(sectionTarget.tagName==='DETAILS')sectionTarget.open=true;
+    if(id==='all-tasks'&&typeof selectTaskFilter==='function'){
+      document.getElementById('cabinetTaskSearch').value='';selectTaskFilter('all');
+    }
+  }
+  if(id===currentScreen){sectionTarget?.scrollIntoView({block:'start'});return;}
+  if (!screens.has(id) || screens.get(id).hidden) return;
   const screen = screens.get(id);
   screens.get(currentScreen).classList.remove('active');
   screen.classList.add('active');
@@ -1418,10 +1408,12 @@ function show(id) {
   screen.dispatchEvent(new Event('screen-shown'));
   const heading = screen.querySelector('h2');
   if(heading){heading.tabIndex = -1;heading.focus({ preventScroll: true });}
+  sectionTarget?.scrollIntoView({block:'start'});
 }
 
 document.querySelectorAll('[data-screen]').forEach(button => button.onclick = () => show(button.dataset.screen));
 document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => show(button.dataset.go));
+document.getElementById('toolbarTasks').onclick=()=>{document.getElementById('cabinetTaskSearch').value='';selectTaskFilter('all');show('all-tasks');};
 function safe(s){return String(s??'').replace(/[&<>\"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[m]||m))}function dateKey(d){const x=new Date(d);if(Number.isNaN(x.getTime()))return null;return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}const todayKey=()=>dateKey(new Date());
 
 function isWorkName(name) {
@@ -1614,4 +1606,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=welcome-agenda-1" defer></script><script src="/calendar.js?v=welcome-agenda-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=grocery-capture-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=account-links-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-links-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=unified-entry-1" defer></script><script defer src="/find.js?v=no-calendar-tab-1"></script><script src="/daily-tools.js?v=phrases-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=clear-flow-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=account-links-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=inbox-refresh-20261220" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=admin-tasks-1" defer></script><script src="/calendar.js?v=welcome-agenda-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=admin-tasks-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=account-links-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=admin-tasks-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=admin-tasks-1" defer></script><script defer src="/find.js?v=admin-tasks-1"></script><script src="/daily-tools.js?v=phrases-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=clear-flow-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=account-links-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=admin-tasks-1" type="module"></script></body></html>

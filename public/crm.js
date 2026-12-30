@@ -50,7 +50,7 @@
   confirm.onclick = () => {
     if (!pending) return;
     if (document.getElementById('syncLinkedActions').hidden) {
-      status.textContent = 'Connect this browser in Today → Sync devices before importing private CRM records.';
+      status.textContent = 'Connect this browser in Admin → Sync devices before importing private CRM records.';
       return;
     }
     const current = notesFoodActions.read('crm');

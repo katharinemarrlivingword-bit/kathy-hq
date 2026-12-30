@@ -17,9 +17,7 @@
  q('#todayDiaryTitle span:not(.source)').textContent='Today’s appointments';
  q('#focusDiary').closest('section').querySelector('h3').firstChild.textContent='Today’s appointments';
  const globalSearch=q('.findBar');
- // Keep each page's existing search element and its event handlers at the end of its content.
- const taskSearch=q('#all-tasks .cabinet-search');
- if(taskSearch)q('#all-tasks').append(taskSearch);
+ // Keep search controls and their existing event handlers.
  for(const id of ['noteSearch','bankSearch']){
    const field=q('#'+id);
    if(field)field.parentElement.append(field);
@@ -28,12 +26,10 @@
    const field=region.querySelector('input[type=search]');
    if(field)region.append(field);
  }
- q('#all-work-tasks').setAttribute('data-work-page','');
  const brand=q('.today-brand');
  function update(){
    const page=q('.screen.active');
    page.append(globalSearch);
-   if(page.id==='home')home.append(q('#homeMaintenance'));
    brand.textContent=page.hasAttribute('data-work-page')?'Spit & Polish':'Kathy HQ ♡';
 
  }

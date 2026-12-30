@@ -109,7 +109,7 @@
   for(const line of String(read('cupboard')||'').split('\n').filter(x=>x&&x!=='[object Object]')){
    add('Cupboard',line,'',()=>{show('food');point(byId('cupboardItems'))});
   }
-  const pages={home:'Personal',work:'Work',wishlist:'Inbox','all-home-tasks':'Personal Tasks','undated-home-tasks':'Personal undated tasks','undated-work-tasks':'Work undated tasks','all-work-tasks':'Work Tasks',food:'Meal Plans',shopping:'Groceries',fitness:'Fitness',literary:'Reading & writing',greek:'Everyday Greek','assistant-review':'Assistant suggestions',wardrobe:'Outfits','other-shopping':'Other Shopping',clients:'Clients',properties:'Properties',contractors:'Contractors',inspections:'Inspections',changeovers:'Changeovers',done:'Done'};
+  const pages={home:'Personal',work:'Work',wishlist:'Inbox','all-tasks':'Tasks',food:'Meal Plans',shopping:'Groceries',fitness:'Fitness',literary:'Reading & writing',greek:'Everyday Greek','assistant-review':'Assistant suggestions',wardrobe:'Outfits','other-shopping':'Other Shopping',clients:'Clients',properties:'Properties',contractors:'Contractors',inspections:'Inspections',changeovers:'Changeovers',done:'Done'};
   for(const [id,name] of Object.entries(pages))add('Page',name,'',()=>id==='wishlist'?document.querySelector('[data-screen=wishlist]').click():show(id));
   for(const button of document.querySelectorAll('.tiny-tab-bar [data-note-view]'))add('Page',button.textContent,'',()=>button.click());
   add('Page','Focus & rescue','',()=>show('focus'));

@@ -488,13 +488,13 @@ function renderCabinetTaskLists() {
     home: (_, group) => group === 'home',
     today: task => cabinetTaskDue(task) === today,
     week: task => cabinetTaskInWeek(task, today, cabinetWeekEnd),
-    undated: task => !cabinetTaskDue(task),
+    undated: task => !taskDateKey(task.dueDate)&&!taskDateKey(task.startDate),
   };
-  for (const { key, list, items } of cabinetTaskGroups) {
+  for (const { key, group, items } of cabinetTaskGroups) {
     const matches = items.filter(task => filters[cabinetTaskView](task, key) && title(task).toLocaleLowerCase().includes(query));
     const panel = document.getElementById(key === 'work' ? 'cabinetWorkTaskPanel' : 'cabinetHomeTaskPanel');
     panel.hidden = (cabinetTaskView === 'work' || cabinetTaskView === 'home') && cabinetTaskView !== key;
-    renderTasks(list, matches, 'No matching tasks.');
+    renderProjectTasks(group, matches);
   }
 }
 
@@ -556,10 +556,9 @@ function renderTaskOverview(tasks = currentTasks) {
   }
 
   const projects = taskGroups.map(group => {
-    const items = remote.filter(task => group.matches(task._projectName)).concat(
+    const items = remote.filter(task => taskGroups.find(candidate=>candidate.matches(task._projectName))===group).concat(
       local.filter(task => [group.dated, group.undated].includes(sectionId(task.localItem)) ||
         (group.title==='Work' && workSections.has(sectionId(task.localItem)))));
-    renderProjectTasks(group, items);
     return items;
   });
   const [work, home] = projects;
@@ -572,8 +571,8 @@ function renderTaskOverview(tasks = currentTasks) {
 
   cabinetWeekEnd = endOfWeek;
   cabinetTaskGroups = [
-    { key: 'work', list: 'cabinetWorkTasks', items: work },
-    { key: 'home', list: 'cabinetHomeTasks', items: home },
+    { key: 'work', group: taskGroups[0], items: work },
+    { key: 'home', group: taskGroups[1], items: home },
   ];
   const grouped = [...new Set(projects.flat())];
   setCabinetCounts({
@@ -602,7 +601,6 @@ function renderTaskOverview(tasks = currentTasks) {
 for (const group of taskGroups) {
   const list = document.getElementById(group.datedList);
   list.setAttribute('aria-label', (group.label||group.title) + ' dated tasks');
-  list.closest('section').querySelector('h3')?.remove();
   document.getElementById(group.undatedList).setAttribute('aria-label',(group.label||group.title)+' undated tasks');
 }
 
@@ -1209,6 +1207,11 @@ function renderTasks(id, tasks, emptyText, weekDate) {
   }
   const deadlineTime = task => Date.parse(task.dueDate);
   const ordered = [...tasks].sort((a, b) => {
+    if(['datedWorkTasks','datedHomeTasks','undatedWorkTasks','homeTaskList'].includes(id)){
+      const left=Date.parse(a.dueDate||a.startDate),right=Date.parse(b.dueDate||b.startDate);
+      const byDate=(Number.isFinite(left)?left:Number.MAX_VALUE)-(Number.isFinite(right)?right:Number.MAX_VALUE);
+      return byDate||String(a.localItem?.title||a.title||'').localeCompare(String(b.localItem?.title||b.title||''));
+    }
     if (agendaDate) {
       const left = agendaDate(a);
       const right = agendaDate(b);
