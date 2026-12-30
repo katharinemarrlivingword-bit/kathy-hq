@@ -60,6 +60,13 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.waitForSelector('html.tiny-dopamine',{timeout:15000});
  await page.locator('.tiny-tab-bar').waitFor();
  assert.ok(await page.locator('#home').evaluate(el=>el.classList.contains('active')));
+ const checkSearch=async()=>{
+   assert.ok(await page.locator('.findBar').evaluate(el=>{
+     const r=el.getBoundingClientRect(),a=el.parentElement.getBoundingClientRect();
+     return el.previousElementSibling?.classList.contains('page-toolbar')&&el.parentElement.classList.contains('app')&&Math.abs(r.left+r.width/2-a.left-a.width/2)<5&&r.width<=520.5;
+   }));
+ };
+ await checkSearch();
  const home=await page.evaluate(()=>{
   const region=document.getElementById('home');
   return {settings:['calendarManage','backupDownload','backupRestore','syncNow','syncInvite'].map(id=>!!document.getElementById(id).closest('#admin')),weekHidden:document.getElementById('this-week').hidden,weekLinks:document.querySelectorAll('[data-go="this-week"]').length,guide:!!region.querySelector('#dailyGuide'),thought:!!region.querySelector('#capture'),adminLinks:document.querySelectorAll('[data-go=admin]').length};
@@ -99,6 +106,8 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await goTab('[data-screen=home]');await page.setViewportSize({width:390,height:844});await page.waitForTimeout(100);
  const mobile=await page.evaluate(()=>({viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,rows:[...document.querySelectorAll('.tiny-tab-row')].map(r=>({client:r.clientWidth,scroll:r.scrollWidth,buttons:[...r.querySelectorAll('button:not([hidden])')].map(b=>b.getBoundingClientRect().height)}))}));
  assert.ok(mobile.scrollWidth<=mobile.viewport+2);assert.equal(mobile.rows.length,2);assert.equal(mobile.rows[0].buttons.length,4);assert.ok(mobile.rows.every(r=>r.client<=mobile.viewport&&r.buttons.every(h=>h>=42)));
+ await checkSearch();
+ passed('Search remains centred under the toolbar on desktop and mobile');
  passed('Mobile tabs scroll horizontally within the viewport with touch-sized targets');
  await page.screenshot({path:'home-mobile-test.png',fullPage:true});
  // Daily workflow integration. No actual accounts are contacted.
@@ -148,6 +157,15 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#fitnessLog').click();
  assert.ok(await page.locator('#fitnessHistory button').filter({hasText:'Weights'}).isVisible());
  passed('Fitness timer starts, stops and logs only by choice');
+ await page.locator('#fitnessAlreadyDone').click();
+ assert.ok(await page.locator('#fitnessManualForm').isVisible());
+ await page.locator('#fitnessManualActivity').selectOption('Swim');
+ await page.locator('#fitnessManualMinutes').fill('23');
+ await page.locator('#fitnessManualSave').click();
+ assert.equal(await page.locator('#fitnessHistory button').filter({hasText:/Swim · 23 min/}).count(),1);
+ assert.ok(!(await page.locator('#fitnessManualForm').isVisible()));
+ assert.ok(!(await page.locator('#fitnessStop').isVisible()));
+ passed('Already done logs activity and duration without restarting a timer');
  await goTab('[data-screen=home]');
  await goTab('.tiny-tab-bar [data-screen=literary]');
  await page.locator('#literaryWrite').click();

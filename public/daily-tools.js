@@ -119,6 +119,27 @@
   const fitnessStatus=q('fitnessStatus'),clock=q('fitnessClock');
   const log=q('fitnessLog'),more=q('fitnessMore'),pause=q('fitnessPause'),duration=q('fitnessDuration');
   const choose=q('fitnessActivity'),start=q('fitnessStart'),stop=q('fitnessStop');
+  const already=q('fitnessAlreadyDone'),manualForm=q('fitnessManualForm'),manualActivity=q('fitnessManualActivity');
+  const manualMinutes=q('fitnessManualMinutes'),manualSave=q('fitnessManualSave'),manualStatus=q('fitnessManualStatus');
+  function showManual(open){
+    manualForm.hidden=!open;already.setAttribute('aria-expanded',String(open));
+    if(open){manualActivity.value=choose.value;manualStatus.textContent='';manualActivity.focus();}
+  }
+  already.onclick=()=>{if(!session?.running)showManual(manualForm.hidden);};
+  manualForm.onsubmit=e=>{
+    e.preventDefault();
+    if(manualForm.hidden||session?.running||manualSave.disabled)return;
+    const activity=manualActivity.value,minutes=Number(manualMinutes.value);
+    if(!Array.from(choose.options,o=>o.value).includes(activity)||!Number.isInteger(minutes)||minutes<1||minutes>1440){
+      manualStatus.textContent='Choose an activity and enter minutes between 1 and 1440.';return;
+    }
+    manualSave.disabled=true;
+    try{
+      const title='Fitness · '+titleDate()+' · '+activity+' · '+minutes+' min';
+      const ok=notesFoodActions.addPersonalRecord(title,'Activity: '+activity+'\nTime: '+minutes+' min\nA little counts.',manualStatus);
+      if(ok){showManual(false);manualMinutes.value='10';fitnessStatus.textContent='Logged. Lovely work!';journalList('fitnessHistory',['Fitness ·']);already.focus();}
+    }finally{manualSave.disabled=false;}
+  };
   const chosenMinutes=()=>duration.value==='5'?5:10;
   duration.onchange=()=>{start.textContent='Start '+chosenMinutes()+' mins';};
   function durationLabel(seconds){
@@ -147,7 +168,7 @@
     const minutes=continuing?10:chosenMinutes();
     session.running=true;session.blockMs=minutes*60000;session.remaining=session.blockMs;
     q('fitnessTimerPanel').hidden=false;stop.hidden=false;pause.hidden=false;more.hidden=true;log.hidden=true;
-    choose.disabled=true;start.disabled=true;duration.disabled=true;log.disabled=false;
+    showManual(false);already.disabled=true;choose.disabled=true;start.disabled=true;duration.disabled=true;log.disabled=false;
     fitnessStatus.textContent='Just this '+minutes+'-minute block. Stop whenever you need to.';
     run();
   }
@@ -156,7 +177,7 @@
     updateRemaining();
     session.seconds+=Math.max(0,Math.floor((session.blockMs-session.remaining)/1000));
     session.running=false;session.paused=false;clearInterval(clockTimer);
-    start.disabled=false;choose.disabled=false;duration.disabled=false;stop.hidden=true;pause.hidden=true;more.hidden=false;log.hidden=false;
+    already.disabled=false;start.disabled=false;choose.disabled=false;duration.disabled=false;stop.hidden=true;pause.hidden=true;more.hidden=false;log.hidden=false;
     fitnessStatus.textContent=completed?(session.blockMs===600000?'You did your ten minutes!':'Five minutes done!')+
       ' Coffee and reading count as a lovely reward, or keep going if you want.':
       'That counts. You can finish now or carry on if it feels good.';

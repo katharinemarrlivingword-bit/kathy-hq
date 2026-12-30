@@ -16,7 +16,6 @@
  homeHeading.remove();
  q('#todayDiaryTitle span:not(.source)').textContent='Today’s appointments';
  q('#focusDiary').closest('section').querySelector('h3').firstChild.textContent='Today’s appointments';
- const globalSearch=q('.findBar');
  // Keep search controls and their existing event handlers.
  for(const id of ['noteSearch','bankSearch']){
    const field=q('#'+id);
@@ -29,7 +28,6 @@
  const brand=q('.today-brand');
  function update(){
    const page=q('.screen.active');
-   page.append(globalSearch);
    brand.textContent=page.hasAttribute('data-work-page')?'Spit & Polish':'Kathy HQ ♡';
 
  }
@@ -42,7 +40,7 @@
   const label=id==='inspections'?'Inspection':'Changeover';
   link.textContent='+ '+label;link.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+label;
   page.querySelector('h2').after(link);
-  page.insertBefore(search, page.contains(globalSearch)?globalSearch:null);
+  page.append(search);
   function filter(){for(const item of page.querySelectorAll('.task'))item.hidden=!item.textContent.toLowerCase().includes(search.value.trim().toLowerCase())}
   search.oninput=filter;new MutationObserver(filter).observe(page,{subtree:true,childList:true});
  }

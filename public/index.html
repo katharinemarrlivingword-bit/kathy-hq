@@ -568,7 +568,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=admin-tasks-1"><style id="tiny-field-dictation">
+</style><link rel="stylesheet" href="/note-tabs.css?v=search-fitness-1"><style id="tiny-field-dictation">
 .tiny-dictation-controls{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;min-width:0;margin:3px 0 6px}
 .tiny-dictation-controls[hidden],input[hidden]+.tiny-dictation-controls,label[hidden]+.tiny-dictation-controls,.tiny-field-voice-status[hidden]{display:none!important}
 button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width:auto;flex:none;white-space:nowrap}
@@ -585,6 +585,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
    <button id="adminPicture" type="button" data-go="admin" aria-label="Admin settings" title="Admin settings">⚙</button>
   </div>
 </div>
+<div class="findBar"><input id="findAll" type="search" placeholder="Search Tiny" aria-label="Search Tiny" autocomplete="off" aria-controls="findPanel"><div id="findPanel" hidden><div class="row"><strong role="status" id="findCount"></strong><button id="closeFind">Close</button></div><div id="findResults"></div></div></div>
 <nav class="bottom tiny-tab-bar" aria-label="Main navigation" data-context="home">
 <div class="tiny-tab-row tiny-primary-tabs" aria-label="Main tabs">
 <button data-nav-root="home" aria-controls="tinyContextTabs" aria-expanded="true" type="button" data-screen="home" class="active tiny-context-active" aria-current="page">Personal</button>
@@ -620,7 +621,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
 <button data-nav-contexts="notes home" type="button" data-note-view="bank" id="headerBank" data-bank>Brain Bank</button>
 </div>
 </nav>
-<div class="findBar"><input id="findAll" type="search" placeholder="Search all of Kathy HQ" aria-label="Search all of Kathy HQ" autocomplete="off" aria-controls="findPanel"><div id="findPanel" hidden><div class="row"><strong role="status" id="findCount"></strong><button id="closeFind">Close</button></div><div id="findResults"></div></div></div>
+
 
 
 <section class="panel saved-data-warning" id="savedDataWarning" hidden>
@@ -1099,7 +1100,13 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   <select id="fitnessActivity"><option>Walk</option><option>Run / walk</option><option>Weights</option><option>Bodyweight</option><option>Stretch or mobility</option><option>Swim</option><option>Roller skating</option><option>Something else</option></select>
   <label for="fitnessDuration">How much time have you got?</label>
   <select id="fitnessDuration"><option value="10">10 minutes</option><option value="5">Only 5 minutes</option></select>
-  <div class="tiny-choice-row"><button id="fitnessStart" type="button">Start 10 mins</button><button id="fitnessChange" type="button">Choose something else</button><button id="fitnessGentle" type="button">Low energy today</button><button id="fitnessRest" type="button">Rest today</button></div>
+  <div class="tiny-choice-row"><button id="fitnessStart" type="button">Start 10 mins</button><button id="fitnessAlreadyDone" type="button" aria-controls="fitnessManualForm" aria-expanded="false">Already done</button><button id="fitnessChange" type="button">Choose something else</button><button id="fitnessGentle" type="button">Low energy today</button><button id="fitnessRest" type="button">Rest today</button></div>
+  <form id="fitnessManualForm" class="fitness-manual" hidden>
+   <label for="fitnessManualActivity">Activity<select id="fitnessManualActivity"><option>Walk</option><option>Run / walk</option><option>Weights</option><option>Bodyweight</option><option>Stretch or mobility</option><option>Swim</option><option>Roller skating</option><option>Something else</option></select></label>
+   <label for="fitnessManualMinutes">Minutes<input type="number" id="fitnessManualMinutes" min="1" max="1440" step="1" value="10" inputmode="numeric" required></label>
+   <button id="fitnessManualSave" type="submit">Log activity</button>
+   <p id="fitnessManualStatus" role="status"></p>
+  </form>
   <div id="fitnessTimerPanel" hidden><output id="fitnessClock" class="tiny-clock" aria-label="Time remaining">10:00</output><div class="tiny-choice-row"><button id="fitnessPause" type="button">Pause</button><button id="fitnessStop" type="button">Finish for now</button><button id="fitnessMore" type="button" hidden>Keep going 10 mins</button></div></div>
   <p id="fitnessStatus" role="status"></p>
   <button id="fitnessLog" type="button" hidden>Log this session</button>
@@ -1609,4 +1616,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=task-search-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=admin-tasks-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=autosave-notes-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=admin-tasks-1" defer></script><script defer src="/find.js?v=task-search-1"></script><script src="/daily-tools.js?v=phrases-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=task-search-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=autosave-notes-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=admin-tasks-1" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=task-search-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=admin-tasks-1" defer></script><script src="/backup.js?v=account-numbers-1" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=autosave-notes-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=search-fitness-1" defer></script><script defer src="/find.js?v=task-search-1"></script><script src="/daily-tools.js?v=search-fitness-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=task-search-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=1" defer></script><script src="/wardrobe.js?v=2" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=autosave-notes-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=admin-tasks-1" type="module"></script></body></html>

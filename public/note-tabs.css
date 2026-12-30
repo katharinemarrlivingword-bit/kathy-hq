@@ -174,3 +174,14 @@ html.tiny-dopamine body .app.app.app #admin.active{display:grid!important;gap:12
 }
 
 #admin:not(.active){display:none!important}
+
+/* One persistent, centred search field, beneath the calendar and task links. */
+.app > .findBar{box-sizing:border-box;width:min(100%,520px);margin:4px auto 10px}
+.app > .findBar #findAll{box-sizing:border-box;width:100%}
+#fitnessManualForm[hidden]{display:none!important}
+#fitnessManualForm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:10px;margin:12px 0}
+#fitnessManualForm label{display:grid;gap:5px;min-width:0}
+#fitnessManualForm :is(input,select){width:100%;min-width:0;box-sizing:border-box;margin:0}
+#fitnessManualForm button,#fitnessManualStatus{grid-column:1/-1}
+#fitnessManualStatus{margin:0}
+#fitnessManualStatus:empty{display:none}

@@ -199,3 +199,17 @@ test('Fitness variety uses logged activities only and gentle choice does not sta
  assert.equal(h.actions.length,0);
  assert.equal(h.node('fitnessTimerPanel').hidden,true);
 });
+
+test('Already done validates minutes, records activity once, and does not run a timer',()=>{
+ const h=localHarness(),form=h.node('fitnessManualForm'),activity=h.node('fitnessManualActivity'),minutes=h.node('fitnessManualMinutes');
+ h.node('fitnessActivity').options=['Walk','Swim'].map(value=>({value}));
+ h.node('fitnessAlreadyDone').onclick();assert.equal(form.hidden,false);
+ activity.value='Swim';minutes.value='0';form.onsubmit({preventDefault(){}});
+ assert.equal(h.actions.length,0);assert.equal(form.hidden,false);
+ minutes.value='23';form.onsubmit({preventDefault(){}});form.onsubmit({preventDefault(){}});
+ assert.equal(h.actions.length,1);assert.match(h.actions[0][1],/Swim · 23 min$/);
+ assert.equal(form.hidden,true);assert.equal(h.node('fitnessTimerPanel').hidden,true);
+ h.node('fitnessStart').onclick();assert.equal(h.node('fitnessAlreadyDone').disabled,true);
+ h.node('fitnessAlreadyDone').onclick();assert.equal(form.hidden,true);
+ h.node('fitnessStop').onclick();assert.equal(h.node('fitnessAlreadyDone').disabled,false);
+});
