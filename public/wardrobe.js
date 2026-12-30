@@ -4,6 +4,32 @@
  const editor=q('wardrobeItemEditor'),form=q('wardrobeItemForm'),photoInput=q('wardrobePhoto'),itemStatus=q('wardrobeItemStatus');
  const planStatus=q('wardrobePlanStatus'),selection=new Set();
  let editId,editSnapshot,thumbnail='',cutout='',photoJob=0,processing=false,limit=24,outfitLimit=12,archiveLimit=12;
+ const editorDraftKey='tiny_wardrobe_item_draft_v1';
+ let draftBaseline=null,newItemId='wardrobe-item:'+crypto.randomUUID();
+ const validId=id=>typeof id==='string'&&/^wardrobe-item:[a-f0-9-]{36}$/i.test(id);
+ function meaningfulDraft(){return !!(editId||q('wardrobeName').value.trim()||thumbnail||cutout||q('wardrobeCategory').value!==q('wardrobeCategory').options[0].value);}
+ function draftControls(){q('wardrobeEditorTitle').textContent=editId?'Edit wardrobe item':meaningfulDraft()?'Continue adding an item':'Add a wardrobe item';q('wardrobeCancelItem').hidden=!meaningfulDraft();q('wardrobeCancelItem').textContent=editId?'Cancel edit':'Discard draft';}
+ function storeDraft(){
+  draftControls();try{
+   if(localStorage.getItem(editorDraftKey)!==draftBaseline)throw Error('Another tab has changed your wardrobe draft. Keep this page open.');
+   if(!meaningfulDraft()){localStorage.removeItem(editorDraftKey);draftBaseline=null;itemStatus.textContent='';return true;}
+   const data={version:1,id:editId||newItemId,edit:!!editId,snapshot:editSnapshot||'',name:q('wardrobeName').value,category:q('wardrobeCategory').value,photo:thumbnail,cutout};
+   const raw=JSON.stringify(data);localStorage.setItem(editorDraftKey,raw);draftBaseline=raw;itemStatus.textContent='Draft saved on this device.';return true;
+  }catch(error){itemStatus.textContent=error.message==='Another tab has changed your wardrobe draft. Keep this page open.'?error.message:'Draft could not be saved. Keep this page open.';return false;}
+ }
+ function clearDraft(){try{if(localStorage.getItem(editorDraftKey)!==draftBaseline)return false;localStorage.removeItem(editorDraftKey);draftBaseline=null;return true;}catch{return false;}}
+ function restoreDraft(){
+  try{
+   draftBaseline=localStorage.getItem(editorDraftKey);if(!draftBaseline)return;
+   const d=JSON.parse(draftBaseline);if(!d||d.version!==1||!validId(d.id)||typeof d.edit!=='boolean'||typeof d.name!=='string'||d.name.length>120||!rules.categories.includes(d.category)||!rules.photo(d.photo)||!rules.cutout(d.cutout))throw Error('Invalid draft');
+   const existing=read()[d.id];
+   if(d.edit){const original=JSON.parse(d.snapshot);if(!rules.recognized(d.id,original)||original.wardrobe.kind!=='item')throw Error('Invalid edit snapshot');editId=d.id;editSnapshot=d.snapshot;}
+   else if(existing&&rules.recognized(d.id,existing)&&existing.wardrobe.kind==='item'&&existing.title===d.name.trim()&&existing.wardrobe.category===d.category&&existing.wardrobe.photo===d.photo&&(existing.wardrobe.cutout||'')===d.cutout){clearDraft();return;}
+   else if(!existing)newItemId=d.id;
+   q('wardrobeName').value=d.name;q('wardrobeCategory').value=d.category;thumbnail=d.photo;cutout=d.cutout;syncChips();showPhoto();draftControls();editor.open=true;q('wardrobeSaveItem').textContent=editId?'Save changes':'Save item';
+   itemStatus.textContent=editId&&JSON.stringify(existing)!==editSnapshot?'This item changed on another device. Your draft is preserved.':'Draft restored on this device.';
+  }catch{editor.open=true;itemStatus.textContent='Could not restore the draft. Your saved wardrobe is unchanged.';}
+ }
  function textNode(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el}
  function button(text,click){const el=textNode('button',text);el.type='button';el.onclick=click;return el}
  function imageTile(item){
@@ -29,21 +55,22 @@
   const cut=q('wardrobeCutoutPreview');cut.hidden=!cutout;if(cutout)cut.src=cutout;else cut.removeAttribute('src');q('wardrobeUseOriginal').hidden=!cutout;
  }
  function resetItem(){
-  ++photoJob;processing=false;editId=editSnapshot=undefined;thumbnail='';cutout='';
+  ++photoJob;processing=false;editId=editSnapshot=undefined;thumbnail='';cutout='';newItemId='wardrobe-item:'+crypto.randomUUID();
   form.reset();syncChips();q('wardrobeSaveItem').disabled=false;q('wardrobeCancelItem').hidden=true;
   q('wardrobeEditorTitle').textContent='Add a wardrobe item';q('wardrobeSaveItem').textContent='Save item';itemStatus.textContent='';
-  showPhoto();
+  showPhoto();draftControls();
  }
  function edit(id){
   const note=read()[id];
   if(!rules.recognized(id,note)||note.wardrobe.kind!=='item')return;
   // Do not silently replace an in-progress form.
-  if((q('wardrobeName').value.trim()||thumbnail||processing)&&!window.confirm('Replace the unsaved wardrobe form?'))return;
+  if((meaningfulDraft()||processing)&&!window.confirm('Replace the unsaved wardrobe form?'))return;
+  if(!clearDraft()){itemStatus.textContent='Could not clear the previous draft. Your saved wardrobe is unchanged.';return;}
   resetItem();editId=id;editSnapshot=JSON.stringify(note);thumbnail=note.wardrobe.photo;cutout=note.wardrobe.cutout||'';
   q('wardrobeCategory').value=note.wardrobe.category;syncChips();q('wardrobeName').value=note.title;
   q('wardrobeEditorTitle').textContent='Edit wardrobe item';q('wardrobeSaveItem').textContent='Save changes';
   q('wardrobeCancelItem').hidden=false;editor.open=true;showPhoto();q('wardrobeName').focus();
-  editor.scrollIntoView({block:'start'});
+  editor.scrollIntoView({block:'start'});storeDraft();
  }
  async function photoFromFile(file){
   const kinds=['image/jpeg','image/png','image/webp','image/heic','image/heif','image/avif'];
@@ -73,21 +100,22 @@
   const job=++photoJob;processing=true;q('wardrobeSaveItem').disabled=true;itemStatus.textContent='Making a small private thumbnail…';
   try{
    const data=await photoFromFile(file);if(job!==photoJob)return;
-   thumbnail=data.thumbnail;cutout=data.cutout;showPhoto();itemStatus.textContent=cutout?'Photo and cutout ready.':'Photo ready. A plain contrasting backdrop helps create a cutout.';
+   thumbnail=data.thumbnail;cutout=data.cutout;showPhoto();if(storeDraft())itemStatus.textContent=cutout?'Photo and cutout ready. Draft saved.':'Photo ready. Draft saved.';
   }catch(e){if(job===photoJob)itemStatus.textContent=e.message||'Could not read that photo.';}
   finally{if(job===photoJob){processing=false;q('wardrobeSaveItem').disabled=false;photoInput.value='';}}
  };
- q('wardrobeRemovePhoto').onclick=()=>{++photoJob;processing=false;thumbnail='';cutout='';photoInput.value='';q('wardrobeSaveItem').disabled=false;showPhoto();itemStatus.textContent='Photo removed from this draft. Save to keep the change.'};
- q('wardrobeUseOriginal').onclick=()=>{cutout='';showPhoto();};
- q('wardrobeCancelItem').onclick=()=>{resetItem();editor.open=false;};
+ q('wardrobeRemovePhoto').onclick=()=>{++photoJob;processing=false;thumbnail='';cutout='';photoInput.value='';q('wardrobeSaveItem').disabled=false;showPhoto();storeDraft()};
+ q('wardrobeUseOriginal').onclick=()=>{cutout='';showPhoto();storeDraft();};
+ q('wardrobeCancelItem').onclick=()=>{if(!window.confirm('Discard this wardrobe draft?'))return;if(!clearDraft()){itemStatus.textContent='Could not discard this draft. Your saved wardrobe is unchanged.';return;}resetItem();editor.open=false;};
+ q('wardrobeName').addEventListener('input',storeDraft);
  form.onsubmit=e=>{
   e.preventDefault();if(processing)return;
   const notes=read(),old=editId?notes[editId]:undefined;
   if(editId&&JSON.stringify(old)!==editSnapshot){itemStatus.textContent='This item changed on another device. Your draft is still here. Cancel edit and reopen it to review.';return}
   const note=rules.makeItem({name:q('wardrobeName').value,category:q('wardrobeCategory').value,photo:thumbnail,cutout},Date.now(),old);
   if(!note){itemStatus.textContent='Enter a name and choose a category.';return}
-  const id=editId||'wardrobe-item:'+crypto.randomUUID();
-  if(save({...notes,[id]:note},itemStatus,'Item saved.')){resetItem();editor.open=false;planStatus.textContent='Saved to your wardrobe.';draw();}
+  const id=editId||newItemId;if(!editId&&notes[id]){itemStatus.textContent='This draft was already saved. Reopen the item to edit it.';return;}
+  if(save({...notes,[id]:note},itemStatus,'Item saved.')){clearDraft();resetItem();editor.open=false;planStatus.textContent='Saved to your wardrobe.';draw();}
  };
  function toggle(id){
   if(selection.has(id))selection.delete(id);
@@ -140,7 +168,7 @@
  }
  for(const [field,group] of categoryFields){
   for(const option of q(field).options){
-   const b=button(option.textContent,()=>{q(field).value=option.value;syncChips();if(field==='wardrobeFilter'){limit=24;draw();}});b.dataset.category=option.value;q(group).append(b);
+   const b=button(option.textContent,()=>{q(field).value=option.value;syncChips();if(field==='wardrobeFilter'){limit=24;draw();}else storeDraft();});b.dataset.category=option.value;q(group).append(b);
   }
  }
  syncChips();
@@ -218,5 +246,5 @@
  document.addEventListener('screen-shown',e=>{if(e.target.id==='wardrobe')draw()},true);
  document.addEventListener('kathy-sync-applied',draw);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&q('wardrobe').classList.contains('active'))draw()});
- draw();
+ restoreDraft();draw();
 })();

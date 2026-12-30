@@ -59,12 +59,15 @@ test('Choose a basic combination only from actual unarchived wardrobe records',(
  assert.deepEqual(w.suggestion(notes,()=>.99),[id(1),id(2),id(5)]);
  assert.deepEqual(w.suggestion({},()=>0),[]);
 });
-test('Wardrobe performs local photo resampling only; no third-party requests or new storage keys',()=>{
+test('Wardrobe performs local photo resampling and saves only its own device-local draft; no external requests',()=>{
  const js=readFileSync(new URL('../public/wardrobe.js',import.meta.url),'utf8');
  assert.match(js,/canvas\.toDataURL\('image\/jpeg'/);
  assert.match(js,/URL\.revokeObjectURL/);
  assert.match(js,/notesFoodActions\.update\('notes'/);
- assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|sendBeacon|localStorage\.setItem|\.innerHTML\s*=/);
+ assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|sendBeacon|\.innerHTML\s*=/);
+ assert.match(js,/editorDraftKey='tiny_wardrobe_item_draft_v1'/);
+ assert.equal((js.match(/localStorage\.setItem\(/g)||[]).length,1);
+ assert.match(js,/localStorage\.setItem\(editorDraftKey,raw\)/);
 });
 
 test('Uniform background removal keeps the garment pixels and refuses all-background images',()=>{

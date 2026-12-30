@@ -350,8 +350,14 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
      await page.locator('#wardrobePhoto').setInputFiles({name:'synthetic-swatch.png',mimeType:'image/png',buffer:garment});
      await page.locator('#wardrobePhotoPreview').waitFor({timeout:5000});
      assert.match(await page.locator('#wardrobePhotoPreview').getAttribute('src'),/^data:image\/jpeg;base64,/);
+     const draft=await page.evaluate(()=>JSON.parse(localStorage.getItem('tiny_wardrobe_item_draft_v1')));assert.equal(draft.name,name);assert.equal(draft.category,category);assert.ok(draft.photo.startsWith('data:image/jpeg;base64,'));
+     assert.equal(await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:name}).count(),0);
+     await page.reload();await page.waitForSelector('html.tiny-dopamine');await goTab('.tiny-tab-bar [data-screen=wardrobe]');
+     assert.equal(await page.locator('#wardrobeName').inputValue(),name);assert.equal(await page.locator('#wardrobeCategory').inputValue(),category);assert.ok(await page.locator('#wardrobePhotoPreview').isVisible());
+     assert.equal(await page.locator('#wardrobePhotoPreview').getAttribute('src'),draft.photo);
+     passed('A new wardrobe item and compressed photo recover after reload without changing saved account records');
    }
-   await page.locator('#wardrobeSaveItem').click();
+   await page.locator('#wardrobeSaveItem').click();assert.equal(await page.evaluate(()=>localStorage.getItem('tiny_wardrobe_item_draft_v1')),null);
    await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:name}).waitFor();
  }
  const shirt='Sample pink shirt', trousers='Sample trousers', shoes='Sample shoes', jewellery='Sample jewellery';
