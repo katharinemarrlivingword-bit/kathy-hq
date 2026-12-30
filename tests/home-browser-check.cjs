@@ -1439,10 +1439,10 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await field(simplified,'Client ID').inputValue(),'C012');
  assert.ok(await field(simplified,'Type').locator('option[value="Referral"]').count());
  await field(simplified,'Owner Name').fill('New optional client');
- await field(simplified,'Type').selectOption('Owner');
+ await field(simplified,'Type').selectOption('Tenant');
  await simplified.getByRole('button',{name:'Save account',exact:true}).click();
  const createdClient=await page.evaluate(()=>Object.values(notesFoodActions.read('crm').clients).find(r=>r.name==='New optional client'));
- assert.equal(createdClient.fields.Type,'Owner');assert.equal(createdClient.fields.Country,undefined);
+ assert.equal(createdClient.fields.Type,'Tenant');assert.equal(createdClient.fields.Country,undefined);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  passed('Dropdowns support existing and new values, property selection fills the property name, and optional fields remain optional on new accounts');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
