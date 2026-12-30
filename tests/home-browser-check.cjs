@@ -11,6 +11,14 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  try{
  const context=await browser.newContext({viewport:{width:1280,height:850},acceptDownloads:true});
  const page=await context.newPage();
+ async function waitForSaved(predicate,arg){
+   const deadline=Date.now()+6000;
+   do{
+     if(await page.evaluate(predicate,arg))return;
+     await new Promise(resolve=>setTimeout(resolve,150));
+   }while(Date.now()<deadline);
+   assert.fail('Autosave did not complete within six seconds');
+ }
  async function goTab(selector){
    const button=page.locator(selector);
    if(!(await button.isVisible())){
@@ -688,7 +696,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#literaryResumeReading').click();
  assert.equal(await page.locator('#simpleNoteText').inputValue(),memoirHeading+'\n\nAt chapter 3');
  await page.locator('#simpleNoteText').fill(memoirHeading+'\n\nAt chapter 4');
- await page.waitForFunction(title=>Object.values(notesFoodActions.read('notes')).some(n=>n.title===title&&n.lines[0].text.endsWith('At chapter 4')),memoirHeading);
+ await waitForSaved(title=>Object.values(notesFoodActions.read('notes')).some(n=>n.title===title&&n.lines[0].text.endsWith('At chapter 4')),memoirHeading);
  assert.ok(await page.locator('#simpleNoteComposer').isVisible());
  await page.locator('#simpleNoteClose').click();
  assert.ok(await page.locator('#literary').isVisible());
@@ -947,7 +955,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await simpleBody.fill('Synthetic note task edited\nDetails retained');
  await simple.locator('#simpleNoteDate').fill('2027-01-12');
  assert.ok(await simple.locator('#simpleNoteClose').isVisible());
- await page.waitForFunction(id=>readCapturedInbox().some(t=>t.id==='note-task:'+id&&t.dueDate==='2027-01-12'&&t.note.includes('Details retained')),taskNote[0]);
+ await waitForSaved(id=>readCapturedInbox().some(t=>t.id==='note-task:'+id&&t.dueDate==='2027-01-12'&&t.note.includes('Details retained')),taskNote[0]);
  assert.ok(await simple.isVisible());
  linked=await page.evaluate(id=>readCapturedInbox().filter(t=>t.id==='note-task:'+id),taskNote[0]);
  assert.equal(linked.length,1);assert.equal(linked[0].section,'work-dated');assert.equal(linked[0].dueDate,'2027-01-12');assert.match(linked[0].note,/Details retained/);
@@ -1161,7 +1169,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await simple.locator('#simpleNoteClose').isVisible());
  await ingredientBox.fill('3 onions\n1 tbsp oil');
  await simpleBody.fill('Stir and simmer.\nServe.');
- await page.waitForFunction(id=>notesFoodActions.read('recipes').some(r=>r.id===id&&r.ingredients==='3 onions\n1 tbsp oil'&&r.method==='Stir and simmer.\nServe.'),savedRecipe.id);
+ await waitForSaved(id=>notesFoodActions.read('recipes').some(r=>r.id===id&&r.ingredients==='3 onions\n1 tbsp oil'&&r.method==='Stir and simmer.\nServe.'),savedRecipe.id);
  assert.ok(await simple.isVisible());
  const savedAgain=await page.evaluate(id=>notesFoodActions.read('recipes').filter(r=>r.id===id),savedRecipe.id);
  assert.equal(savedAgain.length,1);assert.equal(savedAgain[0].ingredients,'3 onions\n1 tbsp oil');
@@ -1574,7 +1582,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(await page.locator('#simpleNoteText').inputValue(),'Synthetic contractor linked task');
  assert.ok(await page.locator('#simpleNoteClose').isVisible());
  await page.locator('#simpleNoteText').fill('Synthetic contractor linked task revised');
- await page.waitForFunction(()=>Object.values(notesFoodActions.read('notes')).some(n=>n.title==='Synthetic contractor linked task revised'));
+ await waitForSaved(()=>Object.values(notesFoodActions.read('notes')).some(n=>n.title==='Synthetic contractor linked task revised'));
  assert.ok(await page.locator('#simpleNoteComposer').isVisible());
  await page.locator('#simpleNoteClose').click();
  assert.ok(await page.locator('#contractors').isVisible());
