@@ -26,7 +26,7 @@
     try{localStorage.setItem(draftKey,JSON.stringify(all));return true;}catch{status.textContent='Draft storage is unavailable. Copy your text before leaving.';return false;}
   }
   function stopVoice(){
-    const session=voice;voice=undefined;el('simpleNoteDictate').textContent='Dictate';
+    const session=voice;voice=undefined;el('simpleNoteDictate').textContent='Dictate';el('simpleNoteDictate').setAttribute('aria-pressed','false');el('simpleNoteDictate').setAttribute('aria-label','Dictate note');
     if(session){session.onresult=session.onstart=session.onend=session.onerror=null;try{session.abort()}catch{}}
   }
   function clearAutosave(){clearTimeout(autosaveTimer);autosaveTimer=undefined;}
@@ -266,7 +266,7 @@
       };
       r.onend=()=>{if(voice===r){stopVoice();status.textContent='Dictation finished. Review the text.';}};
       r.onerror=()=>{if(voice===r){stopVoice();status.textContent='Dictation stopped. Use your keyboard microphone or type.';}};
-      r.start();el('simpleNoteDictate').textContent='Stop dictation';status.textContent='Listening…';
+      r.start();el('simpleNoteDictate').textContent='Stop dictation';el('simpleNoteDictate').setAttribute('aria-pressed','true');el('simpleNoteDictate').setAttribute('aria-label','Stop dictation');status.textContent='Listening…';
     }catch{stopVoice();status.textContent='Dictation unavailable. Use your keyboard microphone.';}
   }
   el('simpleNoteDictate').onclick=startVoice;

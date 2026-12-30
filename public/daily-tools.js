@@ -141,7 +141,7 @@
     }finally{manualSave.disabled=false;}
   };
   const chosenMinutes=()=>duration.value==='5'?5:10;
-  duration.onchange=()=>{start.textContent='Start '+chosenMinutes()+' mins';};
+  duration.onchange=()=>{start.textContent='Start '+chosenMinutes()+' mins';start.setAttribute?.('aria-label',start.textContent);};
   function durationLabel(seconds){
     const minutes=Math.floor(seconds/60);
     return minutes?minutes+' min':seconds?'Less than 1 min':'0 min';
@@ -218,6 +218,14 @@
     else log.disabled=false;
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+
+  // Rewards are a gentle choice for this visit, not a target or a stored record.
+  const rewards=Array.from(document.querySelectorAll?.('#fitness [data-reward]')||[]);
+  for(const reward of rewards)reward.onclick=()=>{
+    for(const item of rewards)item.setAttribute('aria-pressed',String(item===reward));
+    const status=q('fitnessRewardStatus');status.hidden=false;
+    status.textContent=reward.dataset.reward==='Coffee'?'Time for a lovely coffee.':'Time for a little listening. Enjoy!';
+  };
 
   // Literary activities are written in the existing personal note editor.
   const prompts=[

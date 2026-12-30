@@ -78,11 +78,20 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await page.locator('#admin').isVisible());
  await page.locator('#calendarManage > summary').click();assert.ok(await page.locator('#connectGoogle').isVisible());await page.locator('#calendarManage > summary').click();
  passed('Admin opens only from header picture settings; calendar management is on Admin');
+ // A synthetic 3×3 artwork atlas, never a user's image or external request.
+ const atlas=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=720;canvas.height=600;const ctx=canvas.getContext('2d');ctx.fillStyle='#ffdaea';ctx.fillRect(0,0,720,600);ctx.fillStyle='#087f72';ctx.fillRect(0,0,240,200);return canvas.toDataURL('image/png').split(',')[1]});
+ await page.locator('#tinyPictureArtwork').setInputFiles({name:'synthetic-artwork.png',mimeType:'image/png',buffer:Buffer.from(atlas,'base64')});
+ await waitForSaved(()=>document.documentElement.classList.contains('tiny-custom-art'));
+ const installedArtwork=await page.evaluate(()=>localStorage.getItem('tiny_action_art_device_v1'));
+ assert.match(installedArtwork,/^data:image\/jpeg;base64,/);
+ await page.reload();await page.waitForSelector('html.tiny-custom-art');
+ await page.locator('#adminPicture').click();assert.match(await page.locator('#tinyPictureStatus').textContent(),/installed on this device/);
+
  const openBackup=async()=>{await page.locator('#adminPicture').click();if(!(await page.locator('#backup').evaluate(n=>n.open)))await page.locator('#backup > summary').click();};
  await openBackup();
  assert.ok(await page.locator('#backupDownload').isVisible());assert.ok(await page.locator('#backupChoose').isVisible());
  const downloadPromise=page.waitForEvent('download');await page.locator('#backupDownload').click();const dl=await downloadPromise;
- const backup=JSON.parse(readFileSync(await dl.path(),'utf8'));assert.equal(backup.food.notes['old-bank'].pinned,true);passed('Backup downloads and preserves former pin properties and notes');
+ const backup=JSON.parse(readFileSync(await dl.path(),'utf8'));assert.equal(backup.food.notes['old-bank'].pinned,true);assert.ok(!JSON.stringify(backup).includes(installedArtwork));passed('Backup preserves original notes and never includes device-only picture-button artwork');
  if(!(await page.locator('#sync').evaluate(n=>n.open)))await page.locator('#sync > summary').click();
  assert.ok(await page.locator('#syncStatus').isVisible());
  await page.locator('#welcomePicture').click();assert.ok(await page.locator('#home').isVisible());assert.ok(!(await page.locator('#admin').isVisible()));
@@ -150,22 +159,37 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Categorisation moves the selected item to Brain Bank and advances the review');
  await goTab('[data-screen=home]');
  await goTab('.tiny-tab-bar [data-screen=fitness]');
- await page.locator('#fitnessActivity').selectOption('Weights');
+ await page.locator('#fitnessActivityChoices').getByRole('button',{name:'Weights',exact:true}).click();
  await page.locator('#fitnessStart').click();
  assert.match(await page.locator('#fitnessClock').innerText(),/^(10:00|09:59)$/);
+ assert.ok(await page.locator('#fitnessActivityChoices').getByRole('button',{name:'Weights',exact:true}).isDisabled());
  await page.locator('#fitnessStop').click();
  await page.locator('#fitnessLog').click();
  assert.ok(await page.locator('#fitnessHistory button').filter({hasText:'Weights'}).isVisible());
  passed('Fitness timer starts, stops and logs only by choice');
  await page.locator('#fitnessAlreadyDone').click();
  assert.ok(await page.locator('#fitnessManualForm').isVisible());
- await page.locator('#fitnessManualActivity').selectOption('Swim');
+ await page.locator('#fitnessManualChoices').getByRole('button',{name:'Swim',exact:true}).click();
+ await page.locator('#fitnessTimeChoices').getByRole('button',{name:'20 min',exact:true}).click();assert.equal(await page.locator('#fitnessManualMinutes').inputValue(),'20');
  await page.locator('#fitnessManualMinutes').fill('23');
  await page.locator('#fitnessManualSave').click();
  assert.equal(await page.locator('#fitnessHistory button').filter({hasText:/Swim · 23 min/}).count(),1);
  assert.ok(!(await page.locator('#fitnessManualForm').isVisible()));
  assert.ok(!(await page.locator('#fitnessStop').isVisible()));
  passed('Already done logs activity and duration without restarting a timer');
+ const illustrated=page.locator('#fitnessStart');
+ assert.ok(await illustrated.evaluate(el=>getComputedStyle(el,'::before').backgroundImage.includes('data:image/jpeg;base64,')));
+ await page.locator('#fitness [data-reward="Coffee"]').click();
+ assert.equal(await page.locator('#fitness [data-reward="Coffee"]').getAttribute('aria-pressed'),'true');
+ assert.match(await page.locator('#fitnessRewardStatus').innerText(),/coffee/i);
+ passed('Approved picture buttons use local artwork; reward selection works without changing records');
+ await page.locator('#adminPicture').click();page.once('dialog',dialog=>dialog.accept());await page.locator('#tinyPictureRemove').click();
+ assert.equal(await page.evaluate(()=>localStorage.getItem('tiny_action_art_device_v1')),null);
+ await goTab('[data-screen=home]');await goTab('[data-screen=fitness]');
+ assert.equal(await page.locator('#fitnessStart').evaluate(el=>getComputedStyle(el,'::before').backgroundImage),'none');
+ assert.equal(await page.locator('#fitnessStart').getAttribute('aria-label'),'Start 10 mins');
+ passed('Removing personal artwork leaves the usable standard picture cues and no private saved image');
+
  await goTab('[data-screen=home]');
  await goTab('.tiny-tab-bar [data-screen=literary]');
  await page.locator('#literaryWrite').click();
@@ -557,7 +581,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  passed('Thought capture identifies both locations and reopening Inbox restores the full list after skip');
  // Short fitness session can pause without losing time; no mandatory length.
  await goTab('[data-screen=fitness]');
- await page.locator('#fitnessDuration').selectOption('5');
+ await page.locator('#fitnessDurationChoices button[data-value="5"]').click();
  await page.locator('#fitnessStart').click();
  assert.match(await page.locator('#fitnessClock').innerText(),/^(05:00|04:59)$/);
  await page.locator('#fitnessPause').click();
@@ -762,7 +786,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  // Variety and low energy choices never start the clock or write a record automatically.
  await goTab('[data-screen=fitness]');
  const beforeVariety=await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1'));
- await page.locator('#fitnessActivity').selectOption('Weights');
+ await page.locator('#fitnessActivityChoices').getByRole('button',{name:'Weights',exact:true}).click();
  await page.locator('#fitnessChange').click();
  const firstIdea=await page.locator('#fitnessActivity').inputValue();assert.notEqual(firstIdea,'Weights');
  await page.locator('#fitnessChange').click();assert.notEqual(await page.locator('#fitnessActivity').inputValue(),firstIdea);

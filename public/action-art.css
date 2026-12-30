@@ -1,0 +1,59 @@
+/* Standard picture cues and optional personal artwork stored on this device.
+   Native controls, labels, keyboard focus, storage and actions stay intact. */
+.tiny-picture-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:650px;margin:10px 0;min-width:0}
+.art-write{--art-x:0%;--art-y:0%}.art-idea{--art-x:50%;--art-y:0%}.art-audio{--art-x:100%;--art-y:0%}
+.art-read{--art-x:0%;--art-y:50%}.art-start{--art-x:50%;--art-y:50%}.art-done{--art-x:100%;--art-y:50%}
+.art-coffee{--art-x:0%;--art-y:100%}.art-sign{--art-x:50%;--art-y:100%}
+html.tiny-dopamine body .app.app.app :is(button,summary).tiny-picture-action{
+ display:grid!important;grid-template-columns:minmax(0,1fr);align-content:start;gap:5px;position:relative;min-width:0;min-height:44px;box-sizing:border-box;
+ padding:0 0 8px!important;border:3px solid #d91673!important;border-radius:16px!important;overflow:hidden!important;
+ background:#fff8ea!important;color:#143d32!important;text-align:center;font-size:clamp(13px,2.7vw,17px)!important;font-weight:800!important;
+ box-shadow:0 3px 5px #7f284228!important;white-space:normal!important;cursor:pointer;line-height:1.25
+}
+html.tiny-dopamine body .app.app.app :is(button,summary).tiny-picture-action::before{
+ content:"";display:block;aspect-ratio:6/5;width:100%;background-image:var(--tiny-action-art,none);
+ background-size:300% 300%;background-position:var(--art-x) var(--art-y);background-repeat:no-repeat
+}
+html.tiny-dopamine body .app.app.app :is(button,summary).tiny-picture-action::after{
+ content:"›";position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;background:#fff8ea;
+ color:#143d32;font-size:24px;font-weight:900;line-height:24px;text-align:center;box-shadow:0 1px 3px #0003
+}
+html.tiny-dopamine body .app.app.app .tiny-picture-action:is([aria-pressed=true],[aria-expanded=true])::after{content:"✓";background:#007f73;color:white;font-size:18px}
+html.tiny-dopamine body .app.app.app .tiny-picture-action:focus-visible{outline:3px solid #1675b8!important;outline-offset:3px}
+html.tiny-dopamine body .app.app.app .tiny-picture-action:disabled{opacity:.5;cursor:default}
+html.tiny-dopamine body .app.app.app .tiny-reward-grid .tiny-picture-action{border-color:#008c82!important}
+html.tiny-dopamine body .app.app.app #greekLookupPanel>summary.tiny-picture-action{max-width:360px;list-style:none}
+#greekLookupPanel>summary::-webkit-details-marker{display:none}
+html.tiny-dopamine body .app.app.app #greekLookupPanel[open]>summary.tiny-picture-action::before{display:none}
+html.tiny-dopamine body .app.app.app #greekLookupPanel[open]>summary.tiny-picture-action{display:block!important;text-align:left;padding:10px 38px 10px 12px!important}
+html.tiny-dopamine body .app.app.app #greekLookupPanel[open]>summary.tiny-picture-action::after{content:"⌄"}
+html.tiny-dopamine body .app.app.app button:is(.tiny-field-dictate[aria-pressed=false],.tiny-mic-short:not([aria-pressed=true])){
+ width:44px!important;height:44px!important;min-height:44px!important;min-width:44px!important;padding:0!important;overflow:hidden;
+ border:2px solid #008c82!important;border-radius:50%!important;background:#008c82!important;font-size:0!important;position:relative;flex:none
+}
+html.tiny-dopamine body .app.app.app button:is(.tiny-field-dictate[aria-pressed=false],.tiny-mic-short:not([aria-pressed=true]))::before,
+html.tiny-dopamine body .app.app.app button.tiny-mic-action::before{
+ content:"";display:inline-block;width:40px;height:40px;flex:none;border-radius:50%;background-image:var(--tiny-action-art,none);background-position:100% 100%;background-size:300% 300%;background-repeat:no-repeat;vertical-align:middle
+}
+html.tiny-dopamine body .app.app.app button.tiny-mic-action{display:flex!important;align-items:center;gap:8px;background:#c9f5ee!important;color:#13453b!important;border:2px solid #008c82!important;border-radius:30px!important;padding:3px 14px 3px 3px!important}
+html.tiny-dopamine body .app.app.app button:is(.tiny-mic-short,[aria-pressed=false].tiny-field-dictate):focus-visible{outline:3px solid #1675b8!important;outline-offset:3px}
+#fitnessRewardStatus[hidden]{display:none!important}
+
+html.tiny-dopamine body .app.app.app #lifeFlow .tiny-flow-picture-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:600px;margin:8px 0}
+html.tiny-dopamine body .app.app.app #lifeFlow .life-enjoyable .tiny-picture-action{border-color:#0ca99c!important;background:#18e2d2!important}
+html.tiny-dopamine body .app.app.app #lifeFlow .life-calm .tiny-picture-action{border-color:#78bbed!important;background:#cce8ff!important}
+html.tiny-dopamine body .app.app.app #lifeFlow .tiny-flow-picture-grid .tiny-picture-action::before{aspect-ratio:6/4}
+html.tiny-dopamine body .app.app.app #lifeFlow .tiny-flow-picture-grid button:not(.tiny-picture-action){min-height:64px;align-self:stretch;white-space:normal}
+
+/* The personal image atlas is never packaged with the application. */
+.art-write{--art-icon:"✍️"}.art-idea{--art-icon:"💭"}.art-audio{--art-icon:"🎧"}.art-read{--art-icon:"📖"}.art-start{--art-icon:"👟"}.art-done{--art-icon:"✓"}.art-coffee{--art-icon:"☕"}.art-sign{--art-icon:"🇨🇾"}
+html.tiny-dopamine:not(.tiny-custom-art) body .app.app.app :is(button,summary).tiny-picture-action::before{content:var(--art-icon,"→");display:grid;place-items:center;aspect-ratio:3/1;background:#ffeee2;font-size:clamp(28px,6vw,42px);line-height:1;color:#087f72}
+html.tiny-dopamine:not(.tiny-custom-art) body .app.app.app #greekLookupPanel[open]>summary.tiny-picture-action::before{display:none}
+html.tiny-dopamine:not(.tiny-custom-art) body .app.app.app button:is(.tiny-field-dictate[aria-pressed=false],.tiny-mic-short:not([aria-pressed=true]),.tiny-mic-action)::before{content:"🎙";display:grid;place-items:center;font-size:24px;line-height:40px;color:#073d38;background:#d3fcf4}
+#tinyPictureSettings[hidden],#tinyPictureRemove[hidden],#fitness select[hidden]{display:none!important}
+.tiny-artwork-picker{position:relative;display:grid;place-items:center;min-height:44px;background:#d2f3e9;color:#17463c;border:2px solid #087f72;border-radius:12px;font-weight:700;cursor:pointer}
+.tiny-artwork-picker input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.tiny-artwork-picker:focus-within{outline:3px solid #195ca2;outline-offset:3px}
+.fitness-choice-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px;min-width:0}
+html.tiny-dopamine body .app.app.app .fitness-choice-chips button{border:1px solid #9accbf!important;background:#d9f5ed!important;color:#16473b!important;min-height:44px!important;padding:7px 12px!important;flex:1 1 auto}
+html.tiny-dopamine body .app.app.app .fitness-choice-chips button[aria-pressed=true]{background:#087f72!important;color:white!important;border-color:#087f72!important}
+html.tiny-dopamine body .app.app.app .fitness-choice-chips button:disabled{opacity:.55!important}

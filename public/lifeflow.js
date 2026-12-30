@@ -23,7 +23,9 @@
   const button=(label,action)=>{const b=el('button',label,'secondary-action');b.type='button';b.onclick=action;return b};
   function links(entries,style=''){
     const row=el('div','','tiny-choice-row'+(style?' '+style:''));
-    for(const [label,action] of entries)row.append(button(label,action));content.append(row);
+    const pictures=style==='life-enjoyable'?{Greek:'art-sign',Reading:'art-read',Writing:'art-write'}:style==='life-calm'?{'Brain dump':'art-idea'}:{};
+    for(const [label,action] of entries){const item=button(label,action);if(pictures[label]){item.classList.add('tiny-picture-action',pictures[label]);item.setAttribute('aria-label',label)}row.append(item)}
+    if(Object.keys(pictures).length)row.classList.add('tiny-flow-picture-grid');content.append(row);
   }
   const go=id=>()=>show(id);
   const noteView=selector=>()=>document.querySelector(selector)?.click();

@@ -568,7 +568,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=search-fitness-1"><style id="tiny-field-dictation">
+</style><link rel="stylesheet" href="/note-tabs.css?v=search-fitness-1"><link rel="stylesheet" href="/action-art.css?v=3"><style id="tiny-field-dictation">
 .tiny-dictation-controls{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;min-width:0;margin:3px 0 6px}
 .tiny-dictation-controls[hidden],input[hidden]+.tiny-dictation-controls,label[hidden]+.tiny-dictation-controls,.tiny-field-voice-status[hidden]{display:none!important}
 button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width:auto;flex:none;white-space:nowrap}
@@ -860,10 +860,10 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   <div class="week-controls"><button id="otherShoppingPrev" type="button">Previous week</button><strong id="otherShoppingWeek"></strong><button id="otherShoppingNext" type="button">Next week</button></div>
 </section><section class="screen cabinet-dashboard" id="wishlist">
   <header class="cabinet-title"><h2><svg class="cabinet-icon" aria-hidden="true" focusable="false"><use href="/images/cabinet/icons.svg#note"></use></svg><span>Inbox</span></h2></header>
-  <div class="notes-actions" id="noteCaptureActions"><button type="button" id="simpleNewNote" class="action-button">New note</button><button type="button" id="newVoiceNote" class="action-button secondary-action">New voice note</button></div>
+  <div class="notes-actions" id="noteCaptureActions"><button type="button" id="simpleNewNote" class="action-button">New note</button><button type="button" id="newVoiceNote" class="action-button secondary-action tiny-mic-short" aria-label="New voice note" title="New voice note">New voice note</button></div>
   <article class="panel note-editor simple-note" id="simpleNoteComposer" hidden>
     <div class="row"><h3>Your note</h3><button type="button" id="simpleNoteClose" class="action-button">Save &amp; close</button></div>
-    <div class="notes-actions"><button type="button" id="simpleNoteBullets" aria-pressed="false">Bullet list</button><button type="button" id="simpleNoteDictate">Dictate</button></div>
+    <div class="notes-actions"><button type="button" id="simpleNoteBullets" aria-pressed="false">Bullet list</button><button type="button" id="simpleNoteDictate" class="tiny-mic-short" aria-label="Dictate note" aria-pressed="false">Dictate</button></div>
     <div id="simpleNoteRecipeFields" class="stack" hidden>
       <label>Recipe name<input id="simpleNoteRecipeTitle" maxlength="240" placeholder="Recipe name"></label>
       <label>Ingredients<textarea id="simpleNoteIngredients" maxlength="20000" rows="5" placeholder="One ingredient per line"></textarea></label>
@@ -913,7 +913,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
     <div class="format" role="group" aria-label="Format"><button data-mode="text">Freestyle<small>Write freely</small></button><button data-mode="check">Checklist<small>Tick off items</small></button></div>
 <div id="noteLines" class="note-lines"></div>
     <div id="noteVoiceControls" hidden>
-      <button type="button" id="startNoteVoice" class="secondary-action">Dictate note</button>
+      <button type="button" id="startNoteVoice" class="secondary-action tiny-mic-short" aria-label="Dictate note">Dictate note</button>
       <button type="button" id="stopNoteVoice" hidden>Stop dictation</button>
       <p class="note" id="noteDictationStatus" role="status"></p>
     </div>
@@ -1120,7 +1120,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   <select id="fitnessActivity"><option>Walk</option><option>Run / walk</option><option>Weights</option><option>Bodyweight</option><option>Stretch or mobility</option><option>Swim</option><option>Roller skating</option><option>Something else</option></select>
   <label for="fitnessDuration">How much time have you got?</label>
   <select id="fitnessDuration"><option value="10">10 minutes</option><option value="5">Only 5 minutes</option></select>
-  <div class="tiny-choice-row"><button id="fitnessStart" type="button">Start 10 mins</button><button id="fitnessAlreadyDone" type="button" aria-controls="fitnessManualForm" aria-expanded="false">Already done</button><button id="fitnessChange" type="button">Choose something else</button><button id="fitnessGentle" type="button">Low energy today</button><button id="fitnessRest" type="button">Rest today</button></div>
+  <div class="tiny-picture-grid"><button class="tiny-picture-action art-start" id="fitnessStart" type="button" aria-label="Start 10 mins">Start 10 mins</button><button class="tiny-picture-action art-done" id="fitnessAlreadyDone" type="button" aria-label="Already done" aria-controls="fitnessManualForm" aria-expanded="false">Already done</button></div><div class="tiny-choice-row"><button id="fitnessChange" type="button">Choose something else</button><button id="fitnessGentle" type="button">Low energy today</button><button id="fitnessRest" type="button">Rest today</button></div>
   <form id="fitnessManualForm" class="fitness-manual" hidden>
    <label for="fitnessManualActivity">Activity<select id="fitnessManualActivity"><option>Walk</option><option>Run / walk</option><option>Weights</option><option>Bodyweight</option><option>Stretch or mobility</option><option>Swim</option><option>Roller skating</option><option>Something else</option></select></label>
    <label for="fitnessManualMinutes">Minutes<input type="number" id="fitnessManualMinutes" min="1" max="1440" step="1" value="10" inputmode="numeric" required></label>
@@ -1130,7 +1130,9 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   <div id="fitnessTimerPanel" hidden><output id="fitnessClock" class="tiny-clock" aria-label="Time remaining">10:00</output><div class="tiny-choice-row"><button id="fitnessPause" type="button">Pause</button><button id="fitnessStop" type="button">Finish for now</button><button id="fitnessMore" type="button" hidden>Keep going 10 mins</button></div></div>
   <p id="fitnessStatus" role="status"></p>
   <button id="fitnessLog" type="button" hidden>Log this session</button>
-  <p class="note">Shorts on! Coffee and a book afterwards. No catching up.</p>
+  <h3>Your reward</h3>
+  <div class="tiny-picture-grid tiny-reward-grid"><button type="button" class="tiny-picture-action art-coffee" data-reward="Coffee" aria-label="Coffee" aria-pressed="false">Coffee</button><button type="button" class="tiny-picture-action art-audio" data-reward="Audiobook" aria-label="Audiobook" aria-pressed="false">Audiobook</button></div>
+  <p id="fitnessRewardStatus" role="status" hidden></p>
  </section>
  <section class="panel"><h3>Recent sessions</h3><div id="fitnessHistory" class="stack"></div></section>
 </section>
@@ -1144,12 +1146,11 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   </div>
   <label for="literaryTitle">Book or audiobook title (optional)</label>
   <input id="literaryTitle" maxlength="150" placeholder="Name of your book or audiobook">
-  <div class="tiny-choice-row"><button id="literaryAudio" type="button">Log an audiobook</button><button id="literaryBook" type="button">Log reading</button></div>
+  <div class="tiny-picture-grid tiny-reward-grid"><button class="tiny-picture-action art-audio" id="literaryAudio" type="button" aria-label="Log an audiobook">Log an audiobook</button><button class="tiny-picture-action art-read" id="literaryBook" type="button" aria-label="Log reading">Log reading</button></div>
   <label for="literaryWritingTitle">Writing title (optional)</label>
   <input id="literaryWritingTitle" maxlength="150" placeholder="Your writing title">
-  <button id="literaryWrite" type="button">Write</button>
-  <p id="writingPrompt"></p><button id="nextWritingPrompt" type="button">Another writing idea</button>
-  <p class="note">Write it yourself, without recording. A few lines are enough.</p>
+  <div class="tiny-picture-grid"><button class="tiny-picture-action art-write" id="literaryWrite" type="button" aria-label="Write">Write</button><button class="tiny-picture-action art-idea" id="nextWritingPrompt" type="button" aria-label="Another writing idea">Another writing idea</button></div>
+  <p id="writingPrompt" aria-live="polite"></p>
  </section>
  <section class="panel">
   <h3>Your reading and writing</h3>
@@ -1175,7 +1176,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   <div class="tiny-choice-row"><button id="greekRemember" type="button" aria-pressed="false">Practise again later</button><button id="greekReview" type="button" aria-pressed="false">My practice words (0)</button></div>
   <button type="button" id="greekKeepPhrase">Keep useful phrase</button><p id="greekStatus" class="note" role="status"></p>
   <div class="tiny-choice-row">
-   <button id="greekSpeak" type="button">Say it back</button>
+   <button id="greekSpeak" class="tiny-mic-action" type="button" aria-label="Say it back">Say it back</button>
    <button id="greekStopSpeaking" type="button" hidden>Stop listening</button>
   </div>
   <button type="button" id="greekManualToggle" class="secondary-action">Use keyboard mic</button>
@@ -1198,7 +1199,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   <div class="stack" id="greekSavedPhrases"></div>
  </details>
  <details class="panel" id="greekLookupPanel">
-  <summary>Read a word or sign</summary>
+  <summary class="tiny-picture-action art-sign" aria-label="Read a word or sign">Read a word or sign</summary>
   <div class="stack greek-photo-tools">
    <label class="greek-photo-button">📷 Add photo<input id="greekPhotoInput" type="file" accept="image/*" capture="environment"></label>
    <img id="greekPhotoPreview" alt="Photo of Greek writing" hidden>
@@ -1281,6 +1282,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
  <details class="panel" id="wardrobeArchive"><summary id="wardrobeArchiveTitle">Archived items and outfits</summary><div id="wardrobeArchiveList" class="stack"></div><button id="wardrobeArchiveMore" type="button" hidden>Show more archived entries</button></details>
 </section>
 <section class="screen stack" id="admin"><h2>Admin</h2>
+<section class="panel stack" id="tinyPictureSettings"><h3>Picture buttons</h3><p class="note" id="tinyPictureStatus" role="status"></p><label class="tiny-artwork-picker">Install artwork<input id="tinyPictureArtwork" type="file" accept="image/webp,image/jpeg,image/png"></label><button type="button" id="tinyPictureRemove" hidden>Remove artwork</button></section>
 <details class="panel" id="sync">
   <summary>Sync devices</summary>
   
@@ -1656,4 +1658,4 @@ async function loadTickTick() {
 }
 
 
-</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=house-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=rolling-shopping-1" defer></script><script src="/saturday-meals-rules.js?v=2" defer></script><script src="/saturday-meals.js?v=3" defer></script><script src="/backup.js?v=saturday-2" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=house-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=search-fitness-1" defer></script><script defer src="/find.js?v=saturday-1"></script><script src="/daily-tools.js?v=greek-photo-1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=task-search-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=guided-1" defer></script><script src="/wardrobe.js?v=guided-1" defer></script><script src="/wardrobe-avatar.js?v=1" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=autosave-notes-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=saturday-2" type="module"></script></body></html>
+</script><script src="/tiny-rules.js?v=phrases-1" defer></script><script src="/inbox.js?v=house-1" defer></script><script src="/calendar.js?v=task-search-1" defer></script><script src="/groceries.js?v=grocery-capture-1" defer></script><script src="/food.js?v=rolling-shopping-1" defer></script><script src="/saturday-meals-rules.js?v=2" defer></script><script src="/saturday-meals.js?v=3" defer></script><script src="/backup.js?v=saturday-2" defer></script><script src="/note-categories.js?v=account-links-1" defer></script><script src="/notes.js?v=house-1" defer></script><script src="/crm-field-rules.js?v=client-form-1" defer></script><script src="/crm-number-rules.js?v=2" defer></script><script src="/crm.js?v=account-note-flow-1" defer></script><script src="/waiting-for.js?v=3" defer></script><script src="/tiny.js?v=search-fitness-1" defer></script><script defer src="/find.js?v=saturday-1"></script><script src="/daily-tools.js?v=private-art-1" defer></script><script src="/fitness-chips.js?v=1" defer></script><script src="/private-artwork.js?v=1" defer></script><script src="/lifeflow-rules.js?v=clear-flow-1" defer></script><script src="/lifeflow.js?v=illustrated-1" defer></script><script src="/assistant-rules.js?v=2" defer></script><script src="/assistant-review.js?v=2" defer></script><script src="/wardrobe-rules.js?v=guided-1" defer></script><script src="/wardrobe.js?v=guided-1" defer></script><script src="/wardrobe-avatar.js?v=1" defer></script><script src="/simple-note-rules.js?v=inbox-filing-1" defer></script><script src="/simple-note.js?v=illustrated-1" defer></script><script src="/voice-fields.js?v=phrases-1" defer></script><script src="/sync.js?v=saturday-2" type="module"></script></body></html>
