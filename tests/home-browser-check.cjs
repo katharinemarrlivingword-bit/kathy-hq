@@ -1391,6 +1391,59 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.equal(Object.values(safeNumbers).find(r=>r.name==='Synthetic new before corrections').fields['Client ID'],'C100');
  assert.equal(await page.evaluate(()=>TinyCRMNumbers.plan('clients',notesFoodActions.read('crm').clients).changes[0].to),'C101');
  passed('New client gets the next unique sequential number even before old-number review; existing numbers and keys are untouched');
+ // Client form simplification preserves exact stored optional values and relationship keys.
+ await page.evaluate(()=>{
+   const crm=notesFoodActions.read('crm');
+   notesFoodActions.update('crm',{...crm,clients:{
+     'C010':{name:'Sample owner',fields:{'Client ID':'C010','Owner Name':'Sample owner',Status:'Active',Type:'Owner',Priority:'High',Country:'Cyprus',Language:'Greek',Email:'sample@example.invalid','Property ID':'P010','Property Name':'Original imported name'}},
+     'C011':{name:'Sample second owner',fields:{'Client ID':'C011','Owner Name':'Sample second owner',Status:'Pending',Type:'Tenant'}}
+   },properties:{
+     'p-storage-10':{name:'Sample linked villa',fields:{'Property ID':'P010','Property Name':'Sample linked villa','Client ID':'C010'}},
+     'p-storage-11':{name:'Second sample villa',fields:{'Property ID':'P011','Property Name':'Second sample villa','Client ID':'C011'}},
+     'p-storage-12':{name:'Another owned villa',fields:{'Property ID':'P012','Property Name':'Another owned villa','Client ID':'C010'}}
+   }},document.createElement('p'),'synthetic form fixture');
+ });
+ const unchanged=await page.evaluate(()=>structuredClone(notesFoodActions.read('crm')));
+ let simplified=await openAccount('clients','C010');
+ assert.equal(await field(simplified,'Status').evaluate(el=>el.tagName),'SELECT');
+ assert.equal(await field(simplified,'Type').evaluate(el=>el.tagName),'SELECT');
+ assert.equal(await field(simplified,'Status').inputValue(),'Active');
+ assert.equal(await field(simplified,'Country').isVisible(),false);
+ await simplified.getByText('More details (optional)',{exact:true}).click();
+ for(const [key,value] of [['Country','Cyprus'],['Language','Greek'],['Priority','High']]){
+   assert.ok(await field(simplified,key).isVisible());assert.equal(await field(simplified,key).inputValue(),value);
+ }
+ assert.match(await simplified.locator('.crm-linked-properties').innerText(),/Sample linked villa.*Another owned villa/);
+ assert.equal(await field(simplified,'Property Name').inputValue(),'Original imported name');
+ await simplified.getByRole('button',{name:'Save changes',exact:true}).click();
+ assert.deepEqual(await page.evaluate(()=>notesFoodActions.read('crm')),unchanged);
+ passed('Client form keeps optional details accessible, shows linked property names and preserves every saved value on an unchanged save');
+ simplified=await openAccount('clients','C010');
+ await field(simplified,'Status').selectOption('Pending');
+ await field(simplified,'Type').selectOption({label:'Add another…'});
+ await simplified.getByRole('textbox',{name:'New type',exact:true}).fill('Referral');
+ await field(simplified,'Property ID').selectOption('p-storage-11');
+ assert.equal(await field(simplified,'Property Name').inputValue(),'Second sample villa');
+ assert.match(await simplified.locator('.crm-linked-properties').innerText(),/Second sample villa/);
+ await simplified.getByRole('button',{name:'Save changes',exact:true}).click();
+ const edited=await page.evaluate(()=>notesFoodActions.read('crm'));
+ assert.equal(edited.clients.C010.fields.Status,'Pending');
+ assert.equal(edited.clients.C010.fields.Type,'Referral');
+ assert.equal(edited.clients.C010.fields['Property ID'],'p-storage-11');
+ assert.equal(edited.clients.C010.fields['Property Name'],'Second sample villa');
+ assert.equal(edited.clients.C010.fields.Country,'Cyprus');
+ assert.deepEqual(edited.properties,unchanged.properties);
+ await page.locator('#clients').getByRole('button',{name:'+ Client',exact:true}).click();
+ simplified=formFor('clients');
+ assert.equal(await field(simplified,'Client ID').inputValue(),'C012');
+ assert.ok(await field(simplified,'Type').locator('option[value="Referral"]').count());
+ await field(simplified,'Owner Name').fill('New optional client');
+ await field(simplified,'Type').selectOption('Owner');
+ await simplified.getByRole('button',{name:'Save account',exact:true}).click();
+ const createdClient=await page.evaluate(()=>Object.values(notesFoodActions.read('crm').clients).find(r=>r.name==='New optional client'));
+ assert.equal(createdClient.fields.Type,'Owner');assert.equal(createdClient.fields.Country,undefined);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ passed('Dropdowns support existing and new values, property selection fills the property name, and optional fields remain optional on new accounts');
  assert.deepEqual(errors,[]);passed('No JavaScript page errors');
  await context.close();
  }finally{await browser.close();server.close()}

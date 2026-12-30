@@ -77,3 +77,16 @@ test('Account edits preserve all stable storage keys, property links and sync ro
  assert.equal(round.food.crm.properties.P001.fields['Client ID'],'C001');
  assert.equal(round.food.notes.history.relatedId,'C001');
 });
+
+test('Client form prioritises essential fields and keeps optional legacy details available',()=>{
+ const records={first:{fields:{'Owner Name':'Sample',Email:'x@example.invalid',Country:'Cyprus',Priority:'High',Language:'Greek',Type:'Owner',Status:'Active',_score:0,'Property ID':'P001'}},second:{fields:{Type:'Tenant',Status:' On hold ',Country:'UK'}}};
+ const list=rules.orderedFields('clients',records);
+ assert.deepEqual(json(list.slice(0,2)),['Owner Name','Client ID']);
+ assert.ok(list.indexOf('Status')<list.indexOf('Country'));
+ for(const field of ['Country','Priority','Language','_score']){assert.ok(list.includes(field));assert.equal(rules.clientOptional(field),true);}
+ assert.deepEqual(json(rules.choices('clients','Type',records,null)),['Owner','Tenant']);
+ assert.ok(rules.choices('clients','Status',records,null).includes(' On hold '));
+ assert.equal(rules.choices('properties','Status',records,null),null);
+ assert.equal(rules.choices('clients','Email',records,null),null);
+ assert.deepEqual(json(rules.orderedFields('properties',fixtures.properties)),json(rules.fields('properties',fixtures.properties)));
+});

@@ -29,6 +29,26 @@ const TinyCRMFields=(()=>{
     const types=new Set(Object.values(records||{}).map(r=>r.fields?.[field]).filter(populated).map(v=>typeof v));
     return types.size===1?[...types][0]:'string';
   }
+  function clientOptional(field){
+    return /^(?:client\s+)?(?:priority|country(?: of residence)?|(?:preferred )?language)$/i.test(field)||['_score','_updatedAt','_updatedBy'].includes(field);
+  }
+  function choices(group,field,records,record){
+    if(group!=='clients'||!/^(?:client\s+)?(?:status|type)$/i.test(field)||kind(group,field,records,record)!=='string')return null;
+    return [...new Set(Object.values(records||{}).map(r=>r.fields?.[field]).filter(v=>typeof v==='string'&&v.trim()))].sort((a,b)=>a.localeCompare(b));
+  }
+  function orderedFields(group,records){
+    const list=fields(group,records);
+    if(group!=='clients')return list;
+    const rank=field=>{
+      if(field===definitions.clients.name)return 0;
+      if(field===definitions.clients.id)return 1;
+      if(/^(?:client\s+)?(?:status|type)$/i.test(field))return 2;
+      if(/email|phone|mobile|contact person/i.test(field))return 3;
+      if(field==='Property ID'||field==='Property Name')return 4;
+      return clientOptional(field)?6:5;
+    };
+    return list.sort((a,b)=>rank(a)-rank(b));
+  }
   function encode(raw,type){
     if(raw==='')return '';
     if(type==='boolean'){
@@ -57,6 +77,6 @@ const TinyCRMFields=(()=>{
     // The map key and the original public ID are separate. Editing never changes either.
     return {...record,name,fields};
   }
-  return Object.freeze({definitions,safe,populated,fields,relation,kind,encode,merge});
+  return Object.freeze({definitions,safe,populated,fields,relation,kind,clientOptional,choices,orderedFields,encode,merge});
 })();
 if(typeof module!=='undefined')module.exports=TinyCRMFields;

@@ -81,6 +81,13 @@
     }
   }
 
+  // Use saved references, not names or guesses. Includes both direct and owner links.
+  function linkedProperties(all,id,selected){
+    const direct=TinyCRMNumbers.resolve('properties',all.properties,selected);
+    return Object.entries(all.properties||{}).filter(([key,item])=>
+      key===direct||(id&&TinyCRMNumbers.resolve('clients',all.clients,item.fields['Client ID'])===id));
+  }
+
   function recordCard(group, id, record, all) {
     const card = document.createElement('details');
     card.className = 'panel crm-card';
@@ -111,8 +118,7 @@
     }
     card.append(details);
     const related = group === 'clients'
-      ? Object.entries(all.properties || {}).filter(([propertyId, item]) =>
-          TinyCRMNumbers.resolve('clients',all.clients,item.fields['Client ID'])===id || propertyId===TinyCRMNumbers.resolve('properties',all.properties,record.fields['Property ID'])).map(([key, item]) => ['properties', key, item.name])
+      ? linkedProperties(all,id,record.fields['Property ID']).map(([key,item])=>['properties',key,item.name])
       : group === 'properties' && clientKey&&all.clients?.[clientKey]
         ? [['clients', clientKey, all.clients[clientKey].name]]
         : [];
@@ -263,7 +269,10 @@
       form.replaceChildren();form.hidden=false;message.textContent='';
       const heading=document.createElement('h3');
       heading.textContent=(record?'Edit ':'New ')+def.singular.toLowerCase();form.append(heading);
-      for(const field of TinyCRMFields.fields(group,records)){
+      const extra=document.createElement('details');extra.className='crm-optional-details';
+      const extraTitle=document.createElement('summary');extraTitle.textContent='More details (optional)';extra.append(extraTitle);
+      const extraFields=document.createElement('div');extraFields.className='stack';extra.append(extraFields);
+      for(const field of TinyCRMFields.orderedFields(group,records)){
         const label=document.createElement('label');
         label.textContent=labels[field]||field;
         const relation=TinyCRMFields.relation(group,field);
@@ -271,7 +280,8 @@
         const storedValue=record?.fields?.[field];
         const controlValue=field===def.name&&record&&!TinyCRMFields.populated(storedValue)?record.name:storedValue??'';
         const ownId=field===def.id;
-        let input;
+        let input,custom,read;
+        const choices=TinyCRMFields.choices(group,field,records,record);
         if(ownId){
           input=document.createElement('input');input.maxLength=100;
           const proposal=TinyCRMNumbers.plan(group,records);
@@ -293,6 +303,25 @@
           }
           input.value=linked||String(controlValue);
           input.required=!record&&group==='properties'&&field==='Client ID';
+        }else if(choices){
+          input=document.createElement('select');
+          input.add(new Option('Not recorded',''));
+          const values=[...new Set([...choices,...(String(controlValue)?[String(controlValue)]:[])])];
+          for(const value of values)input.add(new Option(value,value));
+          let sentinel='__tiny_add_option__';
+          while(values.includes(sentinel))sentinel+='_';
+          input.add(new Option('Add another…',sentinel));
+          input.value=String(controlValue);
+          custom=document.createElement('input');custom.type='text';custom.hidden=true;
+          custom.setAttribute('aria-label','New '+field.toLowerCase());custom.placeholder='Enter '+field.toLowerCase();
+          input.addEventListener('change',()=>{
+            custom.hidden=input.value!==sentinel;custom.required=!custom.hidden;custom.pattern='.*\\S.*';
+            if(!custom.hidden)custom.focus();
+          });
+          read=()=>{
+            if(input.value!==sentinel)return input.value;
+            return custom.value.trim();
+          };
         }else if(type==='boolean'){
           input=document.createElement('select');
           for(const [title,value] of [['Not recorded',''],['Yes','true'],['No','false']])input.add(new Option(title,value));
@@ -307,10 +336,37 @@
           input.value=String(controlValue);
         }
         input.name=field;
-        label.append(input);form.append(label);
+        const container=group==='clients'&&TinyCRMFields.clientOptional(field)?extraFields:form;
+        label.append(input);container.append(label);
+        if(custom)container.append(custom);
         if(type==='string'&&!ownId&&!relation&&(field===def.name||['_notes','Notes','Comments','Description','Contact Person'].includes(field)))window.TinyVoiceFields?.attach(input,labels[field]||field);
-        controls.push({key:field,input,initial:input.value,type});
+        controls.push({key:field,input,initial:input.value,type,read});
       }
+      if(group==='clients'){
+        const link=controls.find(c=>c.key==='Property ID');
+        const propertyName=controls.find(c=>c.key==='Property Name');
+        const linked=document.createElement('p');linked.className='note crm-linked-properties';
+        const showLinks=()=>{
+          const names=linkedProperties(all,id,link?.input.value??record?.fields?.['Property ID']).map(([,r])=>r.name);
+          linked.textContent=names.length?'Linked properties: '+names.join(' · '):'No linked properties yet.';
+        };
+        // Populate an existing name field only when Kathy explicitly changes
+        // the property selection. Merely opening or saving never rewrites it.
+        let filled;
+        link?.input.addEventListener('change',()=>{
+          if(propertyName?.type==='string'){
+            const key=TinyCRMNumbers.resolve('properties',all.properties,link.input.value);
+            if(key&&link.input.value!==link.initial){
+              filled=all.properties[key].name;propertyName.input.value=filled;
+            }else if(filled!==undefined&&propertyName.input.value===filled){
+              propertyName.input.value=propertyName.initial;filled=undefined;
+            }
+          }
+          showLinks();
+        });
+        showLinks();form.append(linked);
+      }
+      if(extraFields.childElementCount)form.append(extra);
       const actions=document.createElement('div');actions.className='notes-actions';
       const submit=document.createElement('button');submit.type='submit';submit.textContent=record?'Save changes':'Save account';
       const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary-action';cancel.textContent='Cancel';
@@ -327,7 +383,7 @@
       if(editingId&&JSON.stringify(record)!==JSON.stringify(baseline)){
         message.textContent='This account changed since you opened it. Your edits are still here; review the saved account before trying again.';return;
       }
-      const edits=controls.map(({key,input,initial,type})=>({key,raw:input.value,initial,type}));
+      const edits=controls.map(({key,input,initial,type,read})=>({key,raw:read?read():input.value,initial,type}));
       try{
         for(const entry of edits){
           const relation=TinyCRMFields.relation(group,entry.key);
