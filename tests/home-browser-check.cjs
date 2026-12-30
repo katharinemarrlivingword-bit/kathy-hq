@@ -651,7 +651,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#greekLookupPanel > summary').click();
  await page.evaluate(()=>{window.TextDetector=class {async detect(){return [{rawValue:'πατάτες'}]}}});
  await page.locator('#greekPhotoInput').setInputFiles({name:'synthetic-sign.png',mimeType:'image/png',buffer:photo});
- await page.waitForFunction(()=>document.getElementById('greekLookupMeaning').textContent==='Potatoes');
+ await waitForSaved(()=>document.getElementById('greekLookupMeaning').textContent==='Potatoes');
  assert.ok(await page.locator('#greekPhotoPreview').isVisible());
  await page.locator('#greekPhotoRemove').click();
  assert.ok(!(await page.locator('#greekPhotoPreview').isVisible()));
@@ -1312,6 +1312,22 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#shoppingQuickForm button').click();
  assert.equal(await page.locator('#groceriesItems li[data-grocery-key="amount::apple"] .grocery-name').textContent(),'2 apples');
  passed('Unbought House and Work items roll forward; checked historical data stays intact; grocery quick add merges into Shopping');
+ await goTab('[data-screen=home]');await goTab('[data-screen=food]');
+ await page.locator('#saturdayOwn').click();
+ await page.locator('#saturdayTitle').fill('Synthetic Saturday fish');
+ await page.locator('#saturdayIngredients').fill('2 fish fillets\n1 lemon');
+ await page.locator('#saturdayMethod').fill('Cook the fish thoroughly and serve.');
+ await page.locator('#saturdayPhoto').setInputFiles({name:'synthetic-meal.png',mimeType:'image/png',buffer:photo});
+ await page.locator('#saturdayPhotoPreview').waitFor({state:'visible'});
+ await page.locator('#saturdaySaveOwn').click();
+ await page.locator('#saturdayOwnForm .saturday-ingredient-review input').last().check();
+ await page.locator('#saturdayOwnForm').getByRole('button',{name:'Add to Shopping',exact:true}).click();
+ const ownMeal=await page.evaluate(()=>notesFoodActions.read('recipes').find(r=>r.title==='Synthetic Saturday fish'));
+ assert.equal(ownMeal.ingredients,'2 fish fillets\n1 lemon');assert.ok(ownMeal.photo.startsWith('data:image/jpeg;base64,'));
+ await goTab('[data-screen=shopping]');
+ assert.ok(await page.locator('#saturdayShopping').getByText('Synthetic Saturday fish',{exact:true}).isVisible());
+ passed('A personal Saturday recipe stores a local photo, ingredients, instructions and the selected pantry state');
+
 
  // New capture, task shortcut and Inbox review all share one composer.
  await goTab('[data-note-view=all]');
