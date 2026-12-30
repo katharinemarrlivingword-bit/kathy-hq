@@ -175,7 +175,7 @@
       if(choice==='groceries')notesFoodActions.refreshGroceries?.();
       baseline=next;initialFields=fields();dirty=false;protectEdit();refresh();notesFoodActions.redrawSimpleNotes();return true;
     }catch{status.textContent='Could not finish saving. Your original note is kept; try again.';return false;}
-    finally{pending=false;}
+    finally{pending=false;finish.disabled=false;}
   }
   // Every general capture starts here. Category tabs preselect a destination;
   // no new note is filed until the user chooses the existing Save as option.
