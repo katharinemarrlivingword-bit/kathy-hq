@@ -1141,7 +1141,7 @@
     const destination=group==='clients'?'client-note':group==='contractors'?'contractor-note':group==='properties'?'reference':null;
     const record=notesFoodActions.read('crm')[group]?.[id];
     if(!destination||!record)return false;
-    return notesFoodActions.openSimpleCapture?.(undefined,destination,{relatedId:id,...(group==='properties'?{scope:'work',accountLink:{group,id}}:{})})??false;
+    return notesFoodActions.openSimpleCapture?.(undefined,destination,{relatedId:id,returnScreen:group,accountLink:{group,id},...(group==='properties'?{scope:'work'}:{})})??false;
   };
   notesFoodActions.addPersonalRecord=(title,text,feedback)=>{
     const id='personal-note:'+crypto.randomUUID();

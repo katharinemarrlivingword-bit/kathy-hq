@@ -167,12 +167,15 @@
         const date=document.createElement('small');date.className='note';
         date.textContent=n.edited>0?'Edited '+new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'}).format(new Date(n.edited)):'Date not recorded';
         entry.append(date);
-        if(n.filed){
+        const editableCapture=n.simpleCapture&&(!n.filed||['work-task','personal-task','recipe','groceries'].includes(n.simpleCapture.destination));
+        if(n.filed&&!editableCapture){
+          // Preserve older filed records as history: they may not have a safe linked editor.
           const reveal=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
           summary.textContent=title;body.textContent=n.lines.map(l=>l.text).join('\n');reveal.append(summary,body);entry.append(reveal);
         }else{
           const link=document.createElement('button');link.type='button';link.className='note-row';link.textContent=title;
-          link.onclick=()=>notesFoodActions.openFoundNote(key);entry.append(link);
+          link.onclick=()=>editableCapture?notesFoodActions.openSimpleCapture?.(key,undefined,{returnScreen:group}):notesFoodActions.openFoundNote(key);
+          entry.append(link);
         }
         if(task){const status=document.createElement('p');status.className='note';status.textContent='Linked task: '+task.title+' · '+(sectionId(task)==='done'?'Done':'Open');entry.append(status);}
         card.append(entry);
