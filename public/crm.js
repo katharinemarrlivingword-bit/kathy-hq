@@ -101,6 +101,7 @@
     identifier.textContent = [record.fields['Town / Village']||owner?.['Town / Village'],record.fields['Trade']||record.fields['Property Address']|| (group==='properties' && owner?.['Property Address']),TinyCRMNumbers.numberOf(group,id,record)].filter(Boolean).join(' · ');
     summary.append(name, identifier);
     card.append(summary);
+    if(group==='properties')TinyInspectionUI.mount(card,summary,id,record);
     const edit = document.createElement('button');
     edit.type = 'button'; edit.className = 'action-button secondary-action crm-edit-account';
     edit.textContent = 'Edit account';
@@ -108,6 +109,7 @@
     card.append(edit);
     const details = document.createElement('dl');
     for (const [key, value] of Object.entries(record.fields)) {
+      if(group==='properties'&&TinyInspectionRules.isInternal(key))continue;
       const label = document.createElement('dt');
       const detail = document.createElement('dd');
       label.textContent = labels[key] || key;
@@ -441,6 +443,7 @@
     region.append(add,review,numberWarning,message,numberPanel,form,search,list);
     region.closest('.screen').addEventListener('screen-shown', () => renderDirectory(group));
   }
+  notesFoodActions.openInspectionProperty=id=>showRelated('properties',id);
   document.addEventListener('kathy-sync-applied', renderDirectories);
 })();
 

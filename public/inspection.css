@@ -1,0 +1,10 @@
+.inspection-property{margin:12px 0;padding:12px;border:1px solid #d5e0d9;background:#f4faf6;color:#184d38;border-radius:12px}
+.inspection-toggle{display:flex;align-items:center;font-weight:700;gap:8px;cursor:pointer;margin:0;min-height:44px}
+.inspection-toggle input{width:22px;height:22px;accent-color:#287c58;flex:none;margin:0}
+.inspection-details{display:grid;gap:5px;margin:6px 0 0}.inspection-details[hidden],.inspection-badge[hidden],#inspectionWelcome[hidden],#inspectionDueWork[hidden],#inspectionTracker[hidden]{display:none!important}
+.inspection-date{display:grid;gap:4px;max-width:250px;font-size:.92em;margin-top:8px}.inspection-date input{max-width:100%;min-height:44px}
+.inspection-badge{display:inline-block;font-size:.82rem!important;font-weight:700;border-radius:10px;padding:4px 8px;background:#dcefe1;color:#245639;white-space:normal!important;margin-top:4px}
+.inspection-badge[data-severity=overdue],.inspection-list-row[data-severity=overdue]{background:#fce0e5!important;color:#902940!important}.inspection-badge[data-severity=soon],.inspection-list-row[data-severity=soon]{background:#fff0ca!important;color:#654907!important}
+.inspection-list-row{display:flex!important;flex-direction:column;align-items:flex-start!important;text-align:left!important;gap:4px;background:#e8f4eb!important;color:#184d38!important;border:1px solid #c9ded0!important;border-radius:12px!important;padding:10px 12px!important;width:100%;min-height:44px;white-space:normal!important;overflow-wrap:anywhere}
+.inspection-list-row small{color:inherit}#inspectionWelcome{margin-top:8px;white-space:normal!important;text-align:left!important;color:#713d15!important;background:#fff0ca!important}
+#inspectionDueWork,#inspectionTracker{margin:12px 0}#inspectionDueList,#inspectionTrackerList{margin:8px 0}

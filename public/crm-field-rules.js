@@ -13,7 +13,7 @@ const TinyCRMFields=(()=>{
     const active=new Set([def.name,def.id,...(group==='properties'?['Client ID']:[])]);
     for(const record of Object.values(records)){
       for(const [key,value] of Object.entries(record.fields||{})){
-        if(safe(key)&&populated(value))active.add(key);
+        if(safe(key)&&!['_tinyInspectionRequired','_tinyInspectionLastDate'].includes(key)&&populated(value))active.add(key);
       }
     }
     return [...active];

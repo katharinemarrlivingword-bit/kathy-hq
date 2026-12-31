@@ -1,4 +1,5 @@
 // Read-only snapshot for the guided daily view; reused from the existing fetch.
+let tinyInspectionCalendar = { futureStatus:'loading',historyStatus:'loading',events:[] };
 let tinyLifeAgenda = { day: '', status: 'loading', events: [], missing: [] };
 function publishTinyLifeAgenda(day, status, events = [], missing = []) {
   tinyLifeAgenda = { day, status, events, missing };
@@ -29,6 +30,39 @@ const loadTaskDiary = (() => {
   let calendarLoading = false;
   let lastCalendarFetch = 0;
   const calendarRefreshMs = 5 * 60 * 1000;
+  // Reuse the normal 30-day calendar fetch. Only tracked properties need the
+  // historical window; the read-only API allows at most 37 days per request.
+  let inspectionTracking=false, inspectionFuture=[], inspectionPast=[], inspectionStatus='loading', historyStatus='loading';
+  let historyDay='',historyLoadedAt=0,historyLoading=false,historyGeneration=0;
+  function inspectionSnapshot(){
+    tinyInspectionCalendar={futureStatus:inspectionStatus,historyStatus,events:[...inspectionPast,...inspectionFuture]};
+    document.dispatchEvent(new Event('tiny-inspection-calendar'));
+  }
+  function sourceStatus(calendars){return !calendars?.some(c=>c.loaded)?'unavailable':calendars.every(c=>c.loaded)?'ready':'partial';}
+  async function inspectionHistory(force=false){
+    if(!inspectionTracking||historyLoading)return;
+    const today=new Date();today.setHours(0,0,0,0);
+    const day=dateKey(today);
+    if(!force&&historyDay===day&&Date.now()-historyLoadedAt<10*60*1000)return;
+    const generation=++historyGeneration;historyLoading=true;
+    if(historyDay!==day){inspectionPast=[];historyStatus='loading';inspectionSnapshot();}
+    const first=new Date(today);first.setDate(first.getDate()-35);
+    try{
+      const calendars=await loadCalendars(first,today);
+      if(generation!==historyGeneration)return;
+      inspectionPast=calendarEvents(calendars).filter(isInspection);historyStatus=sourceStatus(calendars);
+    }catch{if(generation!==historyGeneration)return;inspectionPast=[];historyStatus='unavailable';}
+    finally{if(generation===historyGeneration){historyDay=day;historyLoadedAt=Date.now();historyLoading=false;inspectionSnapshot();}}
+  }
+  document.addEventListener('tiny-inspection-tracking',event=>{
+    const active=event.detail===true;
+    if(active===inspectionTracking)return;
+    inspectionTracking=active;
+    if(active)inspectionHistory();
+    else{historyGeneration++;historyLoading=false;historyDay='';inspectionPast=[];historyStatus='loading';inspectionSnapshot();}
+  });
+  document.addEventListener('tiny-inspection-refresh',()=>{inspectionHistory(true);refreshConnectedCalendars(true);});
+
 
   const recovery = ['todayCalendarRecovery', 'weekCalendarRecovery', 'inspectionCalendarRecovery'].map(id => {
     const region = document.getElementById(id);
@@ -355,6 +389,12 @@ const loadTaskDiary = (() => {
       lastCalendarFetch = Date.now();
       for (const target of recovery.slice(0, 2)) showRecovery(target, loaded);
       const events = calendarEvents(loaded);
+      inspectionStatus=sourceStatus(loaded);inspectionFuture=events.filter(isInspection);inspectionSnapshot();
+      if(inspectionTracking){
+        if(historyStatus==='unavailable'&&inspectionStatus==='ready')historyLoadedAt=0;
+        inspectionHistory();
+      }
+
       const names=['Kathy Work',"Mick's Work",'SAP Bookings','SAP Provisional bookings'];
       const key=s=>String(s).toLowerCase().replace(/['’]/g,'').trim().replace(/^micks work$/,'mick work').replace(/^provisional sap bookings$/,'sap provisional bookings');
       const wanted=new Set(names.map(key));
@@ -405,6 +445,7 @@ const loadTaskDiary = (() => {
       if (load === latestLoad) {
         for (const target of recovery.slice(0, 2)) showRecovery(target);
         publishTinyLifeAgenda(dateKey(today), 'unavailable');
+        inspectionStatus='unavailable';inspectionFuture=[];inspectionSnapshot();
         status.textContent = 'Unavailable';
         status.classList.remove('on');
         note.textContent = 'Calendar events could not load. Try again from the diary.';
