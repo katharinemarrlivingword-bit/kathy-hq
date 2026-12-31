@@ -96,6 +96,14 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await page.locator('#syncStatus').isVisible());
  await page.locator('#welcomePicture').click();assert.ok(await page.locator('#home').isVisible());assert.ok(!(await page.locator('#admin').isVisible()));
  passed('Sync stays on Admin; clicking the picture returns to Welcome');
+ await goTab('[data-screen=work]');
+ await page.locator('#welcomePictureLeft').click();assert.ok(await page.locator('#home').isVisible());
+ await page.setViewportSize({width:390,height:844});
+ await goTab('.tiny-tab-bar [data-screen=wardrobe]');
+ await page.locator('#welcomePictureLeft').click();assert.ok(await page.locator('#home').isVisible());
+ await page.setViewportSize({width:1280,height:850});
+ passed('Top-left illustrated button opens Welcome from Work and Outfits on desktop and phone');
+
  await goTab('#headerBank');assert.ok(await page.locator('#brainBankList').getByText('Former pinned bank',{exact:true}).isVisible());assert.ok(await page.locator('#brainBankList').getByText('Regular bank',{exact:true}).isVisible());assert.equal(await page.locator('#bankPinned,#notePin').count(),0);
  await goTab('[data-screen=wishlist]');assert.ok(await page.locator('#noteList').getByText('Former pinned inbox',{exact:true}).isVisible());passed('Former pinned notes remain in original lists with no pin UI');
  await goTab('[data-screen=home]');await goTab('[data-personal-notes]');assert.ok(await page.locator('#personalNotes').isVisible());assert.ok(!(await page.locator('#noteList').isVisible()));

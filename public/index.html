@@ -568,7 +568,7 @@ body .app.app #home .home-maintenance .calendar-manage {margin:0;padding:8px 10p
 #wardrobe .wardrobe-grid>.note{grid-column:1/-1}
 @media(min-width:650px){#wardrobe .wardrobe-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}#wardrobe .wardrobe-card{max-width:210px}}
 
-</style><link rel="stylesheet" href="/note-tabs.css?v=search-fitness-1"><link rel="stylesheet" href="/action-art.css?v=4"><style id="tiny-field-dictation">
+</style><link rel="stylesheet" href="/note-tabs.css?v=welcome-picture-1"><link rel="stylesheet" href="/action-art.css?v=4"><style id="tiny-field-dictation">
 .tiny-dictation-controls{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;min-width:0;margin:3px 0 6px}
 .tiny-dictation-controls[hidden],input[hidden]+.tiny-dictation-controls,label[hidden]+.tiny-dictation-controls,.tiny-field-voice-status[hidden]{display:none!important}
 button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width:auto;flex:none;white-space:nowrap}
@@ -581,6 +581,7 @@ button.tiny-field-dictate{font-size:.8rem;min-height:36px;padding:5px 10px;width
   <div class="hq-brand"><h1 class="today-brand">Kathy HQ</h1><p class="hq-tagline">My Life · My Plans · My Space</p><div class="dopamine-only dopamine-brand" role="heading" aria-level="1" aria-label="tiny.">tiny<span>.</span></div></div>
   <a class="action-button google-calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>
   <button class="action-button toolbar-task-link" id="toolbarTasks" type="button" data-go="all-tasks">Tasks</button>
+  <button id="welcomePictureLeft" type="button" data-go="home" aria-label="Return to Welcome" title="Welcome"></button>
   <div class="toolbar-picture-actions">
    <button id="welcomePicture" type="button" data-go="home" aria-label="Welcome page" title="Welcome page"></button>
    <button id="adminPicture" type="button" data-go="admin" aria-label="Admin settings" title="Admin settings">⚙</button>
@@ -1468,6 +1469,7 @@ function show(id) {
 
 document.querySelectorAll('[data-screen]').forEach(button => button.onclick = () => show(button.dataset.screen));
 document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => show(button.dataset.go));
+document.getElementById('welcomePictureLeft').onclick=()=>{show('home');scrollTo(0,0);};
 function openAllTasks(){
   document.getElementById('cabinetTaskSearch').value='';
   selectTaskFilter('all');show('all-tasks');

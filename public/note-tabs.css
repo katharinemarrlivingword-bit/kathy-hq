@@ -185,3 +185,8 @@ html.tiny-dopamine body .app.app.app #admin.active{display:grid!important;gap:12
 #fitnessManualForm button,#fitnessManualStatus{grid-column:1/-1}
 #fitnessManualStatus{margin:0}
 #fitnessManualStatus:empty{display:none}
+
+/* Make the illustrated left header a real, accessible Welcome button everywhere. */
+html.tiny-dopamine body .app.app.app .page-toolbar #welcomePictureLeft{position:absolute;left:0;top:50%;transform:translateY(-50%);width:82px;height:82px;min-width:44px;min-height:44px;z-index:3;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html.tiny-dopamine body .app.app.app .page-toolbar #welcomePictureLeft:focus-visible{outline:3px solid #b42468!important;outline-offset:-3px}
+@media(max-width:760px){html.tiny-dopamine body .app.app.app .page-toolbar #welcomePictureLeft{top:2px;transform:none;width:60px;height:60px}}
