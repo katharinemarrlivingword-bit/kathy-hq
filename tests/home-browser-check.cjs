@@ -384,13 +384,32 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#wardrobeAvatarInput').setInputFiles({name:'synthetic-avatar.png',mimeType:'image/png',buffer:photo});
  await page.locator('#wardrobeAvatarPhoto').waitFor({state:'visible'});
  await waitForSaved(()=>document.getElementById('wardrobeAvatarStage').style.getPropertyValue('--wardrobe-stage-ratio')==='0.75');
- await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).getByRole('button',{name:'Add '+shirt+' to outfit'}).click();
+ await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).locator('.wardrobe-pick img').click();
  assert.ok(await page.locator('#wardrobeAvatarLayers img[data-category=Top]').isVisible());
+ assert.equal(await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).locator('.wardrobe-pick').getAttribute('aria-pressed'),'true');
  assert.ok(await page.locator('#wardrobePreviewSizeRow').isVisible());
  const beforeFit=await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1'));
  await page.locator('#wardrobePreviewSize').fill('115');
  assert.equal(await page.locator('#wardrobeAvatarLayers').evaluate(el=>el.style.getPropertyValue('--wardrobe-fit-scale')),'1.15');
  assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1')),beforeFit);
+ // Two more synthetic garments: the picture itself swaps the top or dress.
+ const temporaryIds=await page.evaluate(()=>{
+  const notes=notesFoodActions.read('notes'),original=Object.values(notes).find(n=>n.title==='Sample pink shirt');
+  const ids=['wardrobe-item:'+crypto.randomUUID(),'wardrobe-item:'+crypto.randomUUID()];
+  const next={...notes};for(const [i,category] of ['Top','Dress'].entries())next[ids[i]]=TinyWardrobeRules.makeItem({name:'Temporary '+category,category,photo:original.wardrobe.photo,cutout:original.wardrobe.cutout},Date.now());
+  if(!notesFoodActions.update('notes',next,document.createElement('p'),'Test clothes'))throw Error('Could not create synthetic test clothes');
+  document.dispatchEvent(new Event('kathy-sync-applied'));return ids;
+ });
+ await page.locator('#wardrobeItems .wardrobe-pick').filter({hasText:'Temporary Top'}).locator('img').click();
+ assert.equal(await page.locator('#wardrobeAvatarLayers img[data-category=Top]').count(),1);
+ assert.equal(await page.locator('#wardrobeAvatarLayers img[data-category=Top]').getAttribute('alt'),'Temporary Top');
+ await page.locator('#wardrobeItems .wardrobe-pick').filter({hasText:'Temporary Dress'}).locator('img').click();
+ assert.equal(await page.locator('#wardrobeAvatarLayers img[data-category=Top]').count(),0);
+ assert.equal(await page.locator('#wardrobeAvatarLayers img[data-category=Dress]').count(),1);
+ await page.locator('#wardrobeItems .wardrobe-pick').filter({hasText:'Temporary Dress'}).locator('img').click();
+ assert.equal(await page.locator('#wardrobeAvatarLayers img').count(),0);
+ await page.evaluate(ids=>{const notes={...notesFoodActions.read('notes')};ids.forEach(id=>delete notes[id]);if(!notesFoodActions.update('notes',notes,document.createElement('p'),'Remove synthetic test clothes'))throw Error('Unable to remove test clothes');document.dispatchEvent(new Event('kathy-sync-applied'));},temporaryIds);
+ await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).locator('.wardrobe-pick img').click();
  await page.locator('#wardrobeClear').click();
  assert.ok(!(await page.locator('#wardrobePreviewSizeRow').isVisible()));
  page.once('dialog',dialog=>dialog.accept());await page.locator('#wardrobeAvatarRemove').click();
@@ -413,6 +432,7 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await savedOutfit.getByRole('button',{name:'Use again'}).click();
  assert.equal(await page.locator('#wardrobeBoard .wardrobe-card').count(),4);
  passed('Outfit selection, suggested combination, dated save and reuse work');
+ await page.locator('#wardrobeManageToggle').click();
  const shirtCard=page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt});
  
  await shirtCard.getByRole('button',{name:'Archive',exact:true}).click();

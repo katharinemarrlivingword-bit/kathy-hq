@@ -3,7 +3,7 @@
  const q=id=>document.getElementById(id), rules=TinyWardrobeRules, read=()=>notesFoodActions.read('notes');
  const editor=q('wardrobeItemEditor'),form=q('wardrobeItemForm'),photoInput=q('wardrobePhoto'),itemStatus=q('wardrobeItemStatus');
  const planStatus=q('wardrobePlanStatus'),selection=new Set();
- let editId,editSnapshot,thumbnail='',cutout='',photoJob=0,processing=false,limit=24,outfitLimit=12,archiveLimit=12;
+ let editId,editSnapshot,thumbnail='',cutout='',photoJob=0,processing=false,limit=24,outfitLimit=12,archiveLimit=12,managing=false;
  const editorDraftKey='tiny_wardrobe_item_draft_v1';
  let draftBaseline=null,newItemId='wardrobe-item:'+crypto.randomUUID();
  const validId=id=>typeof id==='string'&&/^wardrobe-item:[a-f0-9-]{36}$/i.test(id);
@@ -89,7 +89,7 @@
     ctx.fillStyle='#fffaf5';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
     for(const quality of [.78,.6,.42,.28]){
      const data=canvas.toDataURL('image/jpeg',quality);
-     if(data&&rules.photo(data))return {thumbnail:data,cutout:makeCutout(canvas,ctx)};
+     if(data&&rules.photo(data))return {thumbnail:data,cutout:rules.makeCutout(canvas,ctx)};
     }
    }
    throw Error('This photo could not be made small enough. Try another photo.');
@@ -118,9 +118,9 @@
   if(save({...notes,[id]:note},itemStatus,'Item saved.')){clearDraft();resetItem();editor.open=false;planStatus.textContent='Saved to your wardrobe.';draw();}
  };
  function toggle(id){
-  if(selection.has(id))selection.delete(id);
-  else if(selection.size<rules.MAX_SELECTION)selection.add(id);
-  else {planStatus.textContent='Keep the outfit to 12 items or fewer.';return}
+  const next=rules.toggleSelection([...selection],id,read());
+  if(!selection.has(id)&&!next.includes(id)){planStatus.textContent='Keep the outfit to 12 items or fewer.';return;}
+  selection.clear();next.forEach(value=>selection.add(value));
   planStatus.textContent='';draw();
  }
  function archive(id,value){
@@ -130,15 +130,17 @@
  }
  function itemCard(id,n,board=false){
   const card=document.createElement('article');card.className='wardrobe-card';
-  card.append(imageTile(n),textNode('strong',n.title),textNode('span',n.wardrobe.category,'note'));
   const selected=selection.has(id);
-  const add=button(board||selected?'Remove': 'Add to outfit',()=>toggle(id));
-  add.setAttribute('aria-label',(selected?'Remove ':'Add ')+n.title+(selected?' from outfit':' to outfit'));
-  add.setAttribute('aria-pressed',String(selected));card.append(add);
-  if(!board){
+  const pick=button('',()=>toggle(id));pick.className='wardrobe-pick';
+  pick.dataset.itemId=id;pick.setAttribute('aria-label',(selected?'Remove ':'Add ')+n.title+(selected?' from outfit':' to outfit'));
+  pick.setAttribute('aria-pressed',String(selected));
+  const media=imageTile(n);media.setAttribute('aria-hidden','true');
+  pick.append(media,textNode('strong',n.title),textNode('span',selected?'✓ Wearing':'Try on','wardrobe-pick-state'));
+  card.append(pick);
+  if(!board&&managing){
    const manage=document.createElement('div');manage.className='wardrobe-manage';
    manage.append(button('Edit',()=>edit(id)),button('Archive',()=>archive(id,true)));card.append(manage);
-  }else if(n.wardrobe.archived)card.append(textNode('span','Archived item','note'));
+  }else if(board&&n.wardrobe.archived)card.append(textNode('span','Archived item','note'));
   return card;
  }
  function dateOffset(days){
@@ -173,28 +175,14 @@
  }
  syncChips();
  q('wardrobeAddClothes').onclick=()=>{editor.open=true;editor.scrollIntoView({block:'start'});q('wardrobeCategoryChips').querySelector('button')?.focus()};
- function makeCutout(canvas,ctx){
-  try{
-   const w=canvas.width,h=canvas.height,data=ctx.getImageData(0,0,w,h),mask=rules.maskBackground(data.data,w,h);
-   if(!mask)return '';
-   let left=w,right=-1,top=h,bottom=-1;
-   for(let i=0;i<mask.length;i++){data.data[4*i+3]=mask[i];if(mask[i]){let x=i%w,y=Math.floor(i/w);left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}}
-   if(right<left||bottom<top)return '';
-   const source=document.createElement('canvas');source.width=w;source.height=h;source.getContext('2d').putImageData(data,0,0);
-   for(const size of [192,144,112,80]){
-    const target=document.createElement('canvas'),scale=Math.min(1,size/Math.max(right-left+1,bottom-top+1));target.width=Math.max(1,Math.round((right-left+1)*scale));target.height=Math.max(1,Math.round((bottom-top+1)*scale));
-    target.getContext('2d').drawImage(source,left,top,right-left+1,bottom-top+1,0,0,target.width,target.height);
-    const image=target.toDataURL('image/webp',.7);if(rules.cutout(image))return image;
-   }
-  }catch{}
-  return '';
- }
  function draw(){
   const notes=read(),board=q('wardrobeBoard');
+  const focused=document.activeElement?.closest?.('.wardrobe-pick');
+  const focusId=focused?.dataset.itemId,focusBoard=focused&&board.contains(focused);
   for(const id of selection)if(!rules.recognized(id,notes[id])||notes[id].deleted)selection.delete(id);
   board.replaceChildren(...[...selection].sort((a,b)=>rules.categories.indexOf(notes[a].wardrobe.category)-rules.categories.indexOf(notes[b].wardrobe.category)).map(id=>itemCard(id,notes[id],true)));
-  if(!selection.size)board.append(textNode('p','Pick clothes below, or let Tiny suggest a combination.','note'));
-  document.dispatchEvent(new CustomEvent('tiny-wardrobe-selection',{detail:[...selection].map(id=>({title:notes[id].title,category:notes[id].wardrobe.category,cutout:notes[id].wardrobe.cutout||''}))}));
+  if(!selection.size)board.append(textNode('p','Tap a clothing photo to try it on.','note'));
+  document.dispatchEvent(new CustomEvent('tiny-wardrobe-selection',{detail:[...selection].map(id=>({id,title:notes[id].title,category:notes[id].wardrobe.category,photo:notes[id].wardrobe.photo,cutout:notes[id].wardrobe.cutout||''}))}));
   q('wardrobeSaveOutfit').disabled=!selection.size;
   q('wardrobeClear').disabled=!selection.size;
   const filter=q('wardrobeFilter').value,query=q('wardrobeSearch').value.trim().toLowerCase();
@@ -202,7 +190,9 @@
   const list=q('wardrobeItems');list.replaceChildren(...all.slice(0,limit).map(([id,n])=>itemCard(id,n)));
   if(!all.length)list.append(textNode('p',query||filter?'Nothing matches.':'Nothing in your wardrobe yet. Add one item to get started.','note'));
   q('wardrobeMore').hidden=all.length<=limit;
+  if(focusId){const target=[...(focusBoard?board:list).querySelectorAll('button.wardrobe-pick')].find(b=>b.dataset.itemId===focusId);target?.focus({preventScroll:true});}
   const size=rules.totalPhotos(notes);
+  q('wardrobePhotoSpace').hidden=!managing;
   q('wardrobePhotoSpace').textContent='Thumbnail space: '+Math.min(100,Math.round(size/rules.PHOTO_BUDGET*100))+'% used.';
   const saved=rules.outfits(notes).sort(([,a],[,b])=>b.edited-a.edited);
   q('wardrobeSavedTitle').textContent='Saved outfits ('+saved.length+')';
@@ -216,7 +206,7 @@
    card.append(strip,button('Use again',()=>{
     if(selection.size&&!window.confirm('Replace the current outfit selection?'))return;
     selection.clear();n.wardrobe.items.forEach(itemId=>{if(rules.recognized(itemId,read()[itemId])&&!read()[itemId].deleted)selection.add(itemId)});
-    q('wardrobeOutfitName').value=n.title;q('wardrobeDate').value=tomorrow();planStatus.textContent='Ready to reuse or adjust.';draw();q('wardrobeBoard').scrollIntoView({block:'start'});
+    q('wardrobeOutfitName').value=n.title;q('wardrobeDate').value=tomorrow();planStatus.textContent='Ready to reuse or adjust.';draw();q('wardrobeAvatarPanel').scrollIntoView({block:'start'});
    }));
    if(!upcoming)card.append(button('Archive outfit',()=>archive(id,true)));
    return card;
@@ -239,6 +229,7 @@
   if(!archived.length)q('wardrobeArchiveList').append(textNode('p','Nothing archived.','note'));
   q('wardrobeArchiveMore').hidden=archived.length<=archiveLimit;
  }
+ q('wardrobeManageToggle').onclick=()=>{managing=!managing;q('wardrobeManageToggle').setAttribute('aria-pressed',String(managing));q('wardrobeManageToggle').textContent=managing?'Done managing':'Manage clothes';draw()};
  q('wardrobeFilter').onchange=q('wardrobeSearch').oninput=()=>{limit=24;draw()};
  q('wardrobeMore').onclick=()=>{limit+=24;draw()};
  q('wardrobeOutfitsMore').onclick=()=>{outfitLimit+=12;draw()};

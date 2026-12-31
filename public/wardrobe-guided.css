@@ -23,3 +23,46 @@ html.tiny-dopamine body .app.app.app .wardrobe-chips button[aria-pressed=true]{b
 #wardrobePreviewSizeRow{display:grid;grid-template-columns:auto minmax(0,1fr) 46px;align-items:center;gap:8px;max-width:360px;width:100%;font-size:14px;color:#473b41}
 #wardrobePreviewSize{width:100%;min-width:0;accent-color:#087f72;padding:0!important}
 #wardrobePreviewSizeValue{font-variant-numeric:tabular-nums;text-align:right}
+
+/* The fitting room is a single view: avatar alongside tap-to-wear photos. */
+#wardrobe .wardrobe-fitting-room{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.65fr);gap:12px;align-items:start}
+#wardrobe .wardrobe-fitting-room>.panel{min-width:0;margin:0}
+#wardrobe .tiny-avatar-panel{position:sticky;top:8px;align-self:start;padding:12px;max-height:calc(100dvh - 16px);overflow:auto}
+#wardrobe .wardrobe-avatar-stage{width:min(270px,100%);flex:none}
+#wardrobeAvatarPhoto{object-fit:fill}
+#wardrobe .wardrobe-catalog{display:grid;gap:8px;padding:12px;min-width:0}
+#wardrobe .wardrobe-catalog-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+#wardrobe .wardrobe-catalog-heading button{flex:none}
+#wardrobe #wardrobeItems{grid-template-columns:repeat(auto-fill,minmax(min(126px,100%),1fr))}
+#wardrobe .wardrobe-card{max-width:none;padding:0;gap:5px;border:none;background:transparent}
+html.tiny-dopamine body .app.app.app #wardrobe .wardrobe-card button.wardrobe-pick{display:grid!important;grid-template-columns:minmax(0,1fr);gap:5px;align-content:start;text-align:center;width:100%;padding:6px!important;background:#fffaf6!important;color:#54354a!important;border:2px solid #e6d5db!important;border-radius:12px!important;box-shadow:none!important;min-height:44px!important}
+html.tiny-dopamine body .app.app.app #wardrobe .wardrobe-card button.wardrobe-pick[aria-pressed=true]{background:#e2f8f2!important;color:#075e54!important;border-color:#087f72!important;outline:none}
+#wardrobe .wardrobe-pick:focus-visible{outline:3px solid #186ba0!important;outline-offset:2px}
+#wardrobe .wardrobe-pick .wardrobe-tile-media{height:clamp(74px,15vw,136px);width:100%;min-width:0}
+#wardrobe .wardrobe-pick .wardrobe-tile-media img{height:100%;width:100%;object-fit:contain}
+#wardrobe .wardrobe-pick-state{font-size:12px;font-weight:700;color:#087f72}
+#wardrobe .wardrobe-fit-actions{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+#wardrobe .wardrobe-fit-actions button{flex:1 1 44%;min-height:44px!important}
+#wardrobe #wardrobeAvatarStatus{font-size:12px;margin:0}
+#wardrobe #wardrobeLayerStatus{font-size:12px;margin:0;text-align:center}
+.wardrobe-layer{object-position:center top;transform-origin:center top}
+.wardrobe-layer[data-category="Top"]{top:18.5%;height:28%;width:64%}
+.wardrobe-layer[data-category="Bottom"]{top:40%;height:55%;width:44%}
+.wardrobe-layer[data-category="Dress"]{top:18.5%;height:73%;width:65%}
+.wardrobe-layer[data-category="Outerwear"]{top:17.5%;height:38%;width:76%}
+.wardrobe-layer[data-category="Shoes"]{bottom:.4%;height:8.5%;width:39%;object-position:center bottom;transform-origin:center bottom}
+.wardrobe-layer[data-category="Jewellery"]{top:14.5%;height:13%;width:29%;left:calc(50% + var(--accessory-offset,0%))}
+.wardrobe-layer[data-category="Accessory"]{top:37%;left:calc(77% + var(--accessory-offset,0%));height:25%;width:36%}
+@media(max-width:600px){
+ #wardrobe .wardrobe-fitting-room{grid-template-columns:minmax(0,2fr) minmax(0,2.7fr);gap:6px}
+ #wardrobe .tiny-avatar-panel,#wardrobe .wardrobe-catalog{padding:7px;gap:6px}
+ #wardrobe .wardrobe-avatar-stage{width:100%}
+ #wardrobe .wardrobe-catalog-heading button,#wardrobe .wardrobe-fit-actions button,#wardrobe .wardrobe-photo-button,#wardrobe #wardrobeAvatarRemove,#wardrobe #wardrobeManageToggle{font-size:12px!important;padding:5px!important;min-height:44px!important}
+ #wardrobe #wardrobeItems{grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr));gap:5px}
+ #wardrobe .wardrobe-chips{gap:4px}
+ html.tiny-dopamine body .app.app.app #wardrobe .wardrobe-chips button{font-size:12px!important;padding:4px 6px!important}
+ #wardrobe #wardrobePreviewSizeRow{grid-template-columns:minmax(0,1fr) 36px;font-size:12px;gap:3px}
+ #wardrobe #wardrobePreviewSize{grid-column:1;grid-row:2}
+ #wardrobe #wardrobePreviewSizeValue{grid-column:2;grid-row:2}
+ #wardrobe #wardrobeManageToggle{justify-self:end}
+}

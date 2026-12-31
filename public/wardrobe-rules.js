@@ -64,6 +64,33 @@
   const alpha=new Uint8Array(pixels);alpha.fill(255);for(let i=0;i<end;i++)alpha[queue[i]]=0;
   return alpha;
  }
+ function toggleSelection(ids,id,notes){
+  const next=new Set(ids),item=notes[id];
+  if(next.has(id)){next.delete(id);return [...next];}
+  if(!recognized(id,item)||item.deleted||item.wardrobe.kind!=='item'||item.wardrobe.archived)return [...next];
+  const category=item.wardrobe.category;
+  const single=['Top','Bottom','Dress','Outerwear','Shoes'];
+  const incompatible=category==='Dress'?['Dress','Top','Bottom']:category==='Top'||category==='Bottom'?[category,'Dress']:single.includes(category)?[category]:[];
+  for(const old of next)if(incompatible.includes(notes[old]?.wardrobe?.category))next.delete(old);
+  if(next.size>=MAX_SELECTION)return [...ids];
+  next.add(id);return [...next];
+ }
+ function makeCutout(canvas,ctx){
+  try{
+   const w=canvas.width,h=canvas.height,data=ctx.getImageData(0,0,w,h),mask=maskBackground(data.data,w,h);
+   if(!mask)return '';
+   let left=w,right=-1,top=h,bottom=-1;
+   for(let i=0;i<mask.length;i++){data.data[4*i+3]=mask[i];if(mask[i]){let x=i%w,y=Math.floor(i/w);left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}}
+   if(right<left||bottom<top)return '';
+   const source=document.createElement('canvas');source.width=w;source.height=h;source.getContext('2d').putImageData(data,0,0);
+   for(const size of [192,144,112,80]){
+    const target=document.createElement('canvas'),scale=Math.min(1,size/Math.max(right-left+1,bottom-top+1));target.width=Math.max(1,Math.round((right-left+1)*scale));target.height=Math.max(1,Math.round((bottom-top+1)*scale));
+    target.getContext('2d').drawImage(source,left,top,right-left+1,bottom-top+1,0,0,target.width,target.height);
+    const image=target.toDataURL('image/webp',.7);if(cutout(image))return image;
+   }
+  }catch{}
+  return '';
+ }
  function suggestion(notes,random=Math.random){
   const list=items(notes);
   const pick=category=>{
@@ -74,5 +101,5 @@
   const main=dress&&(!(top&&bottom)||random()<.35)?[dress]:[top,bottom];
   return [...main,pick('Shoes'),pick('Jewellery'),pick('Outerwear'),pick('Accessory')].filter(Boolean);
  }
- Object.defineProperty(globalThis,'TinyWardrobeRules',{value:Object.freeze({categories,MAX_PHOTO,PHOTO_BUDGET,MAX_ITEMS,MAX_OUTFITS,MAX_SELECTION,photo,cutout,maskBackground,recognized,rows,items,outfits,totalPhotos,makeItem,makeOutfit,archive,capacity,suggestion}),configurable:true});
+ Object.defineProperty(globalThis,'TinyWardrobeRules',{value:Object.freeze({categories,MAX_PHOTO,PHOTO_BUDGET,MAX_ITEMS,MAX_OUTFITS,MAX_SELECTION,photo,cutout,maskBackground,recognized,rows,items,outfits,totalPhotos,makeItem,makeOutfit,archive,capacity,suggestion,toggleSelection,makeCutout}),configurable:true});
 })();

@@ -79,3 +79,19 @@ test('Uniform background removal keeps the garment pixels and refuses all-backgr
  assert.equal(note.wardrobe.photo,photo);assert.equal(note.wardrobe.cutout,cutout);
  assert.deepEqual(unpackSyncData(packSyncData({notes:{[id(1)]:note}},[]),{}).food.notes[id(1)],note);
 });
+
+test('A tap swaps one garment in the same slot; dress replaces top and bottom; accessories can coexist',()=>{
+ const notes={[id(1)]:sample('Top 1','Top'),[id(2)]:sample('Top 2','Top'),[id(3)]:sample('Bottom','Bottom'),[id(4)]:sample('Dress','Dress'),[id(5)]:sample('Shoes','Shoes'),[id(6)]:sample('Necklace','Jewellery'),[id(7)]:sample('Earrings','Jewellery')};
+ const unchanged=JSON.stringify(notes);
+ let chosen=[];
+ for(const n of [1,3,5,6,7,2])chosen=w.toggleSelection(chosen,id(n),notes);
+ assert.deepEqual(chosen,[id(3),id(5),id(6),id(7),id(2)]);
+ chosen=w.toggleSelection(chosen,id(4),notes);
+ assert.deepEqual(chosen,[id(5),id(6),id(7),id(4)]);
+ chosen=w.toggleSelection(chosen,id(1),notes);
+ assert.deepEqual(chosen,[id(5),id(6),id(7),id(1)]);
+ chosen=w.toggleSelection(chosen,id(1),notes);
+ assert.deepEqual(chosen,[id(5),id(6),id(7)]);
+ assert.deepEqual(w.toggleSelection(chosen,id(999),notes),chosen);
+ assert.equal(JSON.stringify(notes),unchanged);
+});
