@@ -1,6 +1,7 @@
 const {chromium}=require('playwright');
 const {createPreview,fixture}=require('./preview-server.cjs');
-const R=require('../public/inspection-rules.js');
+const {readFileSync}=require('node:fs');const {runInNewContext}=require('node:vm');
+const R=runInNewContext(readFileSync(require('node:path').join(__dirname,'../public/inspection-rules.js'),'utf8')+'\nTinyInspectionRules');
 const assert=require('node:assert/strict');
 (async()=>{
  const server=createPreview();await new Promise(r=>server.listen(0,'127.0.0.1',r));

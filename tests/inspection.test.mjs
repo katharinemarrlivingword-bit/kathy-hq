@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import rules from '../public/inspection-rules.js';
-import fields from '../public/crm-field-rules.js';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const load=(file,name)=>runInNewContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8')+'\n'+name);
+const rules=load('inspection-rules.js','TinyInspectionRules');
+const fields=load('crm-field-rules.js','TinyCRMFields');
 import {packSyncData,unpackSyncData} from '../public/sync-data.js';
 const {enabledKey:enabled,lastKey:last}=rules;
 const now=Date.parse('2026-12-31T10:00:00Z');
@@ -11,11 +14,11 @@ const properties={a,b};
 const event=(summary,date,location='',calendarName='Kathy Work')=>({summary,start:{date},end:{date:rules.addDays(date,1)},location,calendarName});
 const snapshot=(events,futureStatus='ready',historyStatus='ready')=>({events,futureStatus,historyStatus});
 test('matches full names and addresses, not similar names, generic appointments or cancellation',()=>{
- assert.deepEqual(rules.matches(event('Inspection Sunny Villa 20','2027-01-02'),properties),['b']);
- assert.deepEqual(rules.matches(event('Inspection','2027-01-02','14 Ocean Road'),properties),['a']);
- assert.deepEqual(rules.matches(event('Inspection Property P-32','2027-01-02'),properties),['a']);
- assert.deepEqual(rules.matches(event('Cleaning Sunny Villa 2','2027-01-02'),properties),[]);
- assert.deepEqual(rules.matches({...event('Inspection Sunny Villa 2','2027-01-02'),status:'cancelled'},properties),[]);
+ assert.deepEqual(Array.from(rules.matches(event('Inspection Sunny Villa 20','2027-01-02'),properties)),['b']);
+ assert.deepEqual(Array.from(rules.matches(event('Inspection','2027-01-02','14 Ocean Road'),properties)),['a']);
+ assert.deepEqual(Array.from(rules.matches(event('Inspection Property P-32','2027-01-02'),properties)),['a']);
+ assert.deepEqual(Array.from(rules.matches(event('Cleaning Sunny Villa 2','2027-01-02'),properties)),[]);
+ assert.deepEqual(Array.from(rules.matches({...event('Inspection Sunny Villa 2','2027-01-02'),status:'cancelled'},properties)),[]);
 });
 test('ambiguous matches are excluded, including untracked properties',()=>{
  const records={...properties,c:{...a,fields:{...a.fields,[enabled]:false}}};
