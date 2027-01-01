@@ -1,0 +1,1 @@
+{"name":"tiny-greek-ocr-build","private":true,"type":"module","dependencies":{"@tesseract.js-data/ell":"1.0.0","tesseract.js":"7.0.0"}}

@@ -9,6 +9,7 @@
   },
   "migrations": [{ "tag": "private-sync-v1", "new_sqlite_classes": ["PrivateSync"] }],
   "ratelimits": [{ "name": "SYNC_SETUP_LIMIT", "namespace_id": "49783", "simple": { "limit": 12, "period": 60 } }],
+  "build": { "command": "npm ci --prefix greek-ocr-build --ignore-scripts --no-audit --no-fund && node greek-ocr-build/build.mjs" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

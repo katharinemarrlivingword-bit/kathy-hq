@@ -740,8 +740,9 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  assert.ok(await page.locator('#greekPhotoPreview').isVisible());
  await page.locator('#greekPhotoRemove').click();
  assert.ok(!(await page.locator('#greekPhotoPreview').isVisible()));
- await page.evaluate(()=>{delete window.TextDetector});
+ await page.evaluate(()=>{delete window.TextDetector;window.TinyGreekOCR=undefined});
  await page.locator('#greekPhotoInput').setInputFiles({name:'synthetic-sign.png',mimeType:'image/png',buffer:photo});
+ await page.locator('#greekPhotoStatus').filter({hasText:'Type or copy'}).waitFor();
  assert.match(await page.locator('#greekPhotoStatus').textContent(),/Type or copy/);
  await page.locator('#greekPhotoRemove').click();
  passed('Greek photo lookup uses supported on-device recognition or offers manual entry, with private preview removal');

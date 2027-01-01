@@ -34,10 +34,16 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 </script>`;
 const policy="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-function createPreview({manual=false}={}){
+function createPreview({manual=false,ocr=false}={}){
  const server=createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store');
-  res.setHeader('Content-Security-Policy',policy);
+  let csp=policy;
+  if(ocr){
+   if(req.url==='/greek-ocr-frame.html')csp="default-src 'none'; script-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+   else if(req.url==='/greek-ocr-assets/worker.min.js')csp="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'";
+   else csp=policy.replace("frame-src 'none'","frame-src 'self'");
+  }
+  res.setHeader('Content-Security-Policy',csp);
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   res.setHeader('Referrer-Policy','no-referrer');

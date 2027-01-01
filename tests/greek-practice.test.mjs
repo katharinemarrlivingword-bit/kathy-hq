@@ -95,3 +95,12 @@ test('Slow playback uses the Greek voice, a lower rate and explicit syllable cue
  assert.match(slow.text,/πατάτες.*πα, τά, τες/);
  assert.equal(h.node('greekSyllables').hidden,false);
 });
+test('Phrase requests support aliases and contractions but do not guess ambiguous or partial words',()=>{
+ const R=globalThis.TinyRules;
+ const deck=[['α','I would like a coffee, please.','Cafés',['Coffee please']],['β','Can I pay by card?','Shopping'],['γ','Can I pay in cash?','Shopping']];
+ assert.equal(R.findPhrase("I'd like a coffee",deck),deck[0]);
+ assert.equal(R.findPhrase('Coffee please',deck),deck[0]);
+ assert.equal(R.findPhrase('pay by card',deck),deck[1]);
+ assert.equal(R.findPhrase('Can I pay',deck),null);
+ assert.equal(R.findPhrase('coff',deck),null);
+});

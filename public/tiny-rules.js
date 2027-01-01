@@ -66,9 +66,15 @@
     return {...greekPracticeRecord(mode,label,keep,edited),lines:[{text:label,style:'text',checked:false},{text:meaning||'',style:'text',checked:false}],greekPractice:{version:1,mode,label,meaning:meaning||'',keep}};
   }
   const savedPhrases=notes=>Object.entries(notes).filter(([,n])=>!n.deleted&&n.greekPractice?.version===1&&n.greekPractice.keep===true&&['useful-phrase','phrase-request'].includes(n.greekPractice.mode)).sort(([,a],[,b])=>(b.edited||0)-(a.edited||0));
+  // Keep saved request IDs unchanged; expand contractions only for matching.
+  const phraseMatchKey=value=>phraseKey(String(value??'').replace(/\bI['’]d\b/gi,'I would').replace(/\bI['’]m\b/gi,'I am').replace(/\bdon['’]t\b/gi,'do not').replace(/\bcan['’]t\b/gi,'cannot'));
   function findPhrase(english,deck){
-    const query=phraseKey(english);if(!query)return null;
-    return deck.find(row=>phraseKey(row[1])===query)||deck.find(row=>phraseKey(row[1]).includes(query)&&query.length>=4)||null;
+    const query=phraseMatchKey(english);if(!query)return null;
+    const keys=row=>[row[1],...(Array.isArray(row[3])?row[3]:[])].map(phraseMatchKey);
+    const exact=deck.filter(row=>keys(row).includes(query));if(exact.length)return exact.length===1?exact[0]:null;
+    if(query.length<4)return null;
+    const partial=deck.filter(row=>keys(row).some(k=>(' '+k+' ').includes(' '+query+' ')));
+    return partial.length===1?partial[0]:null;
   }
   Object.defineProperty(globalThis,'TinyRules',{value:Object.freeze({dueOrder,splitDump,formatClock,matchesGreek,greekLookup,greekPracticeId,greekPracticeKept,greekPracticeRecord,phraseKey,phraseRecord,savedPhrases,findPhrase,literaryKind,literaryEntries,fitnessChoice}),configurable:true});
 })();

@@ -297,7 +297,22 @@
     ['επισκευή','Repair','Property work'],['υδραυλικός','Plumber','Property work'],
     ['ραντεβού','Appointment','Property work'],['είσοδος','Entrance','Signs'],
     ['απαγορεύεται','Prohibited','Signs'],['προσοχή','Caution','Signs'],
-    ['τουαλέτες','Toilets','Signs'],['χώρος στάθμευσης','Parking area','Signs']
+    ['τουαλέτες','Toilets','Signs'],['χώρος στάθμευσης','Parking area','Signs'],
+    ['ανοικτό','Open','Signs'],['ανοικτά','Open','Signs'],['κλειστά','Closed','Signs'],
+    ['ωράριο','Opening hours','Signs'],['φαρμακείο','Pharmacy','Signs'],['στάση','Stop','Signs'],
+    ['απαγορεύεται η στάθμευση','No parking','Signs'],['ιδιωτικός χώρος','Private area','Signs'],
+    ['πατάτα','Potato','Shopping'],['κρεμμύδι','Onion','Shopping'],['φρούτα','Fruit','Shopping'],
+    ['λαχανικά','Vegetables','Shopping'],['λεμόνια','Lemons','Shopping'],['πορτοκάλια','Oranges','Shopping'],
+    ['ελαιόλαδο','Olive oil','Shopping'],['τιμή','Price','Shopping'],['προσφορά','Offer / quotation','Shopping'],
+    ['απόδειξη','Receipt','Shopping'],['ταμείο','Checkout / till','Shopping'],
+    ['φούρνος','Bakery / oven','Shopping'],['παγωμένος','Iced / frozen','Cafés and menus'],
+    ['ζάχαρη','Sugar','Cafés and menus'],['αλάτι','Salt','Cafés and menus'],
+    ['ηλεκτρολόγος','Electrician','Property work'],['διακόπτης','Switch','Property work'],
+    ['μετρητής','Meter','Property work'],['θερμοσίφωνας','Water heater','Property work'],
+    ['βλάβη','Fault / breakdown','Property work'],['επιθεώρηση','Inspection','Property work'],
+    ['ιδιοκτήτης','Owner / landlord','Property work'],['ενοικιαστής','Tenant','Property work'],
+    ['αύριο','Tomorrow','Everyday'],['σήμερα','Today','Everyday'],['τώρα','Now','Everyday'],
+    ['αριστερά','Left','Everyday'],['δεξιά','Right','Everyday']
   ];
   const letters=[
     ['Α α','Alpha: a as in father','άλφα'],['Β β','Vita: v','βήτα'],
@@ -315,7 +330,7 @@
     ['Καλημέρα, τι κάνεις;','Good morning, how are you?','Everyday'],
     ['Μπορώ να πληρώσω με κάρτα;','Can I pay by card?','Shopping'],
     ['Πόσο κοστίζει;','How much does it cost?','Shopping'],
-    ['Θα ήθελα έναν καφέ, παρακαλώ.','I would like a coffee, please.','Cafés and menus'],
+    ['Θα ήθελα έναν καφέ, παρακαλώ.','I would like a coffee, please.','Cafés and menus',['I would like a coffee','Coffee please']],
     ['Τον λογαριασμό, παρακαλώ.','The bill, please.','Cafés and menus'],
     ['Πού είναι οι τουαλέτες;','Where are the toilets?','Everyday'],
     ['Δεν καταλαβαίνω.','I do not understand.','Everyday'],
@@ -326,7 +341,21 @@
     ['Υπάρχει διαρροή νερού.','There is a water leak.','Property work'],
     ['Θα έρθουμε αύριο.','We will come tomorrow.','Property work'],
     ['Ευχαριστώ πολύ.','Thank you very much.','Everyday'],
-    ['Τα λέμε αύριο.','See you tomorrow.','Everyday']
+    ['Τα λέμε αύριο.','See you tomorrow.','Everyday'],
+    ['Πού είναι το φαρμακείο;','Where is the pharmacy?','Everyday'],
+    ['Μπορείτε να με βοηθήσετε;','Can you help me?','Everyday'],
+    ['Έχετε πατάτες;','Do you have potatoes?','Shopping'],
+    ['Θα ήθελα ένα κιλό πατάτες.','I would like a kilo of potatoes.','Shopping'],
+    ['Μπορώ να έχω την απόδειξη, παρακαλώ;','Can I have the receipt, please?','Shopping',['Can I have a receipt']],
+    ['Χωρίς ζάχαρη, παρακαλώ.','Without sugar, please.','Cafés and menus',['No sugar please']],
+    ['Μπορώ να έχω νερό, παρακαλώ;','Can I have water, please?','Cafés and menus',['Water please']],
+    ['Πότε μπορείτε να έρθετε;','When can you come?','Property work'],
+    ['Μπορείτε να μου στείλετε μια προσφορά;','Can you send me a quotation?','Property work',['Can you send me a quote']],
+    ['Είναι κλειδωμένο;','Is it locked?','Property work'],
+    ['Δεν έχουμε ζεστό νερό.','We have no hot water.','Property work',['There is no hot water']],
+    ['Χρειαζόμαστε έναν ηλεκτρολόγο.','We need an electrician.','Property work'],
+    ['Χρειαζόμαστε έναν υδραυλικό.','We need a plumber.','Property work'],
+    ['Πότε θα είναι έτοιμο;','When will it be ready?','Property work']
   ];
   const syllables={
     'αυγά':'αυ·γά','κρεμμύδια':'κρεμ·μύ·δια','τσάι':'τσά·ι','χωρίς':'χω·ρίς','υδραυλικός':'υ·δραυ·λι·κός','τουαλέτες':'του·α·λέ·τες','απαγορεύεται':'α·πα·γο·ρεύ·ε·ται','πατάτες':'πα·τά·τες','νερό':'νε·ρό','ψωμί':'ψω·μί','γάλα':'γά·λα','καλημέρα':'κα·λη·μέ·ρα','ευχαριστώ':'ευ·χα·ρι·στώ','παρακαλώ':'πα·ρα·κα·λώ',
@@ -528,11 +557,11 @@
   }
   lookupInput.oninput=()=>{lookupResult=undefined;lookupMeaning.textContent=lookupStatus.textContent='';lookupSave.disabled=true;};
   q('greekLookupForm').onsubmit=event=>{event.preventDefault();lookUp();};
-  // Photo remains in memory. Use on-device text detection where it exists.
+  // Photo remains in memory. Native detection first, then local Greek OCR.
   const greekPhoto=q('greekPhotoInput'),greekPreview=q('greekPhotoPreview'),greekPhotoStatus=q('greekPhotoStatus'),greekPhotoRemove=q('greekPhotoRemove');
-  let greekPhotoURL,greekPhotoJob=0;
+  let greekPhotoURL,greekPhotoJob=0,greekPhotoAbort;
   function clearGreekPhoto(){
-    ++greekPhotoJob;if(greekPhotoURL){URL.revokeObjectURL(greekPhotoURL);greekPhotoURL=undefined;}
+    ++greekPhotoJob;greekPhotoAbort?.abort();greekPhotoAbort=undefined;if(greekPhotoURL){URL.revokeObjectURL(greekPhotoURL);greekPhotoURL=undefined;}
     greekPreview.hidden=true;greekPreview.removeAttribute?.('src');greekPhotoRemove.hidden=true;greekPhoto.value='';greekPhotoStatus.textContent='';
   }
   greekPhotoRemove.onclick=clearGreekPhoto;
@@ -542,17 +571,26 @@
     if(!file.type.startsWith('image/')||file.size>20000000){greekPhotoStatus.textContent='Choose a photo under 20 MB.';return;}
     try{
       greekPhotoURL=URL.createObjectURL(file);greekPreview.src=greekPhotoURL;greekPreview.hidden=false;greekPhotoRemove.hidden=false;
-      const Detector=window.TextDetector;
-      if(!Detector){greekPhotoStatus.textContent='Type or copy the Greek text from your photo below.';return;}
+      const Detector=window.TextDetector,initialText=lookupInput.value;
       greekPhotoStatus.textContent='Reading your photo…';
       const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=greekPhotoURL;});
       if(token!==greekPhotoJob)return;
-      const results=await new Detector().detect(img);
+      if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>60000000)throw new Error('Photo too large');
+      const controller=new AbortController();greekPhotoAbort=controller;
+      const greekText=t=>String(t||'').split(/\s+/).filter(w=>/\p{Script=Greek}/u.test(w)).join(' ').trim().slice(0,160);
+      let greek='';
+      if(Detector){try{const results=await new Detector().detect(img);greek=greekText(results.map(r=>r.rawValue||'').join(' '));}catch{}}
       if(token!==greekPhotoJob)return;
-      const greek=results.map(r=>String(r.rawValue||'')).filter(t=>/[\u0370-\u03ff\u1f00-\u1fff]/i.test(t)).join(' ').trim().slice(0,160);
-      if(!greek){greekPhotoStatus.textContent='No Greek text found. Type it below.';return;}
+      if(!greek&&window.TinyGreekOCR?.read){
+        greekPhotoStatus.textContent='Preparing private photo reading…';
+        greek=greekText(await window.TinyGreekOCR.read(img,{signal:controller.signal,onProgress:status=>{if(token===greekPhotoJob)greekPhotoStatus.textContent=status;}}));
+      }
+      if(token!==greekPhotoJob)return;
+      if(!greek){greekPhotoStatus.textContent='Type or copy the Greek text from your photo below.';return;}
+      if(lookupInput.value!==initialText){greekPhotoStatus.textContent='Your typed text has been kept.';return;}
       lookupInput.value=greek;lookupInput.oninput();lookUp();greekPhotoStatus.textContent='Check the text against your photo.';
     }catch{if(token===greekPhotoJob)greekPhotoStatus.textContent='Could not read this photo. Type or copy the text below.';}
+    finally{if(token===greekPhotoJob)greekPhotoAbort=undefined;}
   };
   document.addEventListener('screen-shown',e=>{if(e.target.id!=='greek')clearGreekPhoto()},true);
   window.addEventListener?.('pagehide',clearGreekPhoto);
