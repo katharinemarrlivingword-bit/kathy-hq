@@ -1,0 +1,12 @@
+{
+  "name": "tiny-ai-connection-test",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "keep_vars": true,
+  "kv_namespaces": [{"binding":"OAUTH_KV","id":"REPLACE_WITH_NEW_TEST_KV_ID"}],
+  "durable_objects": {"bindings":[{"name":"SAMPLE_STATE","class_name":"SampleInbox"}]},
+  "migrations":[{"tag":"synthetic-v1","new_sqlite_classes":["SampleInbox"]}],
+  "ratelimits":[{"name":"TEST_RATE_LIMIT","namespace_id":"81274","simple":{"limit":30,"period":60}}]
+}
