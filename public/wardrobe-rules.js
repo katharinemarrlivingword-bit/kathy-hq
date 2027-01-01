@@ -50,17 +50,33 @@
  }
  function maskBackground(rgba,width,height){
   const pixels=width*height;if(pixels<16||pixels>1000000||rgba.length!==pixels*4)return null;
-  const corners=[0,width-1,(height-1)*width,pixels-1],base=corners.map(i=>[rgba[4*i],rgba[4*i+1],rgba[4*i+2]]);
-  const distance=(a,b)=>Math.max(...a.map((v,j)=>Math.abs(v-b[j])));
-  if(base.some(c=>distance(c,base[0])>32))return null;
-  const colour=base[0],seen=new Uint8Array(pixels),queue=new Int32Array(pixels);let end=0,head=0;
+  // Preserve a genuine alpha channel (e.g. a transparent retail product photo).
+  let transparent=0,opaque=0,edgeTransparent=0,edgePixels=0;
+  for(let i=0;i<pixels;i++){
+   const a=rgba[i*4+3],x=i%width,y=Math.floor(i/width);
+   if(a<20)transparent++;if(a>100)opaque++;
+   if(!x||x===width-1||!y||y===height-1){edgePixels++;if(a<20)edgeTransparent++;}
+  }
+  if(transparent/pixels>.08&&opaque/pixels>.03&&edgeTransparent/edgePixels>.45){
+   return Uint8Array.from({length:pixels},(_,i)=>rgba[i*4+3]);
+  }
+  // A small corner sample tolerates modest shadows and JPEG artefacts.
+  const patch=Math.max(1,Math.min(5,Math.floor(Math.min(width,height)*.08)));
+  const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
+  const corner=(x0,y0)=>[0,1,2].map(c=>{const v=[];for(let y=y0;y<y0+patch;y++)for(let x=x0;x<x0+patch;x++)v.push(rgba[(y*width+x)*4+c]);return median(v);});
+  const base=[corner(0,0),corner(width-patch,0),corner(0,height-patch),corner(width-patch,height-patch)];
+  const distance=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[2]-b[2]));
+  const center=[0,1,2].map(c=>median(base.map(v=>v[c])));
+  if(base.some(c=>distance(c,center)>35))return null;
+  const tolerance=Math.min(54,Math.max(32,Math.max(...base.map(c=>distance(c,center)))+20));
+  const colour=center,seen=new Uint8Array(pixels),queue=new Int32Array(pixels);let end=0,head=0;
   function push(i){if(seen[i])return;seen[i]=1;const p=4*i;
-   if(distance([rgba[p],rgba[p+1],rgba[p+2]],colour)<=38)queue[end++]=i;
+   if(distance([rgba[p],rgba[p+1],rgba[p+2]],colour)<=tolerance)queue[end++]=i;
   }
   for(let x=0;x<width;x++){push(x);push((height-1)*width+x)}
   for(let y=0;y<height;y++){push(y*width);push(y*width+width-1)}
   while(head<end){const i=queue[head++],x=i%width,y=Math.floor(i/width);if(x>0)push(i-1);if(x<width-1)push(i+1);if(y>0)push(i-width);if(y<height-1)push(i+width)}
-  if(end/pixels<.12||end/pixels>.90)return null;
+  if(end/pixels<.12||end/pixels>.94)return null;
   const alpha=new Uint8Array(pixels);alpha.fill(255);for(let i=0;i<end;i++)alpha[queue[i]]=0;
   return alpha;
  }
@@ -80,7 +96,7 @@
    const w=canvas.width,h=canvas.height,data=ctx.getImageData(0,0,w,h),mask=maskBackground(data.data,w,h);
    if(!mask)return '';
    let left=w,right=-1,top=h,bottom=-1;
-   for(let i=0;i<mask.length;i++){data.data[4*i+3]=mask[i];if(mask[i]){let x=i%w,y=Math.floor(i/w);left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}}
+   for(let i=0;i<mask.length;i++){data.data[4*i+3]=Math.min(data.data[4*i+3],mask[i]);if(mask[i]>12){let x=i%w,y=Math.floor(i/w);left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}}
    if(right<left||bottom<top)return '';
    const source=document.createElement('canvas');source.width=w;source.height=h;source.getContext('2d').putImageData(data,0,0);
    for(const size of [192,144,112,80]){

@@ -395,11 +395,22 @@ function passed(s){console.log('PASS '+(++count)+' '+s)}
  await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).locator('.wardrobe-pick img').click();
  assert.ok(await page.locator('#wardrobeAvatarLayers img[data-category=Top]').isVisible());
  assert.equal(await page.locator('#wardrobeItems .wardrobe-card').filter({hasText:shirt}).locator('.wardrobe-pick').getAttribute('aria-pressed'),'true');
+ assert.ok(!(await page.locator('#wardrobePreviewSizeRow').isVisible()));
+ await page.locator('#wardrobeFitAdjust').click();
  assert.ok(await page.locator('#wardrobePreviewSizeRow').isVisible());
  const beforeFit=await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1'));
  await page.locator('#wardrobePreviewSize').fill('115');
  assert.equal(await page.locator('#wardrobeAvatarLayers').evaluate(el=>el.style.getPropertyValue('--wardrobe-fit-scale')),'1.15');
  assert.equal(await page.evaluate(()=>localStorage.getItem('kathy_food_planning_v1')),beforeFit);
+ const leftBefore=await page.locator('#wardrobeAvatarLayers img').evaluate(el=>parseFloat(el.style.left));
+ await page.getByRole('button',{name:'Move garment right'}).click();
+ assert.ok(await page.locator('#wardrobeAvatarLayers img').evaluate(el=>parseFloat(el.style.left))>leftBefore);
+ const savedFit=await page.evaluate(()=>JSON.parse(localStorage.getItem('tiny_wardrobe_fit_device_v1')));
+ assert.equal(Object.values(savedFit.items)[0].scale,1.15);
+ await page.locator('#wardrobeFitReset').click();
+ assert.equal(await page.locator('#wardrobePreviewSize').inputValue(),'100');
+ assert.equal(Object.keys(await page.evaluate(()=>JSON.parse(localStorage.getItem('tiny_wardrobe_fit_device_v1')).items)).length,0);
+ await page.locator('#wardrobeFitAdjust').click();
  // Two more synthetic garments: the picture itself swaps the top or dress.
  const temporaryIds=await page.evaluate(()=>{
   const notes=notesFoodActions.read('notes'),original=Object.values(notes).find(n=>n.title==='Sample pink shirt');

@@ -50,3 +50,13 @@ server, fixtures or logs. Avatar installation and clothing selection do not
 alter any existing saved wardrobe records. This is a local flat image
 composite, not a realistic fabric fit simulation. True generated try-on
 requires a separately secured image service.
+
+## Automatic garment fit
+Tap a clothing photo to position its cutout using category-specific body
+anchors and its original aspect ratio. A clean existing transparent photo
+is supported, as well as a plain background. Optional Adjust fit controls
+change size and position, and Reset restores the automatic placement. The
+adjustments are local to the device and keyed to the installed avatar and
+photo, so replacing either does not reuse an obsolete adjustment. No private
+photos, body measurements, or adjustment records are sent to an AI service.
+The composite is a visual outfit planner, not a physical sizing guarantee.

@@ -66,3 +66,11 @@ html.tiny-dopamine body .app.app.app #wardrobe .wardrobe-card button.wardrobe-pi
  #wardrobe #wardrobePreviewSizeValue{grid-column:2;grid-row:2}
  #wardrobe #wardrobeManageToggle{justify-self:end}
 }
+/* Optional item-specific adjustments: the normal experience is still one tap. */
+#wardrobe .wardrobe-layer{transform:none;bottom:auto;object-fit:contain;object-position:center}
+#wardrobeFitPanel[hidden],#wardrobeFitAdjust[hidden]{display:none!important}
+#wardrobeFitPanel{width:100%;display:grid;gap:6px}
+#wardrobeFitItems{max-height:100px;overflow:auto}
+#wardrobe .wardrobe-position-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#wardrobe .wardrobe-position-controls button{min-width:0;padding:3px!important;min-height:40px!important;font-size:18px!important;line-height:1}
+#wardrobe #wardrobeFitReset,#wardrobe #wardrobeFitAdjust{font-size:13px!important;min-height:40px!important;width:100%}

@@ -86,10 +86,12 @@
    for(const size of [256,192,144,112]){
     const scale=Math.min(1,size/Math.max(w,h));
     canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
-    ctx.fillStyle='#fffaf5';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const preparedCutout=rules.makeCutout(canvas,ctx);
+    ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#fffaf5';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.globalCompositeOperation='source-over';
     for(const quality of [.78,.6,.42,.28]){
      const data=canvas.toDataURL('image/jpeg',quality);
-     if(data&&rules.photo(data))return {thumbnail:data,cutout:rules.makeCutout(canvas,ctx)};
+     if(data&&rules.photo(data))return {thumbnail:data,cutout:preparedCutout};
     }
    }
    throw Error('This photo could not be made small enough. Try another photo.');
