@@ -39,19 +39,17 @@ if(fs.existsSync('wrangler.jsonc')){
   if(fs.lstatSync('wrangler.jsonc').isSymbolicLink()||JSON.stringify(canonical(JSON.parse(fs.readFileSync('wrangler.jsonc','utf8'))))!==JSON.stringify(canonical(example)))throw Error('Existing configuration is not the unchanged, empty test configuration; stop for review.');
 }else fs.writeFileSync('wrangler.jsonc',JSON.stringify(example,null,2)+'\n',{flag:'wx',mode:0o600});
 NODE
-# A resource-specific lookup may give "No access" for a nonexistent Worker.
-# Use the account-wide listing instead. The token stays in a local pipe.
-verify_new_worker(){
- if ! "$W" auth token --json | node check-workers.mjs "$account_id"; then
-  die 'Could not verify the new test Worker is absent. No existing Worker was modified.'
- fi
-}
-verify_new_worker
+# This reads only the known live Worker's metadata; it never writes to it.
+# The separate create-only API checks name collisions atomically.
+if ! "$W" auth token --json | node check-workers.mjs "$account_id" account; then
+ die 'Could not verify the intended account. No remote resources changed.'
+fi
 read -r -p 'Paste your GitHub OAuth Client ID: ' client_id
 read -r -s -p 'Paste your GitHub OAuth Client Secret (it will not appear): ' client_secret
 printf '\n'
 [[ "$client_id" =~ ^[A-Za-z0-9_-]{11,128}$ && "$client_secret" =~ ^[A-Za-z0-9_-]{21,200}$ ]] || die 'These values did not look like GitHub OAuth credentials. No remote resources changed.'
 may_be_enabled=0
+reservation_attempted=0
 cleanup(){
  local result=$?
  if [[ "$result" -ne 0 && "$may_be_enabled" -eq 1 ]]; then
@@ -60,11 +58,19 @@ cleanup(){
     printf 'IMPORTANT: Disable TINY_TEST_ENABLED on the test Worker in Cloudflare before continuing.\n' >&2
   fi
  fi
+ if [[ "$result" -ne 0 && "$reservation_attempted" -eq 1 ]]; then
+  printf 'The separate test Worker may now exist. Do not rerun this setup until Nova has reviewed the result. No production Worker was targeted.\n' >&2
+ fi
  unset client_id client_secret
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+# The create-only call rejects duplicate names, even if a listing is incomplete.
+# Reserve first; no KV, code or secrets are changed when the name is taken.
+reservation_attempted=1
+reservation_id=$("$W" auth token --json | node check-workers.mjs "$account_id" reserve) || die 'The new test Worker could not be reserved safely.'
+printf 'Created a new, disabled test Worker.\n'
 # Unique, new namespace; never select or bind an existing namespace.
 namespace="tiny-ai-test-oauth-$(node -e 'process.stdout.write(require("crypto").randomBytes(8).toString("hex"))')"
 "$W" kv namespace create "$namespace" --binding OAUTH_KV --update-config --config wrangler.jsonc
@@ -78,8 +84,10 @@ const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Obje
 if(JSON.stringify(canonical(actual))!==JSON.stringify(canonical(expected)))throw Error('Unexpected config change');
 NODE
 "$W" deploy --dry-run --name "$NAME" --config wrangler.jsonc
-# Recheck immediately before the first real deployment.
-verify_new_worker
+# Recheck the exact reserved Worker by name immediately before deploying.
+if ! "$W" auth token --json | node check-workers.mjs "$account_id" verify "$reservation_id"; then
+ die 'Could not reverify the new Worker reservation. No deployment attempted.'
+fi
 deployment=$("$W" deploy --name "$NAME" --config wrangler.jsonc) || die 'Disabled test deployment did not complete.'
 printf '%s\n' "$deployment"
 [[ "$deployment" == *"$ORIGIN"* ]] || die 'Unexpected Worker URL. No secrets configured.'
