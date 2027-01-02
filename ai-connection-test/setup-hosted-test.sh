@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run only from a fresh checkout of ai-connection-test on the owner's Mac.
+# Run only from ai-connection-test on the owner's Mac. A previous read-only stop can be resumed.
 # No production bindings, credential files, credential arguments or paid APIs.
 set -euo pipefail
 set +x
@@ -12,7 +12,6 @@ ORIGIN=https://tiny-ai-connection-test.katharinemarrlivingword.workers.dev
 W=./node_modules/.bin/wrangler
 die(){ printf '\nStopped: %s\n' "$*" >&2; exit 1; }
 [[ -t 0 ]] || die 'Run this directly in your own Terminal.'
-[[ ! -e wrangler.jsonc ]] || die 'A local test configuration already exists. Do not overwrite it; ask Nova to review.'
 [[ -x "$W" ]] || die 'Run npm ci first.'
 command -v curl >/dev/null || die 'curl is required.'
 printf 'This creates only a NEW, separate fictional-data test service.\n'
@@ -35,15 +34,19 @@ const example=JSON.parse(fs.readFileSync('wrangler.example.jsonc','utf8'));
 if(example.name!=='tiny-ai-connection-test'||example.main!=='worker.mjs'||example.kv_namespaces.length!==1||example.kv_namespaces[0].binding!=='OAUTH_KV'||example.durable_objects.bindings.length!==1||example.durable_objects.bindings[0].name!=='SAMPLE_STATE')process.exit(1);
 example.account_id=process.argv[2]; 
 example.kv_namespaces=[];
-fs.writeFileSync('wrangler.jsonc',JSON.stringify(example,null,2)+'\n',{flag:'wx',mode:0o600});
+const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+if(fs.existsSync('wrangler.jsonc')){
+  if(fs.lstatSync('wrangler.jsonc').isSymbolicLink()||JSON.stringify(canonical(JSON.parse(fs.readFileSync('wrangler.jsonc','utf8'))))!==JSON.stringify(canonical(example)))throw Error('Existing configuration is not the unchanged, empty test configuration; stop for review.');
+}else fs.writeFileSync('wrangler.jsonc',JSON.stringify(example,null,2)+'\n',{flag:'wx',mode:0o600});
 NODE
-# Never overwrite a pre-existing remote service. Distinguish the Cloudflare
-# missing-worker code from authentication/network failures.
-if listing=$("$W" deployments list --name "$NAME" --config wrangler.jsonc --json 2>&1); then
- die 'A test Worker already exists. No remote resources changed.'
-fi
-[[ "$listing" =~ (\[code:[[:space:]]*10007\]|\[code:[[:space:]]*10007[[:space:]]*\]) ]] || die 'Could not verify that the test Worker is absent. No remote resources changed.'
-unset listing
+# A resource-specific lookup may give "No access" for a nonexistent Worker.
+# Use the account-wide listing instead. The token stays in a local pipe.
+verify_new_worker(){
+ if ! "$W" auth token --json | node check-workers.mjs "$account_id"; then
+  die 'Could not verify the new test Worker is absent. No existing Worker was modified.'
+ fi
+}
+verify_new_worker
 read -r -p 'Paste your GitHub OAuth Client ID: ' client_id
 read -r -s -p 'Paste your GitHub OAuth Client Secret (it will not appear): ' client_secret
 printf '\n'
@@ -75,6 +78,8 @@ const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Obje
 if(JSON.stringify(canonical(actual))!==JSON.stringify(canonical(expected)))throw Error('Unexpected config change');
 NODE
 "$W" deploy --dry-run --name "$NAME" --config wrangler.jsonc
+# Recheck immediately before the first real deployment.
+verify_new_worker
 deployment=$("$W" deploy --name "$NAME" --config wrangler.jsonc) || die 'Disabled test deployment did not complete.'
 printf '%s\n' "$deployment"
 [[ "$deployment" == *"$ORIGIN"* ]] || die 'Unexpected Worker URL. No secrets configured.'
