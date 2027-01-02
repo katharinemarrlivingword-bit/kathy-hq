@@ -1,19 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {checkNewWorker} from '../check-workers.mjs';
+import {verifyAccount,reserveNewWorker,verifyReservation} from '../check-workers.mjs';
 const a='a'.repeat(32),c={type:'oauth',token:'fake-token-for-test'};
-const list=(page,names,totalPages,totalCount)=>({ok:true,json:async()=>({success:true,result:names.map(name=>({name})),result_info:{page,count:names.length,total_pages:totalPages,total_count:totalCount}})});
-test('Confirms only a COMPLETE authenticated account list containing live Tiny',async()=>{
- const seen=[];const f=async (u,o)=>{seen.push(u.searchParams.get('page'));assert.equal(u.origin,'https://api.cloudflare.com');assert.equal(o.redirect,'error');assert.equal(o.headers.Authorization,'Bearer fake-token-for-test');return seen.length===1?list(1,['another-worker'],2,2):list(2,['kathy-hq'],2,2);};
- assert.equal(await checkNewWorker(a,c,f),true);assert.deepEqual(seen,['1','2']);
+const id='b'.repeat(32);
+const live={name:'kathy-hq',subdomain:{url:'https://kathy-hq.katharinemarrlivingword.workers.dev'}};
+const reserved={name:'tiny-ai-connection-test',id,deployed_on:null,subdomain:{enabled:false,previews_enabled:false,url:'https://tiny-ai-connection-test.katharinemarrlivingword.workers.dev'}};
+const success=result=>({ok:true,status:200,json:async()=>({success:true,result})});
+const base='/client/v4/accounts/'+a+'/workers/workers';
+test('Reads only live metadata and reserves a new Worker atomically',async()=>{
+ const seen=[];const f=async (u,o)=>{
+  seen.push([o.method,u.pathname]);assert.equal(u.origin,'https://api.cloudflare.com');assert.equal(o.redirect,'error');assert.equal(o.headers.Authorization,'Bearer fake-token-for-test');
+  if(o.method==='GET')return success(live);
+  assert.deepEqual(JSON.parse(o.body),{name:reserved.name,logpush:false,observability:{enabled:false},subdomain:{enabled:false,previews_enabled:false}});
+  return success(reserved);
+ };
+ assert.equal(await reserveNewWorker(a,c,f),id);assert.deepEqual(seen,[['GET',base+'/kathy-hq'],['POST',base]]);
 });
-test('Refuses existing test Worker on any page or wrong account',async()=>{
- await assert.rejects(checkNewWorker(a,c,async u=>u.searchParams.get('page')==='1'?list(1,['kathy-hq'],2,2):list(2,['tiny-ai-connection-test'],2,2)),/already exists/);
- await assert.rejects(checkNewWorker(a,c,async()=>list(1,['elsewhere'],1,1)),/intended account/);
+test('Existing name conflict is refused; no update, retry or other mutation',async()=>{
+ const methods=[];
+ await assert.rejects(reserveNewWorker(a,c,async (u,o)=>{methods.push(o.method);return o.method==='GET'?success(live):{ok:false,status:409};}),/already exists/);
+ assert.deepEqual(methods,['GET','POST']);
 });
-test('Refuses permission denial, partial listing, inconsistent counts and unknown credentials',async()=>{
- await assert.rejects(checkNewWorker(a,c,async()=>({ok:false,status:403})),/HTTP 403/);
- await assert.rejects(checkNewWorker(a,c,async()=>({ok:true,json:async()=>({success:true,result:[{name:'kathy-hq'}]})})),/complete/);
- await assert.rejects(checkNewWorker(a,c,async()=>list(1,['kathy-hq'],1,2)),/full worker list/);
- await assert.rejects(checkNewWorker(a,{type:'api_key',token:'not-used'},async()=>{throw Error('unexpected network request')}),/authentication/);
+test('Refuses wrong account, unexpected address, permission denial, bad auth',async()=>{
+ await assert.rejects(verifyAccount(a,c,async()=>success({name:'elsewhere'})),/intended account/);
+ await assert.rejects(verifyAccount(a,c,async()=>success({...live,subdomain:{url:'https://other.workers.dev'}})),/different Worker address/);
+ await assert.rejects(reserveNewWorker(a,c,async (u,o)=>{assert.equal(o.method,'GET');return {ok:false,status:403};}),/HTTP 403/);
+ await assert.rejects(verifyAccount(a,{type:'api_key',token:'not-used'},async()=>{throw Error('unexpected network request')}),/authentication/);
+});
+test('Refuses ambiguous or deployed reservation responses',async()=>{
+ for(const bad of [{...reserved,id:'bad'},{...reserved,name:'kathy-hq'},{...reserved,deployed_on:'2026-01-01'},{...reserved,subdomain:{enabled:true}}]){
+  await assert.rejects(reserveNewWorker(a,c,async(u,o)=>success(o.method==='GET'?live:bad)),/new, disabled/);
+ }
+});
+test('Rechecks reserved identity by actual deployment name, not merely proof of existence',async()=>{
+ assert.equal(await verifyReservation(a,c,id,async(u,o)=>{assert.equal(u.pathname,base+'/tiny-ai-connection-test');assert.equal(o.method,'GET');return success(reserved);}),true);
+ for(const bad of [{...reserved,id:'c'.repeat(32)},{...reserved,deployed_on:'2026-01-01'},{...reserved,name:'kathy-hq'}])await assert.rejects(verifyReservation(a,c,id,async()=>success(bad)),/no longer matches/);
 });
